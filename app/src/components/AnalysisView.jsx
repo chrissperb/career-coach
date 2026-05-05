@@ -1,0 +1,246 @@
+import { useState, useMemo } from 'react'
+import { Building2, Calendar, MapPin, Search } from 'lucide-react'
+import AssessmentCard from './AssessmentCard.jsx'
+import { getScoreConfig } from './ScoreBadge.jsx'
+
+const FILTER_TABS = [
+  { id: 'all', label: 'All' },
+  { id: 'responsibility', label: 'Responsibilities' },
+  { id: 'requiredQualification', label: 'Required' },
+  { id: 'preferredQualification', label: 'Preferred' },
+]
+
+const SCORE_FILTERS = [
+  { id: 'all', label: 'All Scores' },
+  { id: '5', label: 'Exceptional' },
+  { id: '4', label: 'Strong' },
+  { id: '3', label: 'Partial' },
+  { id: '1,2', label: 'Gaps' },
+]
+
+function ScoreGauge({ score }) {
+  const radius = 52
+  const circumference = 2 * Math.PI * radius
+  const filled = (score / 100) * circumference
+  const color = score >= 90 ? '#16a34a' : score >= 70 ? '#2563eb' : score >= 50 ? '#d97706' : '#dc2626'
+
+  return (
+    <div className="relative w-36 h-36 shrink-0">
+      <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r={radius} fill="none" stroke="#d6cfc4" strokeWidth="10" />
+        <circle
+          cx="60" cy="60" r={radius}
+          fill="none"
+          stroke={color}
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeDasharray={`${filled} ${circumference}`}
+          style={{ transition: 'stroke-dasharray 1s ease' }}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-3xl font-bold" style={{ color: '#2c1f14' }}>{score}%</span>
+        <span className="text-xs" style={{ color: '#8c7556', fontFamily: 'Caveat, cursive', fontSize: '14px' }}>match</span>
+      </div>
+    </div>
+  )
+}
+
+function StatBar({ label, items }) {
+  const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }
+  items.forEach(item => {
+    const s = item.userMatchScore ?? item.matchScore
+    counts[s] = (counts[s] || 0) + 1
+  })
+  const total = items.length
+  return (
+    <div className="space-y-1">
+      <div className="flex justify-between mb-1" style={{ color: '#8c7556' }}>
+        <span className="text-xs font-medium">{label}</span>
+        <span className="text-xs">{total} items</span>
+      </div>
+      <div className="flex h-2 rounded-full overflow-hidden gap-px" style={{ background: '#d6cfc4' }}>
+        {[5, 4, 3, 2, 1].map(s => {
+          const pct = total > 0 ? (counts[s] / total) * 100 : 0
+          if (pct === 0) return null
+          const cfg = getScoreConfig(s)
+          return <div key={s} style={{ width: `${pct}%` }} className={`${cfg.dot} transition-all`} title={`${cfg.label}: ${counts[s]}`} />
+        })}
+      </div>
+    </div>
+  )
+}
+
+export default function AnalysisView({ analysis, onUpdate }) {
+  const [categoryFilter, setCategoryFilter] = useState('all')
+  const [scoreFilter, setScoreFilter] = useState('all')
+  const [search, setSearch] = useState('')
+
+  const { metadata, responsibilities, requiredQualifications, preferredQualifications } = analysis
+
+  const allItems = useMemo(() => [
+    ...responsibilities.map(i => ({ ...i, _category: 'responsibility' })),
+    ...requiredQualifications.map(i => ({ ...i, _category: 'requiredQualification' })),
+    ...preferredQualifications.map(i => ({ ...i, _category: 'preferredQualification' })),
+  ], [responsibilities, requiredQualifications, preferredQualifications])
+
+  const filtered = useMemo(() => allItems.filter(item => {
+    if (categoryFilter !== 'all' && item._category !== categoryFilter) return false
+    if (scoreFilter !== 'all') {
+      const scores = scoreFilter.split(',').map(Number)
+      const s = item.userMatchScore ?? item.matchScore
+      if (!scores.includes(s)) return false
+    }
+    if (search) {
+      const q = search.toLowerCase()
+      if (!item.title.toLowerCase().includes(q) && !item.description?.toLowerCase().includes(q)) return false
+    }
+    return true
+  }), [allItems, categoryFilter, scoreFilter, search])
+
+  function handleItemUpdate(updatedItem) {
+    const category = updatedItem._category
+    const key = category === 'responsibility' ? 'responsibilities'
+      : category === 'requiredQualification' ? 'requiredQualifications'
+      : 'preferredQualifications'
+    onUpdate({ ...analysis, [key]: analysis[key].map(i => i.id === updatedItem.id ? { ...updatedItem } : i) })
+  }
+
+  const overallScore = useMemo(() => {
+    const scores = allItems.map(i => i.userMatchScore ?? i.matchScore)
+    return Math.round((scores.reduce((a, b) => a + b, 0) / (scores.length * 5)) * 100)
+  }, [allItems])
+
+  // Paper card style reused in a few places
+  const paperCard = {
+    backgroundColor: '#fffdf7',
+    boxShadow: '0 2px 10px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.06)',
+    borderRadius: '4px',
+    border: '1px solid #e6d9c2',
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto px-6 py-8 space-y-6">
+
+      {/* Summary card */}
+      <div style={paperCard} className="p-6">
+        <div className="flex items-start gap-8">
+          <ScoreGauge score={overallScore} />
+
+          <div className="flex-1 min-w-0">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-bold" style={{ color: '#2c1f14' }}>{metadata.jobTitle}</h1>
+                <div className="flex items-center gap-4 mt-2 text-sm flex-wrap" style={{ color: '#8c7556' }}>
+                  <span className="flex items-center gap-1.5"><Building2 className="w-4 h-4" />{metadata.company}</span>
+                  <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" />{metadata.location}</span>
+                  <span className="flex items-center gap-1.5"><Calendar className="w-4 h-4" />Analyzed {metadata.analysisDate}</span>
+                </div>
+                <p className="mt-1 text-sm" style={{ color: '#8c7556' }}>
+                  Candidate: <span className="font-semibold" style={{ color: '#2c1f14' }}>{metadata.candidateName}</span>
+                </p>
+              </div>
+              <span className="text-xs shrink-0" style={{ color: '#b8a07c' }}>Job #{metadata.jobNumber}</span>
+            </div>
+
+            <p
+              className="mt-4 text-sm leading-relaxed p-3 rounded"
+              style={{ color: '#5c3d20', background: '#fef9ec', border: '1px solid #fde68a' }}
+            >
+              {metadata.executiveSummary}
+            </p>
+
+            <div className="mt-4 grid grid-cols-3 gap-6">
+              <StatBar label="Responsibilities" items={responsibilities} />
+              <StatBar label="Required Quals" items={requiredQualifications} />
+              <StatBar label="Preferred Quals" items={preferredQualifications} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="flex items-center gap-3 flex-wrap">
+        {/* Category filter */}
+        <div
+          className="flex items-center gap-0.5 p-1 rounded-lg"
+          style={{ background: '#fffdf7', border: '1px solid #e6d9c2', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}
+        >
+          {FILTER_TABS.map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setCategoryFilter(tab.id)}
+              className="px-3 py-1.5 rounded-md text-sm font-medium transition-all"
+              style={categoryFilter === tab.id
+                ? { background: '#92400e', color: '#fffdf7' }
+                : { color: '#8c7556' }
+              }
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Score filter */}
+        <div
+          className="flex items-center gap-0.5 p-1 rounded-lg"
+          style={{ background: '#fffdf7', border: '1px solid #e6d9c2', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}
+        >
+          {SCORE_FILTERS.map(f => (
+            <button
+              key={f.id}
+              onClick={() => setScoreFilter(f.id)}
+              className="px-3 py-1.5 rounded-md text-sm font-medium transition-all"
+              style={scoreFilter === f.id
+                ? { background: '#e6d9c2', color: '#2c1f14' }
+                : { color: '#b8a07c' }
+              }
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Search */}
+        <div
+          className="flex items-center gap-2 px-3 py-1.5 rounded-lg flex-1 max-w-64"
+          style={{ background: '#fffdf7', border: '1px solid #e6d9c2', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}
+        >
+          <Search className="w-4 h-4" style={{ color: '#b8a07c' }} />
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search..."
+            className="bg-transparent text-sm focus:outline-none w-full"
+            style={{ color: '#2c1f14' }}
+          />
+        </div>
+
+        <span className="text-sm ml-auto" style={{ color: '#b8a07c', fontFamily: 'Caveat, cursive', fontSize: '16px' }}>
+          {filtered.length} items
+        </span>
+      </div>
+
+      {/* Cards grid */}
+      {filtered.length === 0 ? (
+        <div
+          className="text-center py-16 italic"
+          style={{ fontFamily: 'Caveat, cursive', fontSize: '20px', color: '#b8a07c' }}
+        >
+          No items match your filters.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {filtered.map(item => (
+            <AssessmentCard
+              key={item.id}
+              item={item}
+              category={item._category}
+              onUpdate={handleItemUpdate}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

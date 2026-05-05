@@ -1,0 +1,28 @@
+# Dependencies
+app/node_modules/
+api/__pycache__/
+api/*.pyc
+api/.venv/
+api/venv/
+
+# Build output
+app/dist/
+app/.vite/
+
+# Environment / secrets
+.env
+.env.local
+api/.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Logs
+*.log
+npm-debug.log*

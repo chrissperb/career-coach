@@ -1,0 +1,71 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply antialiased;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+    background-color: #e2d9cc;
+    /* Subtle cork/linen dot pattern */
+    background-image: radial-gradient(circle, #c8bfb2 1px, transparent 1px);
+    background-size: 22px 22px;
+    color: #2c1f14;
+  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #e2d9cc; }
+  ::-webkit-scrollbar-thumb { background: #c8bfb2; border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #b0a699; }
+}
+
+@layer components {
+  /* Dark surface card — used only in header/sidebar/chat areas */
+  .card-dark {
+    @apply bg-surface-900 border border-slate-700/50 rounded-xl;
+  }
+  /* Paper card — the main board style */
+  .card {
+    @apply bg-surface-900 border border-slate-700/50 rounded-xl;
+  }
+  .btn-primary {
+    @apply bg-amber-700 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors;
+  }
+  .btn-ghost {
+    @apply text-paper-600 hover:text-stone-800 hover:bg-paper-200 px-3 py-1.5 rounded-lg text-sm transition-colors;
+  }
+}
+
+.score-dot {
+  @apply w-2.5 h-2.5 rounded-full transition-all;
+}
+
+/* Post-it card hover lift */
+.postit-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.postit-card:hover {
+  box-shadow: 4px 8px 20px rgba(0,0,0,0.18), 0 2px 4px rgba(0,0,0,0.10) !important;
+}
+
+/* Lined textarea — notebook ruled lines */
+.lined-notes {
+  background-image: repeating-linear-gradient(
+    transparent,
+    transparent 27px,
+    rgba(0, 0, 0, 0.09) 27px,
+    rgba(0, 0, 0, 0.09) 28px
+  );
+  line-height: 28px;
+  padding-top: 4px;
+}
+
+.typing-cursor::after {
+  content: '▊';
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+.prose-chat p { @apply mb-2 last:mb-0; }
+.prose-chat ul { @apply list-disc pl-4 mb-2 space-y-1; }
+.prose-chat strong { @apply text-slate-200 font-semibold; }

@@ -1,0 +1,536 @@
+{
+  "id": "fernando_ms_consulting_pm_2026",
+  "metadata": {
+    "jobTitle": "Consulting Project Manager",
+    "company": "Microsoft Industry Solutions Delivery",
+    "jobNumber": "200031739",
+    "location": "Multiple US Locations",
+    "worksite": "3 days/week in-office",
+    "postedDate": "2026-03-20",
+    "candidateName": "Fernando Abreu",
+    "analysisDate": "2026-05-04",
+    "overallScore": 97,
+    "overallMatchLevel": "exceptional",
+    "executiveSummary": "Exceptional match. Fernando has 10 years of direct experience within Microsoft ISD performing all core responsibilities of this role. He is a known entity with deep institutional knowledge, established executive relationships, a built AI agent portfolio, and a proven track record in delivery excellence and governance within the exact organization this role serves."
+  },
+  "responsibilities": [
+    {
+      "id": "r1",
+      "title": "Establish Robust Delivery Governance and Operating Rhythm",
+      "description": "Define and implement standardized processes, methods, and decision-making forums tailored to ISD Business Excellence. Enhance stakeholder engagement and communication to drive greater predictability and transparency in solution delivery.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "10 years as Principal PM driving MCEM governance and orchestration across ISD Sales and Delivery — the exact governance model this role operates within",
+        "WW-ORB and DRM Panelist: active seat at ISD's global operating rhythm forums, shaping delivery decision-making",
+        "Implemented DRM/WW-ORB scheduler globally — direct contribution to standardizing operating cadence across ISD regions",
+        "Led Monthly Business Reviews (MBRs) and Portfolio Health Reviews (PHRs) alongside ISD executives"
+      ],
+      "talkingPoints": [
+        "Describe how you structured the WW-ORB and DRM forums — what governance improvements you drove and how you measured predictability gains",
+        "Share a specific example where your operating rhythm caught a delivery risk before it escalated to leadership",
+        "Talk about how you adapted governance frameworks for different ISD portfolio segments (OGE vs TMG)"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "r2",
+      "title": "Set and Uphold Delivery Standards",
+      "description": "Develop and maintain ISD-specific templates, playbooks, and required documentation (project charters, integrated project plans, RAID logs, status updates). Guide and coach teams to consistently adopt and apply these standards across all ISD engagements.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "YATLite WW Implementation: led global rollout of SQA/TQA standardized quality assurance methodology across ISD",
+        "DME Deal-Delivery Accreditation: designed and maintained the accreditation framework that governs ISD delivery standards",
+        "Developed WBS, SOWs, Work Orders, Amendments, and project delivery plans as standard deliverables across all engagements",
+        "MCEM governance expertise: the definitive ISD delivery standard for enterprise consulting engagements"
+      ],
+      "talkingPoints": [
+        "Walk through a specific playbook or template you created that became adopted at scale — name the artifact, the adoption rate, and measurable impact",
+        "Describe your approach to coaching teams on standards adoption, especially resistant or high-velocity teams",
+        "How did YATLite change quality consistency across ISD? What metrics proved the impact?"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "r3",
+      "title": "Deliver Actionable Portfolio Insights",
+      "description": "Aggregate status, key metrics, and outcomes across the ISD project portfolio. Identify trends, flag early warning signs and blockers, and provide data-driven recommendations to ISD delivery leads and leadership for proactive decision-making.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "OKRs/KPIs telemetry: built and maintained key performance metrics reporting framework for the ISD portfolio",
+        "OMT Dashboard: designed and managed the Operations Management Tracking dashboard for portfolio-wide visibility",
+        "3 companion AI Agents (Delivery Agent, Pursuit Agent, Sales Agent): AI-driven monitoring for root-cause analysis and pattern identification across the full portfolio",
+        "MBRs and PHRs: regular cadence of executive-level portfolio insights delivery to ISD leadership"
+      ],
+      "talkingPoints": [
+        "Describe the OMT Dashboard in detail — metrics tracked, how leadership used it, and one decision it drove that wouldn't have happened otherwise",
+        "How have your AI agents changed the speed and quality of portfolio insights vs. traditional reporting methods?",
+        "Give a specific example where your data-driven insights caught an early warning sign that prevented a delivery failure"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "r4",
+      "title": "Enhance Risk, Issue, and Change Management",
+      "description": "Implement clear escalation paths, regular quality reviews, and standardized mitigation practices for risk and change management within ISD. Detect and address systemic risks, driving continuous improvements across teams and engagements.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "Team Lead, Risk Management & Compliance, Americas Enterprise Segment — direct ownership of ISD's most complex risk and compliance programs across OGE&TMG",
+        "Agentic AI-based risk assessment: built and deployed AI tools for automated risk detection and mitigation planning",
+        "Virtuoso Risk Assessment, Cost Overrun, and Delivery Margin monitoring: systemic risk detection tools deployed across ISD",
+        "COAs & Risks C1-Virtuoso integration: automated the connection between contract risks and delivery health signals"
+      ],
+      "talkingPoints": [
+        "How did you structure the risk management function for the Americas Enterprise Segment? Walk through the cadence, escalation matrix, and your role in it",
+        "Describe your Agentic AI risk assessment tool — the architecture, the risk signals it monitors, and the measurable impact on delivery health",
+        "Share a complex systemic risk scenario from OGE&TMG — what you found, how you escalated, and how you drove the systemic fix"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "r5",
+      "title": "Strengthen Financial and Operational Excellence",
+      "description": "Work collaboratively with ISD operations, finance, and delivery partners to improve forecasting accuracy, budget and cost management, invoicing, and adherence to ISD governance requirements.",
+      "matchScore": 4,
+      "matchLevel": "strong",
+      "resumeExamples": [
+        "Delivery Margin and Delivery Health monitoring: direct portfolio-level financial health metrics at Microsoft ISD",
+        "6 years full P&L ownership at Dexian-Disys: complete accountability for forecasting, profitability analysis, and cost management",
+        "DealDesk/OneAsk ECIF & ACR attainment: financial governance compliance in Microsoft deal management",
+        "Cost Overrun monitoring and mitigation as a standard component of portfolio health metrics"
+      ],
+      "talkingPoints": [
+        "Quantify the Dexian P&L: what was the practice revenue? What improvement in forecasting accuracy did you achieve? Numbers matter here",
+        "Describe your experience with ECIF and ACR in Microsoft deals — how you ensured governance compliance under deal pressure",
+        "How do you balance financial rigor with delivery velocity when a client is pushing for scope expansion?"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "r6",
+      "title": "Enable Readiness and Execution Excellence",
+      "description": "Support ISD engagement launch activities (defining roles, RACI matrices, plans, and system/tool access). Promote consistent delivery practices and streamline operations by optimizing processes and tools to minimize friction.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "SQA Lead Deal & Delivery: full ownership of engagement readiness governance across the deal-to-delivery lifecycle",
+        "L0-L1 and Risk-based ESAP approval: end-to-end engagement launch governance including role definitions and governance approvals",
+        "Sales Acceleration & Complex Contracting: intake, WBS, Staffing Plans, SOWs — comprehensive pre-launch enablement process",
+        "SEE-Chrysalis Pursuit Channel automation: streamlined pursuit-to-delivery handoff, reducing friction and handoff latency at engagement launch"
+      ],
+      "talkingPoints": [
+        "Walk through your engagement launch checklist — what does 'ready' look like for a complex, multi-workstream ISD engagement?",
+        "How did the Chrysalis automation change the pursuit-to-delivery handoff? Quantify the time saved or errors eliminated",
+        "Describe the most complex engagement launch you managed — multiple vendors, partners, and systems that all needed to be in sync"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "r7",
+      "title": "Build and Scale Business Excellence Assets",
+      "description": "Develop and share reusable assets such as reporting frameworks, automation solutions, and best-practice guidance. Capture and apply lessons learned, and drive a culture of continuous improvement through structured retrospectives and measurable outcomes.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "10+ Global ISD initiatives championed — a consistent track record of building assets that scale across the organization",
+        "Practice Building & IP: technical collateral, delivery model frameworks, methodology, project accelerators, and IP re-usable components",
+        "SEE-Chrysalis Pursuit Channel automation and DRM/WW-ORB scheduler: automation solutions now used globally across ISD",
+        "QAD&CDP and 3-Horizons DEO Offering: contributed to foundational Business Excellence assets for ISD"
+      ],
+      "talkingPoints": [
+        "Which of your 10+ ISD initiatives had the broadest organizational adoption? How did you drive uptake across regions and functions?",
+        "How do you approach IP harvesting — what's your criteria for converting a one-time deliverable into a reusable asset?",
+        "Describe your lessons learned process — how do you turn retrospective findings into systemic improvements rather than one-off fixes?"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "r8",
+      "title": "Drive Agentic Solutions and AI Infusion",
+      "description": "Lead the development and integration of agentic solutions and AI technologies within ISD delivery functions. Identify opportunities to leverage intelligent agents for automating processes, resolving issues proactively, and enhancing decision-making.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "Built and deployed 3 companion AI Agents (Delivery Agent, Pursuit Agent, Sales Agent) — production tools currently used for portfolio-wide monitoring",
+        "Agentic AI-based risk assessment: AI tools integrated into the daily risk management and compliance workflow",
+        "AI Agents for root-cause analysis, complex pattern identification, and accelerated issue resolution across the portfolio",
+        "Resume summary explicitly positions Agentic AI-based program management as a core specialty alongside Complex Program Delivery"
+      ],
+      "talkingPoints": [
+        "This is your biggest differentiator — very few consulting PMs have built production AI agents. Describe the architecture: what data each agent consumes, what it produces, and measurable operational impact",
+        "How do you identify which processes are right for AI automation vs. human judgment in delivery operations?",
+        "What's your vision for the next wave of AI infusion in ISD delivery? What agent would you build next and why?"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "r9",
+      "title": "Consulting Delivery Methodologies",
+      "description": "Demonstrate expertise and experience in consulting delivery methodologies, both current and emerging, aligning with ongoing industry evolution to ensure ISD practices remain relevant and effective.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "PMP, CSPO, CSM, ITIL, CMMI SCAMPI A&B: certified across all major delivery methodologies relevant to ISD consulting",
+        "LED & Agile Capacity-based adoption: championed the Agile transformation within ISD delivery operations",
+        "25-year career spanning PMO, Agile/Scrum, DevOps, Design Thinking, SDLC, CMMI, Kanban — full methodology breadth",
+        "MCEM (Microsoft Consulting Engagement Model): acknowledged expert in Microsoft's proprietary delivery methodology"
+      ],
+      "talkingPoints": [
+        "How do you choose the right methodology blend for different engagement types? When does Agile fit, when does it not?",
+        "What's your perspective on AI-augmented PM as an emerging methodology? How should ISD evolve its delivery standards to stay ahead?",
+        "Describe how you drove Agile capacity-based adoption in ISD — the change management approach, resistance you faced, and how you measured adoption"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    }
+  ],
+  "requiredQualifications": [
+    {
+      "id": "rq1",
+      "title": "Bachelor's Degree + 5+ Years Project Management",
+      "description": "Bachelor's Degree in related field AND 5+ years experience in project management OR equivalent experience.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "B.S. Computer Science from PUC Rio Grande do Sul (Summa cum laude) — directly relevant technical degree",
+        "25+ continuous years of project management experience across Microsoft, Dexian-Disys, Meta Brasil, and Dinamize",
+        "Also holds an MBA in Business Strategy from Unisinos (Magna cum laude) — reinforces the business acumen dimension"
+      ],
+      "talkingPoints": [
+        "Your CS degree gives technical credibility when aligning with engineering teams — a real differentiator in consulting PM roles where PMs often lack technical depth"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    }
+  ],
+  "preferredQualifications": [
+    {
+      "id": "pq1",
+      "title": "12+ Years Project Management Experience",
+      "description": "Bachelor's Degree in related field AND 12+ years experience in project management OR equivalent experience.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "25 total years across Microsoft (10y), Dexian-Disys (6y), Meta Brasil (8y) — more than double the preferred experience",
+        "All 25 years are in complex, high-stakes delivery environments — not administrative PM work"
+      ],
+      "talkingPoints": [
+        "25 years means you've navigated multiple technology paradigm shifts — waterfall to Agile, on-prem to cloud, traditional automation to AI. This breadth matters when advising organizations on methodology evolution"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq2",
+      "title": "PMP Certification",
+      "description": "Project Management Professional (PMP) certification.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "PMP certified by Project Management Institute — displayed prominently in resume header and certifications section"
+      ],
+      "talkingPoints": [
+        "PMP demonstrates adherence to structured PMI standards — directly relevant to the governance and standards-setting core of this role"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq3",
+      "title": "6+ Years Financial Management Experience",
+      "description": "6+ years financial management experience.",
+      "matchScore": 4,
+      "matchLevel": "strong",
+      "resumeExamples": [
+        "6 years full P&L ownership at Dexian-Disys as Practice Manager: forecasting, strategic planning, profitability analysis, and cost management",
+        "Delivery Margin and Cost Overrun monitoring at Microsoft ISD: portfolio-level financial health stewardship",
+        "DealDesk/OneAsk ECIF & ACR attainment: financial governance in Microsoft deal execution"
+      ],
+      "talkingPoints": [
+        "Dexian P&L is your strongest evidence — come in with the numbers: practice revenue size, margin improvement achieved, or forecast accuracy delta",
+        "At Microsoft, the financial oversight is more governance-oriented than full P&L — be transparent but show depth of understanding"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq4",
+      "title": "Agile Certification (Scrum Master, PMI-ACP, PSM1)",
+      "description": "Agile certification, Scrum Master, Agile Certified Practitioner (PMI-ACP), or Professional Scrum Master One (PSM1) certification.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "CSPO (Certified Scrum Product Owner) — Scrum Alliance",
+        "CSM (Certified Scrum Master) — Scrum Alliance",
+        "Founded a Scrum-Agile App Dev Practice at Dexian-Disys from scratch — delivered for USPS, ExxonMobil, and Schlumberger with full P&L"
+      ],
+      "talkingPoints": [
+        "You have both certifications AND proved Agile at scale by building a practice from zero. That's far more compelling than just holding a cert — you've run the playbook operationally"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq5",
+      "title": "Certification in Relevant Industry",
+      "description": "Certification in relevant industry.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "ITIL (Exin): IT service management framework — directly relevant to consulting service delivery",
+        "CMMI SCAMPI A & B (SEI Carnegie Mellon): process maturity assessment — highly relevant to delivery excellence and process improvement"
+      ],
+      "talkingPoints": [
+        "Lead with CMMI SCAMPI — it's a rigorous Carnegie Mellon framework for process maturity. Position it as a delivery excellence certification, which is exactly what this role is about"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq6",
+      "title": "Cross-Functional Delivery Operations Leadership",
+      "description": "Experience leading cross-functional delivery operations, governance efforts to improve execution rigor across multiple projects/programs (standards, cadence, reporting, escalations).",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "Team Lead, Risk Management & Compliance, Americas Enterprise Segment: cross-functional leadership of ISD's most complex programs",
+        "WW-ORB and DRM Panelist: global cross-functional governance forums impacting delivery across all ISD regions",
+        "Full-cycle oversight alongside ISD Sellers, Delivery Execs, PMs, Partners, Business Analysts, and Feature Teams"
+      ],
+      "talkingPoints": [
+        "Frame the Americas Enterprise Segment scope clearly — the OGE&TMG portfolio breadth, the account complexity (AT&T, Ford, GM-Cruise, Disney), and the organizational influence required to manage at that level"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq7",
+      "title": "Project Financial Management",
+      "description": "Experience with project financial management (forecasting, budget/cost management, and basic profitability/risk concepts).",
+      "matchScore": 4,
+      "matchLevel": "strong",
+      "resumeExamples": [
+        "OKRs/KPIs and P&L reporting at Microsoft ISD: portfolio financial health in executive reporting",
+        "Full lead-to-order and order-to-cash process ownership at Dexian-Disys",
+        "Strategic planning, sale profitability analysis, and market trend monitoring at Dexian"
+      ],
+      "talkingPoints": [
+        "Combine Microsoft (governance/stewardship) + Dexian (full P&L ownership) to show the full spectrum — from portfolio-level oversight to hands-on financial management"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq8",
+      "title": "Analytical and Problem-Solving Skills",
+      "description": "Solid analytical and problem-solving skills with the ability to drive continuous improvement initiatives across business processes.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "AI Agents for root-cause analysis and complex pattern identification: analytical rigor at scale, not just ad-hoc analysis",
+        "OKRs/KPIs telemetry: systematic, measurable performance improvement framework",
+        "10+ Global ISD initiatives: each driven by data-backed identification of process gaps and improvement opportunities"
+      ],
+      "talkingPoints": [
+        "The AI agents are your strongest proof of analytical rigor — they represent systematic, scalable problem-solving that compounds over time. Connect each agent to a specific class of business problems it solves"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq9",
+      "title": "Executive Stakeholder Management",
+      "description": "Proven ability to manage and influence stakeholders at all levels, including executive leadership, to align on delivery goals and priorities.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "WW-ORB and DRM Panelist: direct participation in global executive-level ISD governance forums",
+        "MBRs and PHRs alongside ISD executives: regular cadence of executive alignment on delivery priorities",
+        "Adam Ryncarz (Account Delivery Executive): 'VERY few can accomplish this' re: keeping teams on point for complex approvals",
+        "Dawna Covey (Enterprise ADL): 'unwavering confidence... I genuinely see you as a leader in your field'"
+      ],
+      "talkingPoints": [
+        "Use Adam's testimonial as a concrete anchor — it specifically calls out complex, multi-stakeholder approval processes, which is exactly what this role manages",
+        "Describe a specific executive alignment challenge you resolved — show how you influenced without authority across organizational boundaries"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq10",
+      "title": "Communication and Presentation Skills",
+      "description": "Excellent communication and presentation skills, with experience facilitating workshops, meetings, and training sessions.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "DME Deal-Delivery Accreditation: designed and delivered a structured training and accreditation program at ISD scale",
+        "MBRs and PHRs: regular executive-level presentation cadence to ISD leadership",
+        "LED & Agile Capacity-based adoption: workshop facilitation driving methodology adoption across ISD regions"
+      ],
+      "talkingPoints": [
+        "The training accreditation program is evidence of structured, large-scale facilitation — not just meetings, but curriculum design and delivery",
+        "Reference a specific MBR moment where your presentation changed a leadership decision"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq11",
+      "title": "Process Improvement Frameworks (Lean, Six Sigma)",
+      "description": "Demonstrated experience implementing and sustaining process improvement frameworks such as Lean, Six Sigma, or similar methodologies.",
+      "matchScore": 3,
+      "matchLevel": "partial",
+      "resumeExamples": [
+        "CMMI SCAMPI A&B: the closest analogue — a rigorous CMU process maturity framework with formal assessment methodology",
+        "10+ ISD global initiatives: each representing systematic, sustained process improvement at organizational scale",
+        "Continuous improvement embedded throughout the resume — though no explicit Lean or Six Sigma certification"
+      ],
+      "talkingPoints": [
+        "Lead with CMMI: it's arguably more rigorous than Green Belt for IT delivery — formal assessment methodology, process area coverage, and maturity level progression",
+        "Acknowledge the gap transparently: 'I've approached process improvement through CMMI and a decade of ISD initiative work — I'd be open to adding a Lean Six Sigma cert to formalize that'",
+        "Consider: Lean Six Sigma Green Belt (2-3 week online program) would fully close this gap before interviews"
+      ],
+      "notes": "Gap to address: Consider Lean Six Sigma Green Belt certification to fully close this qualification.",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq12",
+      "title": "Adaptability in Fast-Paced Dynamic Environments",
+      "description": "Ability to work in a fast-paced, dynamic environment and adapt to changing priorities while maintaining a focus on delivery excellence.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "10 years at Microsoft ISD — consistently one of the highest-velocity, highest-stakes consulting environments in enterprise technology",
+        "Americas Enterprise Segment Team Lead: managing the most complex, time-pressured programs in the OGE&TMG portfolio",
+        "Joe Newel (Architect Manager): 'often in extremely tight timelines' — direct confirmation of performing under deadline pressure"
+      ],
+      "talkingPoints": [
+        "Joe's testimonial is powerful here — use a specific example from his reference to show what 'extremely tight timelines' looked like and how you delivered anyway"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq13",
+      "title": "Business Excellence and Operational Efficiency",
+      "description": "Familiarity with industry standards and best practices in business excellence, operational efficiency, and organizational change management.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "ISD Business Excellence: 10 years working directly within the Business Excellence function — the exact team this role sits in",
+        "3-Horizons DEO Offering: contributed to the development of ISD's Delivery Excellence Offering framework",
+        "C1 to MDM Modernization: large-scale organizational change management initiative impacting ISD delivery infrastructure"
+      ],
+      "talkingPoints": [
+        "This isn't 'familiarity' for you — this is your home. You've been living inside ISD Business Excellence for a decade and contributed to shaping the very function this role serves",
+        "The 3-Horizons DEO Offering is particularly strong — you shaped the DEO framework that this role is now operationalizing"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq14",
+      "title": "AI Infusion and Agentic AI Implementation",
+      "description": "Ability to identify business use cases for AI infusion and demonstrated skills in developing and implementing AI agents to drive operational improvements and innovation.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "3 production AI Agents built and deployed: Delivery Agent, Pursuit Agent, Sales Agent — live operational tools, not prototypes",
+        "Agentic AI risk assessment integrated into daily Risk Management & Compliance workflow — measurable operational impact",
+        "Resume summary explicitly positions Agentic AI-based program management as a primary specialty",
+        "AI/Automation Optimization listed as core competency skill alongside Azure Cloud Adoption and AI Agent Development"
+      ],
+      "talkingPoints": [
+        "This is your most compelling differentiator for this specific role — very few consulting PMs have built production AI agents. Lead with it",
+        "Quantify impact: how many risk signals did the Delivery Agent catch? How much time did the Pursuit Agent save? What decisions accelerated?",
+        "Connect directly to Microsoft's AI transformation agenda — you're not just planning AI infusion, you've operationalized it"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq15",
+      "title": "Core PM Disciplines Proficiency",
+      "description": "Demonstrated proficiency in core project management disciplines (planning, execution, scope, schedule, risk/issue, change control, quality, and communications).",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "PMP certified — the gold standard for PM discipline proficiency across all 10 knowledge areas",
+        "25 years applying all PM disciplines across complex consulting engagements in 4 companies",
+        "CMMI SCAMPI A&B assessments: independently validated process rigor in PM and engineering practices"
+      ],
+      "talkingPoints": [
+        "Map each discipline to a named tool or process you own: planning (MCEM), risk/issue (Virtuoso + AI agents), change control (ESAP approval), quality (SQA/TQA YATLite), communications (MBRs/PHRs)"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq16",
+      "title": "Large Multi-Workstream Consulting Delivery",
+      "description": "Experience delivering large, multi-workstream consulting engagements and partnering with sales on deal handoff, amendments, and deliverable acceptance.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "Americas Enterprise Segment: OGE&TMG portfolio — the most complex, multi-workstream programs at Microsoft ISD",
+        "Anchor accounts: AT&T, Chevron, ExxonMobil, Ford, GM-Cruise, Disney, FedEx — Fortune 500 multi-workstream delivery",
+        "Sales Acceleration & Complex Contracting: intake, WBS, SOWs, Amendments — full deal-handoff partnership with sales on every engagement"
+      ],
+      "talkingPoints": [
+        "Pick one anchor account and walk the full lifecycle: pursuit, deal shaping, handoff, delivery, amendment, deliverable acceptance",
+        "The amendments experience is specifically called out in the JD — highlight your experience navigating scope changes and contract modifications mid-delivery"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq17",
+      "title": "Portfolio Reporting and Insights (Power BI, Excel)",
+      "description": "Experience building portfolio reporting and insights (e.g., using Excel, Power BI, or similar tools) to inform delivery decisions and leadership visibility.",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "OMT Dashboard: designed and managed the Operations Management Tracking dashboard for ISD portfolio visibility",
+        "OKRs/KPIs telemetry: systematic portfolio metrics reporting framework presented at MBRs",
+        "3 AI Agents for portfolio-wide monitoring: evolved beyond Excel/Power BI into AI-driven real-time insights",
+        "MBRs and PHRs: regular executive leadership visibility reporting as a standing agenda item"
+      ],
+      "talkingPoints": [
+        "You've gone beyond traditional BI tools to AI-driven portfolio insights — position this as the natural evolution of reporting, not a replacement for it",
+        "Describe the OMT Dashboard: tools used (Power BI? Excel? Custom?), metrics tracked, and a specific decision it informed"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    },
+    {
+      "id": "pq18",
+      "title": "Reusable Delivery Assets (Templates, Playbooks, Automation)",
+      "description": "Experience leveraging and creating reusable delivery assets (templates, playbooks, automation, or other intellectual property).",
+      "matchScore": 5,
+      "matchLevel": "exceptional",
+      "resumeExamples": [
+        "Practice Building & IP: technical collateral, delivery model frameworks, methodology, project accelerators, and IP re-usable components",
+        "10+ Global ISD initiatives: each one producing reusable assets adopted organization-wide across regions",
+        "SEE-Chrysalis Pursuit Channel automation: automation IP now in global use across ISD",
+        "DRM/WW-ORB scheduler: scheduling tool deployed and used globally as a delivery operating rhythm asset"
+      ],
+      "talkingPoints": [
+        "Estimate the reach of your IP: how many ISD engagements or PMs currently benefit from assets you've built?",
+        "Connect IP harvesting to commercial value — reusable assets reduce delivery cost, accelerate time-to-value, and strengthen ISD's competitive differentiation"
+      ],
+      "notes": "",
+      "userMatchScore": null
+    }
+  ]
+}
