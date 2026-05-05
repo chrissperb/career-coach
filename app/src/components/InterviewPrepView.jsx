@@ -73,6 +73,9 @@ function Message({ msg }) {
   )
 }
 
+const IS_LOCAL = typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+
 export default function InterviewPrepView({ analysis }) {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
@@ -100,69 +103,79 @@ export default function InterviewPrepView({ analysis }) {
     setInput('')
     setLoading(true)
 
-    const assistantMsg = { role: 'assistant', content: '', streaming: true }
-    setMessages(prev => [...prev, assistantMsg])
-
-    const key = apiKey || localStorage.getItem('anthropic_api_key')
-
-    if (!key) {
-      setMessages(prev => prev.map((m, i) =>
-        i === prev.length - 1
-          ? { ...m, content: 'Please enter your Anthropic API key above to enable Interview Prep. Your key is stored locally and never sent anywhere except directly to Anthropic.', streaming: false }
-          : m
-      ))
-      setLoading(false)
-      setShowKeyInput(true)
-      return
-    }
+    setMessages(prev => [...prev, { role: 'assistant', content: '', streaming: true }])
 
     try {
       const systemPrompt = buildSystemPrompt(analysis)
       const apiMessages = newMessages.map(m => ({ role: m.role, content: m.content }))
-
-      const response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': key,
-          'anthropic-version': '2023-06-01',
-          'anthropic-dangerous-direct-browser-access': 'true',
-        },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-6',
-          max_tokens: 1024,
-          system: systemPrompt,
-          messages: apiMessages,
-          stream: true,
-        }),
-      })
-
-      if (!response.ok) {
-        const err = await response.json()
-        throw new Error(err.error?.message || 'API error')
-      }
-
-      const reader = response.body.getReader()
-      const decoder = new TextDecoder()
       let accumulated = ''
 
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        const chunk = decoder.decode(value, { stream: true })
-        const lines = chunk.split('\n').filter(l => l.startsWith('data: '))
-        for (const line of lines) {
-          const data = line.slice(6)
-          if (data === '[DONE]') continue
-          try {
-            const parsed = JSON.parse(data)
-            if (parsed.type === 'content_block_delta' && parsed.delta?.text) {
-              accumulated += parsed.delta.text
-              setMessages(prev => prev.map((m, i) =>
-                i === prev.length - 1 ? { ...m, content: accumulated } : m
-              ))
-            }
-          } catch {}
+      if (IS_LOCAL) {
+        // ── Local dev: proxy through FastAPI backend (Claude Code OAuth) ──
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages: apiMessages, system_prompt: systemPrompt }),
+        })
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}))
+          throw new Error(err.detail || `Backend error ${response.status}`)
+        }
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          accumulated += decoder.decode(value, { stream: true })
+          setMessages(prev => prev.map((m, i) =>
+            i === prev.length - 1 ? { ...m, content: accumulated } : m
+          ))
+        }
+      } else {
+        // ── Production: direct Anthropic API with user-provided key ──
+        const key = apiKey || localStorage.getItem('anthropic_api_key')
+        if (!key) {
+          throw new Error('Enter your Anthropic API key in the sidebar to use Interview Prep.')
+        }
+        const response = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': key,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true',
+          },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-6',
+            max_tokens: 1024,
+            system: systemPrompt,
+            messages: apiMessages,
+            stream: true,
+          }),
+        })
+        if (!response.ok) {
+          const err = await response.json()
+          throw new Error(err.error?.message || 'API error')
+        }
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          const chunk = decoder.decode(value, { stream: true })
+          for (const line of chunk.split('\n').filter(l => l.startsWith('data: '))) {
+            const data = line.slice(6)
+            if (data === '[DONE]') continue
+            try {
+              const parsed = JSON.parse(data)
+              if (parsed.type === 'content_block_delta' && parsed.delta?.text) {
+                accumulated += parsed.delta.text
+                setMessages(prev => prev.map((m, i) =>
+                  i === prev.length - 1 ? { ...m, content: accumulated } : m
+                ))
+              }
+            } catch {}
+          }
         }
       }
 
@@ -195,27 +208,34 @@ export default function InterviewPrepView({ analysis }) {
           <p className="text-xs text-slate-500 mt-1">{analysis.metadata.jobTitle} at {analysis.metadata.company}</p>
         </div>
 
-        {/* API Key */}
-        <div className="p-3 border-b border-slate-700/50">
-          {!showKeyInput && apiKey ? (
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-emerald-400">API key set</span>
-              <button onClick={() => setShowKeyInput(true)} className="text-xs text-slate-500 hover:text-slate-300">change</button>
-            </div>
-          ) : (
-            <div>
-              <p className="text-xs text-slate-500 mb-1.5">Anthropic API key (stored locally)</p>
-              <input
-                type="password"
-                value={apiKey}
-                onChange={e => saveApiKey(e.target.value)}
-                onBlur={() => apiKey && setShowKeyInput(false)}
-                placeholder="sk-ant-..."
-                className="w-full bg-surface-800 border border-slate-600 rounded px-2 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-          )}
-        </div>
+        {/* API Key — hidden on localhost (uses Claude Code OAuth via backend) */}
+        {IS_LOCAL ? (
+          <div className="p-3 border-b border-slate-700/50">
+            <span className="text-xs text-emerald-400">✓ Claude Code OAuth</span>
+            <p className="text-xs text-slate-600 mt-0.5">Using your Claude Code session</p>
+          </div>
+        ) : (
+          <div className="p-3 border-b border-slate-700/50">
+            {!showKeyInput && apiKey ? (
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-emerald-400">API key set</span>
+                <button onClick={() => setShowKeyInput(true)} className="text-xs text-slate-500 hover:text-slate-300">change</button>
+              </div>
+            ) : (
+              <div>
+                <p className="text-xs text-slate-500 mb-1.5">Anthropic API key (stored locally)</p>
+                <input
+                  type="password"
+                  value={apiKey}
+                  onChange={e => saveApiKey(e.target.value)}
+                  onBlur={() => apiKey && setShowKeyInput(false)}
+                  placeholder="sk-ant-..."
+                  className="w-full bg-surface-800 border border-slate-600 rounded px-2 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Starters */}
         <div className="flex-1 overflow-y-auto p-3 space-y-1">

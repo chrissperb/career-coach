@@ -1,6 +1,9 @@
 import { useState, useRef } from 'react'
-import { FileText, User, Loader2, AlertCircle, Paperclip, Link2, X, Check, RefreshCw } from 'lucide-react'
+import { FileText, User, Loader2, AlertCircle, Paperclip, Link2, X, Check } from 'lucide-react'
 import * as pdfjsLib from 'pdfjs-dist'
+
+const IS_LOCAL = typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
 
 // Point worker at local build to avoid version mismatch
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
@@ -317,6 +320,32 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
     setProgress('Sending to Claude for analysis…')
 
     try {
+      let content
+
+      if (IS_LOCAL) {
+        // ── Local dev: backend proxy via Claude Code OAuth ──
+        setProgress('Analyzing via Claude Code session…')
+        const response = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            job_description: jd,
+            resume_text: resume,
+            candidate_name: candidateName || 'Candidate',
+          }),
+        })
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}))
+          throw new Error(err.detail || `Backend error ${response.status}`)
+        }
+        setProgress('Parsing results…')
+        const parsed = await response.json()
+        parsed.id = `analysis_${Date.now()}`
+        onAnalysisCreated(parsed)
+        return
+      }
+
+      // ── Production: direct Anthropic API ──
       const response = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
@@ -339,7 +368,7 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
 
       setProgress('Parsing results…')
       const data = await response.json()
-      const content = data.content[0]?.text || ''
+      content = data.content[0]?.text || ''
 
       const jsonMatch = content.match(/\{[\s\S]*\}/)
       if (!jsonMatch) throw new Error('No structured data in response — please try again.')
@@ -369,25 +398,39 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
 
       {/* API key + name row */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div style={paperCard} className="p-4">
-          <label
-            className="block mb-2 font-bold"
-            style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: '#2c1f14' }}
-          >
-            🔑 Anthropic API Key
-          </label>
-          <input
-            type="password"
-            value={apiKey}
-            onChange={e => saveApiKey(e.target.value)}
-            placeholder="sk-ant-…"
-            className="w-full text-sm focus:outline-none px-3 py-2 rounded-lg"
-            style={inkInput}
-          />
-          <p className="text-xs mt-1.5" style={{ color: '#b8a07c', fontFamily: 'Caveat, cursive', fontSize: '13px' }}>
-            Stored locally — sent only to Anthropic.
-          </p>
-        </div>
+        {IS_LOCAL ? (
+          <div style={{ ...paperCard, borderColor: '#bbf7d0' }} className="p-4 flex items-center gap-3">
+            <span className="text-lg">✓</span>
+            <div>
+              <p className="font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: '#14532d' }}>
+                Claude Code OAuth
+              </p>
+              <p className="text-xs mt-0.5" style={{ color: '#4ade80' }}>
+                Using your Claude Code session — no API key needed
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div style={paperCard} className="p-4">
+            <label
+              className="block mb-2 font-bold"
+              style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: '#2c1f14' }}
+            >
+              🔑 Anthropic API Key
+            </label>
+            <input
+              type="password"
+              value={apiKey}
+              onChange={e => saveApiKey(e.target.value)}
+              placeholder="sk-ant-…"
+              className="w-full text-sm focus:outline-none px-3 py-2 rounded-lg"
+              style={inkInput}
+            />
+            <p className="text-xs mt-1.5" style={{ color: '#b8a07c', fontFamily: 'Caveat, cursive', fontSize: '13px' }}>
+              Stored locally — sent only to Anthropic.
+            </p>
+          </div>
+        )}
 
         <div style={paperCard} className="p-4">
           <label

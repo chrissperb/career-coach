@@ -1,20 +1,21 @@
 """
-Career Coach API — backend proxy for Claude API calls.
-Keeps the API key server-side. Run with: uvicorn main:app --reload
+Career Coach API — proxies requests through the claude CLI using your
+Claude Code OAuth session. No separate API key required for local dev.
+
+Run with: uvicorn main:app --reload
 """
-import os
+import asyncio
 import json
+import os
+import shutil
 from typing import Optional
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-import anthropic
-from dotenv import load_dotenv
 
-load_dotenv()
-
-app = FastAPI(title="Career Coach API", version="1.0.0")
+app = FastAPI(title="Career Coach API", version="2.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -24,30 +25,94 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-def get_client():
-    key = os.environ.get("ANTHROPIC_API_KEY")
-    if not key:
-        raise HTTPException(status_code=500, detail="ANTHROPIC_API_KEY not configured")
-    return anthropic.Anthropic(api_key=key)
+CLAUDE_BIN = shutil.which("claude") or "claude"
+
+# ── Shared subprocess helpers ────────────────────────────────────────────────
+
+BASE_FLAGS = [
+    "--no-session-persistence",
+    "--tools", "",          # disable all tools — pure generation only
+]
+
+async def run_claude(prompt: str, system_prompt: str = "") -> str:
+    """Run claude -p and return the full text result."""
+    cmd = [CLAUDE_BIN, "-p", "--output-format", "json"] + BASE_FLAGS
+    if system_prompt:
+        cmd += ["--system-prompt", system_prompt]
+
+    proc = await asyncio.create_subprocess_exec(
+        *cmd,
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    stdout, stderr = await proc.communicate(input=prompt.encode())
+    if proc.returncode != 0:
+        raise RuntimeError(stderr.decode().strip() or "claude CLI returned non-zero exit code")
+
+    data = json.loads(stdout.decode())
+    if data.get("is_error"):
+        raise RuntimeError(data.get("result", "Unknown error from claude CLI"))
+    return data["result"]
 
 
-class AnalyzeRequest(BaseModel):
-    job_description: str
-    resume_text: str
-    candidate_name: Optional[str] = "Candidate"
+async def stream_claude(prompt: str, system_prompt: str = ""):
+    """Stream text from claude -p via stream-json, yielding raw text chunks."""
+    cmd = (
+        [CLAUDE_BIN, "-p", "--output-format", "stream-json", "--verbose"]
+        + BASE_FLAGS
+    )
+    if system_prompt:
+        cmd += ["--system-prompt", system_prompt]
 
+    proc = await asyncio.create_subprocess_exec(
+        *cmd,
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    proc.stdin.write(prompt.encode())
+    await proc.stdin.drain()
+    proc.stdin.close()
 
-class ChatMessage(BaseModel):
-    role: str
-    content: str
+    async for raw in proc.stdout:
+        line = raw.decode().strip()
+        if not line:
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if event.get("type") == "assistant":
+            for block in event.get("message", {}).get("content", []):
+                if isinstance(block, dict) and block.get("type") == "text":
+                    yield block["text"]
 
+    await proc.wait()
 
-class ChatRequest(BaseModel):
-    messages: list[ChatMessage]
-    system_prompt: str
+# ── Conversation encoding (multi-turn → single prompt) ───────────────────────
 
+def encode_conversation(messages: list) -> str:
+    if len(messages) == 1:
+        return messages[0].content
 
-ANALYSIS_PROMPT = """You are an expert career coach. Analyze the job description against this resume and produce a detailed JSON assessment.
+    history = []
+    for msg in messages[:-1]:
+        label = "User" if msg.role == "user" else "Assistant"
+        history.append(f"{label}: {msg.content}")
+
+    latest = messages[-1].content
+    return (
+        "\n\n".join(history)
+        + f"\n\n---\nConversation history above. Latest user message:\n\n{latest}"
+        + "\n\nRespond as the assistant, continuing naturally from the conversation."
+    )
+
+# ── Analysis prompt ───────────────────────────────────────────────────────────
+
+ANALYSIS_PROMPT = """\
+You are an expert career coach and talent analyst. Analyze the job description \
+against the candidate's resume and return a detailed JSON assessment.
 
 CANDIDATE: {candidate_name}
 
@@ -59,86 +124,85 @@ RESUME:
 
 Return ONLY valid JSON matching this exact structure:
 {{
-  "id": "auto_{candidate_name}",
+  "id": "auto",
   "metadata": {{
-    "jobTitle": "<job title>",
-    "company": "<company>",
-    "jobNumber": "",
-    "location": "<location>",
-    "worksite": "<worksite>",
-    "postedDate": "",
+    "jobTitle": "<title>", "company": "<company>", "jobNumber": "",
+    "location": "<location>", "worksite": "<worksite>", "postedDate": "",
     "candidateName": "{candidate_name}",
     "analysisDate": "<today YYYY-MM-DD>",
-    "overallScore": <0-100>,
-    "overallMatchLevel": "<exceptional|strong|partial|weak>",
+    "overallScore": <0-100>, "overallMatchLevel": "<exceptional|strong|partial|weak>",
     "executiveSummary": "<2-3 sentence summary>"
   }},
-  "responsibilities": [
-    {{
-      "id": "r1",
-      "title": "<short title>",
-      "description": "<full JD text>",
-      "matchScore": <1-5>,
-      "matchLevel": "<exceptional|strong|partial|limited|gap>",
-      "resumeExamples": ["<specific resume example>"],
-      "talkingPoints": ["<interview coaching tip>"],
-      "notes": "",
-      "userMatchScore": null
-    }}
-  ],
-  "requiredQualifications": [ <same structure, id: "rq1"...> ],
-  "preferredQualifications": [ <same structure, id: "pq1"...> ]
+  "responsibilities": [{{
+    "id": "r1", "title": "<short title>", "description": "<full JD text>",
+    "matchScore": <1-5>, "matchLevel": "<exceptional|strong|partial|limited|gap>",
+    "resumeExamples": ["<specific example>"],
+    "talkingPoints": ["<interview tip>"],
+    "notes": "", "userMatchScore": null
+  }}],
+  "requiredQualifications": [ <same structure, id "rq1"...> ],
+  "preferredQualifications": [ <same structure, id "pq1"...> ]
 }}
 
 Scoring: 5=exceptional, 4=strong, 3=partial, 2=limited, 1=gap.
-Include at least 2-3 specific examples per item and 2-3 interview tips.
-Return ONLY the JSON."""
+2-3 resume examples and 2-3 interview tips per item. Return ONLY the JSON.\
+"""
 
+# ── Request models ────────────────────────────────────────────────────────────
+
+class AnalyzeRequest(BaseModel):
+    job_description: str
+    resume_text: str
+    candidate_name: Optional[str] = "Candidate"
+
+class ChatMessage(BaseModel):
+    role: str
+    content: str
+
+class ChatRequest(BaseModel):
+    messages: list[ChatMessage]
+    system_prompt: str
+
+# ── Endpoints ─────────────────────────────────────────────────────────────────
+
+@app.get("/api/health")
+def health():
+    return {
+        "status": "ok",
+        "auth": "claude_code_oauth",
+        "claude_bin": CLAUDE_BIN,
+    }
 
 @app.post("/api/analyze")
 async def analyze(request: AnalyzeRequest):
-    client = get_client()
     prompt = ANALYSIS_PROMPT.format(
         candidate_name=request.candidate_name,
         job_description=request.job_description,
         resume_text=request.resume_text,
     )
-    message = client.messages.create(
-        model="claude-sonnet-4-6",
-        max_tokens=8192,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    content = message.content[0].text
     try:
-        import re
-        json_match = re.search(r'\{[\s\S]*\}', content)
-        if not json_match:
-            raise ValueError("No JSON in response")
-        result = json.loads(json_match.group())
-        result["id"] = f"analysis_{os.urandom(4).hex()}"
-        return result
+        text = await run_claude(prompt)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to parse analysis: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 
+    import re
+    match = re.search(r"\{[\s\S]*\}", text)
+    if not match:
+        raise HTTPException(status_code=500, detail="No JSON in response")
+    try:
+        result = json.loads(match.group())
+    except json.JSONDecodeError as e:
+        raise HTTPException(status_code=500, detail=f"JSON parse error: {e}")
+
+    result["id"] = f"analysis_{os.urandom(4).hex()}"
+    return result
 
 @app.post("/api/chat")
 async def chat(request: ChatRequest):
-    client = get_client()
+    prompt = encode_conversation(request.messages)
 
-    def event_stream():
-        with client.messages.stream(
-            model="claude-sonnet-4-6",
-            max_tokens=1024,
-            system=request.system_prompt,
-            messages=[{"role": m.role, "content": m.content} for m in request.messages],
-        ) as stream:
-            for text in stream.text_stream:
-                yield text
+    async def event_stream():
+        async for chunk in stream_claude(prompt, request.system_prompt):
+            yield chunk
 
     return StreamingResponse(event_stream(), media_type="text/plain")
-
-
-@app.get("/api/health")
-def health():
-    key = os.environ.get("ANTHROPIC_API_KEY")
-    return {"status": "ok", "api_key_configured": bool(key)}
