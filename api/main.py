@@ -7,6 +7,7 @@ Run with: uvicorn main:app --reload
 import asyncio
 import json
 import os
+import re
 import shutil
 from typing import Optional
 
@@ -155,6 +156,10 @@ class AnalyzeRequest(BaseModel):
     resume_text: str
     candidate_name: Optional[str] = "Candidate"
 
+class SkillsMatchRequest(BaseModel):
+    analysis: dict
+
+
 class ChatMessage(BaseModel):
     role: str
     content: str
@@ -196,6 +201,65 @@ async def analyze(request: AnalyzeRequest):
 
     result["id"] = f"analysis_{os.urandom(4).hex()}"
     return result
+
+@app.post("/api/skills-match")
+async def skills_match(request: SkillsMatchRequest):
+    a = request.analysis
+    meta = a.get("metadata", {})
+    all_items = (
+        a.get("responsibilities", []) +
+        a.get("requiredQualifications", []) +
+        a.get("preferredQualifications", [])
+    )
+    jd_reqs = "\n".join(f"- {i['title']}: {i['description'][:120]}" for i in all_items)
+    evidence  = "\n".join(
+        f"- [{i['matchScore']}/5] {i['title']}: {'; '.join(i.get('resumeExamples', [])[:2])}"
+        for i in all_items
+    )
+    candidate_name = meta.get("candidateName", "Candidate")
+    prompt = f"""You are a career analyst. Based on the job requirements and the candidate's demonstrated experience, produce a skills assessment.
+
+JOB: {meta.get('jobTitle')} at {meta.get('company')}
+CANDIDATE: {candidate_name}
+
+JD REQUIREMENTS:
+{jd_reqs}
+
+CANDIDATE EVIDENCE (resume examples with match scores from analysis):
+{evidence}
+
+Infer the candidate's skills from their resume evidence above. Also flag any JD-required skills that have no evidence (mark as gaps).
+
+Return ONLY valid JSON:
+{{
+  "skills": [
+    {{
+      "name": "<concise skill name>",
+      "category": "<Technical|Domain|Process|Leadership|Certification>",
+      "matchLevel": "<exceptional|strong|partial|gap>",
+      "matchScore": <1-5>,
+      "candidateEvidence": "<one sentence drawn from the evidence above>",
+      "jdRequirement": "<which JD requirement this maps to>"
+    }}
+  ]
+}}
+
+Order each category: exceptional → strong → partial → gap.
+Return ONLY the JSON."""
+
+    try:
+        text = await run_claude(prompt)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    m = re.search(r"\{[\s\S]*\}", text)
+    if not m:
+        raise HTTPException(status_code=500, detail="No JSON in response")
+    try:
+        return json.loads(m.group())
+    except json.JSONDecodeError as e:
+        raise HTTPException(status_code=500, detail=f"JSON parse error: {e}")
+
 
 @app.post("/api/chat")
 async def chat(request: ChatRequest):

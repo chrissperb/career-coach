@@ -311,7 +311,7 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
       setError('Both fields are required — provide a job description and a resume.')
       return
     }
-    if (!apiKey.trim()) {
+    if (!IS_LOCAL && !apiKey.trim()) {
       setError('Enter your Anthropic API key to run the analysis.')
       return
     }

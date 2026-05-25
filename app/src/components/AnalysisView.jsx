@@ -159,6 +159,7 @@ export default function AnalysisView({ analysis, onUpdate }) {
         </div>
       </div>
 
+
       {/* Filters */}
       <div className="flex items-center gap-3 flex-wrap">
         {/* Category filter */}
