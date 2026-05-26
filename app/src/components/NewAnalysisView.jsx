@@ -67,17 +67,17 @@ async function fetchURLText(url) {
 // ─── Shared styles ───────────────────────────────────────────────────────────
 
 const paperCard = {
-  backgroundColor: '#fffdf7',
+  backgroundColor: 'var(--bg-card)',
   boxShadow: '0 2px 10px rgba(0,0,0,0.09), 0 1px 3px rgba(0,0,0,0.05)',
   borderRadius: '4px',
-  border: '1px solid #e6d9c2',
+  border: '1px solid var(--border-card)',
 }
 
 const inkInput = {
-  background: '#fafaf5',
-  border: '1px solid #e0d5c1',
+  background: 'var(--bg-input)',
+  border: '1px solid var(--border-input)',
   borderRadius: '6px',
-  color: '#2c1f14',
+  color: 'var(--text-primary)',
   outline: 'none',
 }
 
@@ -127,7 +127,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
       <div className="flex items-center justify-between">
         <label
           className="flex items-center gap-1.5 font-bold"
-          style={{ fontFamily: 'Caveat, cursive', fontSize: '18px', color: '#2c1f14' }}
+          style={{ fontFamily: 'Caveat, cursive', fontSize: '18px', color: 'var(--text-primary)' }}
         >
           <Icon className="w-4 h-4" style={{ color: '#92400e', opacity: 0.7 }} />
           {title}
@@ -234,7 +234,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
       />
 
       {/* Char count */}
-      <p className="text-xs text-right" style={{ color: '#b8a07c', fontFamily: 'Caveat, cursive', fontSize: '13px' }}>
+      <p className="text-xs text-right" style={{ fontFamily: 'Caveat, cursive', fontSize: '13px', color: 'var(--text-muted)' }}>
         {value.length > 0 ? `${value.length.toLocaleString()} chars` : 'empty'}
       </p>
     </div>
@@ -389,10 +389,10 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
 
       {/* Page title */}
       <div>
-        <h1 style={{ fontFamily: 'Caveat, cursive', fontSize: '30px', color: '#2c1f14', fontWeight: 700 }}>
+        <h1 style={{ fontFamily: 'Caveat, cursive', fontSize: '30px', color: 'var(--text-primary)', fontWeight: 700 }}>
           New Job Analysis
         </h1>
-        <p className="text-sm mt-0.5" style={{ color: '#8c7556' }}>
+        <p className="text-sm mt-0.5" style={{ color: 'var(--text-secondary)' }}>
           Provide the job description and resume — paste text, upload a PDF, or fetch from a URL.
         </p>
       </div>
@@ -415,7 +415,7 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
           <div style={paperCard} className="p-4">
             <label
               className="block mb-2 font-bold"
-              style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: '#2c1f14' }}
+              style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-primary)' }}
             >
               🔑 Anthropic API Key
             </label>
@@ -427,7 +427,7 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
               className="w-full text-sm focus:outline-none px-3 py-2 rounded-lg"
               style={inkInput}
             />
-            <p className="text-xs mt-1.5" style={{ color: '#b8a07c', fontFamily: 'Caveat, cursive', fontSize: '13px' }}>
+            <p className="text-xs mt-1.5" style={{ fontFamily: 'Caveat, cursive', fontSize: '13px', color: 'var(--text-muted)' }}>
               Stored locally — sent only to Anthropic.
             </p>
           </div>
@@ -436,7 +436,7 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
         <div style={paperCard} className="p-4">
           <label
             className="block mb-2 font-bold"
-            style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: '#2c1f14' }}
+            style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-primary)' }}
           >
             <User className="w-4 h-4 inline mr-1 opacity-60" />
             Candidate Name
@@ -497,13 +497,13 @@ Or upload your resume PDF or fetch from your LinkedIn / personal website URL."
           }
         </button>
         {!loading && (jd.trim() && resume.trim()) && (
-          <p className="text-xs italic" style={{ color: '#b8a07c', fontFamily: 'Caveat, cursive', fontSize: '14px' }}>
+          <p className="text-xs italic" style={{ color: 'var(--text-muted)', fontFamily: 'Caveat, cursive', fontSize: '14px' }}>
             ~30–60 seconds · uses Claude Sonnet
           </p>
         )}
       </div>
 
-      <p className="text-xs" style={{ color: '#c8bfb2', fontFamily: 'Caveat, cursive', fontSize: '13px' }}>
+      <p className="text-xs" style={{ fontFamily: 'Caveat, cursive', fontSize: '13px', color: 'var(--text-muted)' }}>
         Note: URL fetching works best on public job postings. Pages behind login (e.g. LinkedIn sign-in wall) may return limited content — use PDF upload or paste for those.
       </p>
     </div>

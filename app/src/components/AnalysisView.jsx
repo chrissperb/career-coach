@@ -27,7 +27,7 @@ function ScoreGauge({ score }) {
   return (
     <div className="relative w-36 h-36 shrink-0">
       <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
-        <circle cx="60" cy="60" r={radius} fill="none" stroke="#d6cfc4" strokeWidth="10" />
+        <circle cx="60" cy="60" r={radius} fill="none" style={{ stroke: 'var(--track)' }} strokeWidth="10" />
         <circle
           cx="60" cy="60" r={radius}
           fill="none"
@@ -39,8 +39,8 @@ function ScoreGauge({ score }) {
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-3xl font-bold" style={{ color: '#2c1f14' }}>{score}%</span>
-        <span className="text-xs" style={{ color: '#8c7556', fontFamily: 'Caveat, cursive', fontSize: '14px' }}>match</span>
+        <span className="text-3xl font-bold" style={{ color: 'var(--text-primary)' }}>{score}%</span>
+        <span className="text-xs" style={{ color: 'var(--text-secondary)', fontFamily: 'Caveat, cursive', fontSize: '14px' }}>match</span>
       </div>
     </div>
   )
@@ -55,11 +55,11 @@ function StatBar({ label, items }) {
   const total = items.length
   return (
     <div className="space-y-1">
-      <div className="flex justify-between mb-1" style={{ color: '#8c7556' }}>
+      <div className="flex justify-between mb-1" style={{ color: 'var(--text-secondary)' }}>
         <span className="text-xs font-medium">{label}</span>
         <span className="text-xs">{total} items</span>
       </div>
-      <div className="flex h-2 rounded-full overflow-hidden gap-px" style={{ background: '#d6cfc4' }}>
+      <div className="flex h-2 rounded-full overflow-hidden gap-px" style={{ background: 'var(--track)' }}>
         {[5, 4, 3, 2, 1].map(s => {
           const pct = total > 0 ? (counts[s] / total) * 100 : 0
           if (pct === 0) return null
@@ -111,12 +111,11 @@ export default function AnalysisView({ analysis, onUpdate }) {
     return Math.round((scores.reduce((a, b) => a + b, 0) / (scores.length * 5)) * 100)
   }, [allItems])
 
-  // Paper card style reused in a few places
   const paperCard = {
-    backgroundColor: '#fffdf7',
+    backgroundColor: 'var(--bg-card)',
     boxShadow: '0 2px 10px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.06)',
     borderRadius: '4px',
-    border: '1px solid #e6d9c2',
+    border: '1px solid var(--border-card)',
   }
 
   return (
@@ -130,22 +129,22 @@ export default function AnalysisView({ analysis, onUpdate }) {
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h1 className="text-2xl font-bold" style={{ color: '#2c1f14' }}>{metadata.jobTitle}</h1>
-                <div className="flex items-center gap-4 mt-2 text-sm flex-wrap" style={{ color: '#8c7556' }}>
+                <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>{metadata.jobTitle}</h1>
+                <div className="flex items-center gap-4 mt-2 text-sm flex-wrap" style={{ color: 'var(--text-secondary)' }}>
                   <span className="flex items-center gap-1.5"><Building2 className="w-4 h-4" />{metadata.company}</span>
                   <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" />{metadata.location}</span>
                   <span className="flex items-center gap-1.5"><Calendar className="w-4 h-4" />Analyzed {metadata.analysisDate}</span>
                 </div>
-                <p className="mt-1 text-sm" style={{ color: '#8c7556' }}>
-                  Candidate: <span className="font-semibold" style={{ color: '#2c1f14' }}>{metadata.candidateName}</span>
+                <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
+                  Candidate: <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{metadata.candidateName}</span>
                 </p>
               </div>
-              <span className="text-xs shrink-0" style={{ color: '#b8a07c' }}>Job #{metadata.jobNumber}</span>
+              <span className="text-xs shrink-0" style={{ color: 'var(--text-muted)' }}>Job #{metadata.jobNumber}</span>
             </div>
 
             <p
               className="mt-4 text-sm leading-relaxed p-3 rounded"
-              style={{ color: '#5c3d20', background: '#fef9ec', border: '1px solid #fde68a' }}
+              style={{ color: 'var(--text-tint)', background: 'var(--bg-tint)', border: '1px solid var(--border-tint)' }}
             >
               {metadata.executiveSummary}
             </p>
@@ -165,7 +164,7 @@ export default function AnalysisView({ analysis, onUpdate }) {
         {/* Category filter */}
         <div
           className="flex items-center gap-0.5 p-1 rounded-lg"
-          style={{ background: '#fffdf7', border: '1px solid #e6d9c2', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}
+          style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}
         >
           {FILTER_TABS.map(tab => (
             <button
@@ -173,8 +172,8 @@ export default function AnalysisView({ analysis, onUpdate }) {
               onClick={() => setCategoryFilter(tab.id)}
               className="px-3 py-1.5 rounded-md text-sm font-medium transition-all"
               style={categoryFilter === tab.id
-                ? { background: '#92400e', color: '#fffdf7' }
-                : { color: '#8c7556' }
+                ? { background: '#92400e', color: 'var(--bg-card)' }
+                : { color: 'var(--text-secondary)' }
               }
             >
               {tab.label}
@@ -185,7 +184,7 @@ export default function AnalysisView({ analysis, onUpdate }) {
         {/* Score filter */}
         <div
           className="flex items-center gap-0.5 p-1 rounded-lg"
-          style={{ background: '#fffdf7', border: '1px solid #e6d9c2', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}
+          style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}
         >
           {SCORE_FILTERS.map(f => (
             <button
@@ -193,8 +192,8 @@ export default function AnalysisView({ analysis, onUpdate }) {
               onClick={() => setScoreFilter(f.id)}
               className="px-3 py-1.5 rounded-md text-sm font-medium transition-all"
               style={scoreFilter === f.id
-                ? { background: '#e6d9c2', color: '#2c1f14' }
-                : { color: '#b8a07c' }
+                ? { background: 'var(--border-card)', color: 'var(--text-primary)' }
+                : { color: 'var(--text-muted)' }
               }
             >
               {f.label}
@@ -205,19 +204,19 @@ export default function AnalysisView({ analysis, onUpdate }) {
         {/* Search */}
         <div
           className="flex items-center gap-2 px-3 py-1.5 rounded-lg flex-1 max-w-64"
-          style={{ background: '#fffdf7', border: '1px solid #e6d9c2', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}
+          style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}
         >
-          <Search className="w-4 h-4" style={{ color: '#b8a07c' }} />
+          <Search className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search..."
             className="bg-transparent text-sm focus:outline-none w-full"
-            style={{ color: '#2c1f14' }}
+            style={{ color: 'var(--text-primary)' }}
           />
         </div>
 
-        <span className="text-sm ml-auto" style={{ color: '#b8a07c', fontFamily: 'Caveat, cursive', fontSize: '16px' }}>
+        <span className="text-sm ml-auto" style={{ color: 'var(--text-muted)', fontFamily: 'Caveat, cursive', fontSize: '16px' }}>
           {filtered.length} items
         </span>
       </div>
@@ -226,7 +225,7 @@ export default function AnalysisView({ analysis, onUpdate }) {
       {filtered.length === 0 ? (
         <div
           className="text-center py-16 italic"
-          style={{ fontFamily: 'Caveat, cursive', fontSize: '20px', color: '#b8a07c' }}
+          style={{ fontFamily: 'Caveat, cursive', fontSize: '20px', color: 'var(--text-muted)' }}
         >
           No items match your filters.
         </div>

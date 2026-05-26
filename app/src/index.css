@@ -2,29 +2,90 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Theme tokens ─────────────────────────────────────────────────────────── */
+:root {
+  --bg-page:     #e2d9cc;
+  --bg-page-dot: #c8bfb2;
+
+  --bg-card:     #fffdf7;
+  --border-card: #e6d9c2;
+
+  --bg-input:    #fafaf5;
+  --border-input:#e0d5c1;
+
+  --text-primary:   #2c1f14;
+  --text-secondary: #8c7556;
+  --text-muted:     #b8a07c;
+
+  --bg-tint:     #fef9ec;
+  --border-tint: #fde68a;
+  --text-tint:   #5c3d20;
+
+  --track:       #d6cfc4;
+
+  --bg-header:     #2c1f14;
+  --bg-header-nav: #1c1209;
+  --border-header: #4a3020;
+  --text-header-muted: #b8906a;
+
+  --scrollbar-track:        #e2d9cc;
+  --scrollbar-thumb:        #c8bfb2;
+  --scrollbar-thumb-hover:  #b0a699;
+}
+
+.dark {
+  --bg-page:     #1c1410;
+  --bg-page-dot: #251a12;
+
+  --bg-card:     #2d1f16;
+  --border-card: #3d2b1f;
+
+  --bg-input:    #231812;
+  --border-input:#4a3020;
+
+  --text-primary:   #f0e4d0;
+  --text-secondary: #c09a70;
+  --text-muted:     #7a6050;
+
+  --bg-tint:     #2d1e00;
+  --border-tint: #7c3d10;
+  --text-tint:   #e6b870;
+
+  --track:       #4a3528;
+
+  --bg-header:     #120c08;
+  --bg-header-nav: #0e0906;
+  --border-header: #3d2510;
+  --text-header-muted: #a07850;
+
+  --scrollbar-track:        #1c1410;
+  --scrollbar-thumb:        #3d2b1f;
+  --scrollbar-thumb-hover:  #5a3d28;
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────────── */
 @layer base {
   body {
     @apply antialiased;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
-    background-color: #e2d9cc;
-    /* Subtle cork/linen dot pattern */
-    background-image: radial-gradient(circle, #c8bfb2 1px, transparent 1px);
+    background-color: var(--bg-page);
+    background-image: radial-gradient(circle, var(--bg-page-dot) 1px, transparent 1px);
     background-size: 22px 22px;
-    color: #2c1f14;
+    color: var(--text-primary);
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: #e2d9cc; }
-  ::-webkit-scrollbar-thumb { background: #c8bfb2; border-radius: 9999px; }
-  ::-webkit-scrollbar-thumb:hover { background: #b0a699; }
+  ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+  ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
 }
 
+/* ── Components ───────────────────────────────────────────────────────────── */
 @layer components {
-  /* Dark surface card — used only in header/sidebar/chat areas */
   .card-dark {
     @apply bg-surface-900 border border-slate-700/50 rounded-xl;
   }
-  /* Paper card — the main board style */
   .card {
     @apply bg-surface-900 border border-slate-700/50 rounded-xl;
   }

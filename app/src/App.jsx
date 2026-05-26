@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Moon, Sun } from 'lucide-react'
 import AnalysisView from './components/AnalysisView.jsx'
 import InterviewPrepView from './components/InterviewPrepView.jsx'
 import NewAnalysisView from './components/NewAnalysisView.jsx'
@@ -25,6 +26,12 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('analysis')
   const [analyses, setAnalyses] = useState(() => loadAnalyses())
   const [activeAnalysisId, setActiveAnalysisId] = useState(() => loadAnalyses()[0]?.id)
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true')
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode)
+    localStorage.setItem('darkMode', darkMode)
+  }, [darkMode])
 
   const activeAnalysis = analyses.find(a => a.id === activeAnalysisId) || analyses[0]
 
@@ -53,7 +60,7 @@ export default function App() {
       {/* Top bar */}
       <header
         className="px-6 py-3 flex items-center justify-between sticky top-0 z-40"
-        style={{ background: '#2c1f14', borderBottom: '2px solid #4a3020' }}
+        style={{ background: 'var(--bg-header)', borderBottom: '2px solid var(--border-header)' }}
       >
         <div className="flex items-center gap-3">
           <div
@@ -69,7 +76,7 @@ export default function App() {
 
         <nav
           className="flex items-center gap-0.5 p-1 rounded-lg"
-          style={{ background: '#1c1209' }}
+          style={{ background: 'var(--bg-header-nav)' }}
         >
           {tabs.map(tab => (
             <button
@@ -78,7 +85,7 @@ export default function App() {
               className="px-4 py-1.5 rounded-md text-sm font-medium transition-all"
               style={activeTab === tab.id
                 ? { background: '#fbbf24', color: '#2c1f14' }
-                : { color: '#b8906a' }
+                : { color: 'var(--text-header-muted)' }
               }
             >
               {tab.label}
@@ -86,21 +93,32 @@ export default function App() {
           ))}
         </nav>
 
-        {analyses.length > 1 && (
-          <select
-            value={activeAnalysisId}
-            onChange={e => setActiveAnalysisId(e.target.value)}
-            className="rounded-lg px-3 py-1.5 text-sm focus:outline-none"
-            style={{ background: '#1c1209', border: '1px solid #4a3020', color: '#d4a56a' }}
+        <div className="flex items-center gap-2">
+          {analyses.length > 1 && (
+            <select
+              value={activeAnalysisId}
+              onChange={e => setActiveAnalysisId(e.target.value)}
+              className="rounded-lg px-3 py-1.5 text-sm focus:outline-none"
+              style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
+            >
+              {analyses.map(a => (
+                <option key={a.id} value={a.id}>
+                  {a.metadata.candidateName} — {a.metadata.jobTitle}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {/* Dark / Light toggle */}
+          <button
+            onClick={() => setDarkMode(d => !d)}
+            title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:opacity-80"
+            style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
           >
-            {analyses.map(a => (
-              <option key={a.id} value={a.id}>
-                {a.metadata.candidateName} — {a.metadata.jobTitle}
-              </option>
-            ))}
-          </select>
-        )}
-        {analyses.length === 1 && <div className="w-40" />}
+            {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+        </div>
       </header>
 
       <main className="flex-1">
