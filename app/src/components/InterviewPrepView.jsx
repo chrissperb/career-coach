@@ -74,7 +74,8 @@ function Message({ msg }) {
 }
 
 const IS_LOCAL = typeof window !== 'undefined' &&
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+  import.meta.env.VITE_BACKEND !== 'false'
 
 export default function InterviewPrepView({ analysis }) {
   const [messages, setMessages] = useState([])

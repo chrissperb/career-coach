@@ -1,5 +1,6 @@
 ---
-description: Launch Career Coach — AI-powered job description vs resume analysis tool. Clones/updates from GitHub, starts backend (Claude Code OAuth, no API key needed) and frontend, opens the app in your browser.
+name: career-coach
+description: Launch Career Coach — AI-powered job description vs resume analysis tool. Clones/updates from GitHub, starts the app, and opens it in your browser.
 ---
 
 # Career Coach
@@ -12,7 +13,7 @@ Career Coach is a React + FastAPI tool that:
 - Provides AI mock-interview practice via your Claude Code session
 - Shows a visual skills-match grid
 
-**No Anthropic API key required** — all AI calls go through your active Claude Code OAuth session.
+**API key**: If the `claude` CLI is present (Claude Code users), no key is needed — the app uses your OAuth session. Otherwise, you'll enter an Anthropic API key in the browser.
 
 ---
 

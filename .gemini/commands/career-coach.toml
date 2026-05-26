@@ -1,0 +1,45 @@
+description = "Launch Career Coach — AI-powered job description vs resume analysis tool. Clones/updates from GitHub and starts the app in your browser."
+
+prompt = """
+Set up and launch the Career Coach app for the user.
+
+Career Coach is a React + FastAPI tool that:
+- Scores a job description against a resume (per responsibility and qualification)
+- Generates interview talking points and resume examples per JD item
+- Provides AI mock-interview practice
+- Shows a visual skills-match grid
+
+API key: if the `claude` CLI is installed, no key is needed. Otherwise the user enters an Anthropic API key in the browser.
+
+## Steps
+
+### 1. Check prerequisites
+Verify git, node (v18+), and python3 are installed. If any are missing, tell the user and stop.
+
+### 2. Clone or update
+```
+if [ -d "$HOME/career-coach/.git" ]; then
+  git -C "$HOME/career-coach" pull
+else
+  git clone https://github.com/fefoabreu/career-coach.git "$HOME/career-coach"
+fi
+```
+
+### 3. Launch
+```
+bash "$HOME/career-coach/start.sh"
+```
+
+start.sh auto-detects whether the claude CLI is available:
+- claude CLI found → starts backend (OAuth, no API key) + frontend
+- claude CLI missing → starts frontend only (user enters API key in browser)
+It also handles first-run setup (Python venv, npm install) automatically.
+
+### 4. Tell the user
+The app opens at http://localhost:5173/career-coach/
+
+Key tabs:
+- New Analysis: paste/upload a JD + resume to get a scored match report (~30–60s)
+- Interview Prep: AI mock interview coach
+- Skills Match: visual skills grid mapped to JD requirements
+"""

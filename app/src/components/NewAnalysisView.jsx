@@ -3,7 +3,8 @@ import { FileText, User, Loader2, AlertCircle, Paperclip, Link2, X, Check } from
 import * as pdfjsLib from 'pdfjs-dist'
 
 const IS_LOCAL = typeof window !== 'undefined' &&
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+  import.meta.env.VITE_BACKEND !== 'false'
 
 // Point worker at local build to avoid version mismatch
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
