@@ -149,6 +149,52 @@ Scoring: 5=exceptional, 4=strong, 3=partial, 2=limited, 1=gap.
 2-3 resume examples and 2-3 interview tips per item. Return ONLY the JSON.\
 """
 
+# ── Interviewer-questions prompt ──────────────────────────────────────────────
+
+INTERVIEW_QUESTIONS_PROMPT = """\
+You are an executive interview coach. {candidate_name} is interviewing for the \
+role of {job_title} at {company}. At the end of interviews the candidate gets to \
+ask their own questions. Generate a set of thoughtful, specific questions the \
+candidate should ask the interviewer — tailored to THIS role and THIS candidate's fit.
+
+ROLE CONTEXT:
+{executive_summary}
+Overall candidate-role match: {overall_score}/100 ({overall_match_level}).
+
+KEY RESPONSIBILITIES:
+{responsibilities}
+
+The candidate specifically wants questions covering these themes — always include \
+at least one strong question for EACH:
+1. "Success & Impact" — what success and impact look like in this role (e.g. in the \
+   first 6-12 months), and whether there is a high performer on the team they could \
+   shadow, mimic, or learn from.
+2. "Role & Environment" — the type of industry, customers, and delivery environment \
+   they would be working in day to day.
+3. "Team & Culture" — what it is like to work in the group, who they would report to \
+   and the skip-level leader, team dynamics, and what the culture is like outside of work.
+
+Then add 2-4 sharp "Role-Specific" questions unique to this JD that signal the \
+candidate has done their homework and is evaluating fit at a senior level. Where the \
+match is exceptional, include a question that lets the candidate probe growth or stretch; \
+where there are gaps, include a question that surfaces expectations in that area.
+
+Phrase every question in the first person, the natural way a thoughtful senior candidate \
+would actually say it out loud. Avoid generic filler. 8-11 questions total.
+
+Return ONLY valid JSON matching this exact structure:
+{{
+  "questions": [
+    {{
+      "category": "<Success & Impact|Role & Environment|Team & Culture|Role-Specific>",
+      "question": "<the question, first person, natural phrasing>",
+      "why": "<one short sentence: what this surfaces or signals>"
+    }}
+  ]
+}}
+Return ONLY the JSON.\
+"""
+
 # ── Request models ────────────────────────────────────────────────────────────
 
 class AnalyzeRequest(BaseModel):
@@ -246,6 +292,40 @@ Return ONLY valid JSON:
 
 Order each category: exceptional → strong → partial → gap.
 Return ONLY the JSON."""
+
+    try:
+        text = await run_claude(prompt)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    m = re.search(r"\{[\s\S]*\}", text)
+    if not m:
+        raise HTTPException(status_code=500, detail="No JSON in response")
+    try:
+        return json.loads(m.group())
+    except json.JSONDecodeError as e:
+        raise HTTPException(status_code=500, detail=f"JSON parse error: {e}")
+
+
+@app.post("/api/interview-questions")
+async def interview_questions(request: SkillsMatchRequest):
+    """Generate thoughtful questions the candidate can ask the interviewer,
+    tailored to this specific job description and the candidate's match."""
+    a = request.analysis
+    meta = a.get("metadata", {})
+    candidate_name = meta.get("candidateName", "Candidate")
+    resp_summary = "\n".join(
+        f"- {i['title']}" for i in a.get("responsibilities", [])[:12]
+    )
+    prompt = INTERVIEW_QUESTIONS_PROMPT.format(
+        candidate_name=candidate_name,
+        job_title=meta.get("jobTitle", "the role"),
+        company=meta.get("company", "the company"),
+        executive_summary=meta.get("executiveSummary", ""),
+        overall_score=meta.get("overallScore", "?"),
+        overall_match_level=meta.get("overallMatchLevel", "unknown"),
+        responsibilities=resp_summary,
+    )
 
     try:
         text = await run_claude(prompt)
