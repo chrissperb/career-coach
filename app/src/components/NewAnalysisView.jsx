@@ -59,6 +59,11 @@ async function fetchURLText(url) {
     const text = htmlToText(contents)
     if (text.length < 80) throw new Error('Very little text found — the page may require login or block scrapers.')
     return text
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error('Request timed out — the page took too long to respond. Try pasting the text directly instead.')
+    }
+    throw err
   } finally {
     clearTimeout(timer)
   }
