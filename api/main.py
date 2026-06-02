@@ -10,7 +10,9 @@ import os
 import re
 import shutil
 from typing import Optional
+from urllib.parse import urlparse, unquote
 
+import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
@@ -215,6 +217,101 @@ class ChatRequest(BaseModel):
     system_prompt: str
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
+
+_BROWSER_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+def _smartrecruiters_api_url(url: str) -> Optional[str]:
+    """Convert a SmartRecruiters job URL to its public API equivalent."""
+    # https://jobs.smartrecruiters.com/{Company}/{jobId}-{slug}
+    m = re.match(r"https?://jobs\.smartrecruiters\.com/([^/]+)/(\d+)", url)
+    if m:
+        return f"https://api.smartrecruiters.com/v1/companies/{m.group(1)}/postings/{m.group(2)}"
+    return None
+
+def _smartrecruiters_to_text(data: dict) -> str:
+    """Convert SmartRecruiters API JSON to plain text."""
+    meta = data.get("metadata") or {}
+    sections = (data.get("jobAd") or {}).get("sections") or {}
+    parts = [
+        f"{data.get('name', '')} — {(data.get('company') or {}).get('name', '')}",
+        f"Location: {(data.get('location') or {}).get('fullLocation', '')}",
+    ]
+    for key in ("companyDescription", "jobDescription", "qualifications", "additionalInformation"):
+        sec = sections.get(key) or {}
+        title = sec.get("title", key)
+        text = re.sub(r"<[^>]+>", " ", sec.get("text", ""))
+        text = re.sub(r"\s+", " ", text).strip()
+        if text:
+            parts.append(f"\n{title}\n{text}")
+    return "\n".join(parts)
+
+def _html_to_text(html: str) -> str:
+    from html.parser import HTMLParser
+    class _P(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.skip = False
+            self.chunks = []
+        def handle_starttag(self, tag, attrs):
+            if tag in ("script", "style", "nav", "footer", "header", "aside", "noscript", "iframe", "svg"):
+                self.skip = True
+        def handle_endtag(self, tag):
+            if tag in ("script", "style", "nav", "footer", "header", "aside", "noscript", "iframe", "svg"):
+                self.skip = False
+        def handle_data(self, data):
+            if not self.skip:
+                self.chunks.append(data)
+    p = _P()
+    p.feed(html)
+    text = " ".join(p.chunks)
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
+class FetchURLRequest(BaseModel):
+    url: str
+
+@app.post("/api/fetch-url")
+async def fetch_url(request: FetchURLRequest):
+    url = request.url.strip()
+    if not url.startswith(("http://", "https://")):
+        raise HTTPException(status_code=400, detail="URL must start with http:// or https://")
+
+    # SmartRecruiters: use their public JSON API — bypasses Cloudflare entirely
+    sr_api = _smartrecruiters_api_url(url)
+    if sr_api:
+        async with httpx.AsyncClient(timeout=15) as client:
+            resp = await client.get(sr_api, headers={"Accept": "application/json"})
+        if resp.status_code != 200:
+            raise HTTPException(status_code=502, detail=f"SmartRecruiters API returned {resp.status_code}")
+        text = _smartrecruiters_to_text(resp.json())
+        return {"text": text, "chars": len(text), "source": "smartrecruiters_api"}
+
+    # Generic fallback: fetch with browser-like headers
+    async with httpx.AsyncClient(timeout=20, follow_redirects=True) as client:
+        try:
+            resp = await client.get(url, headers=_BROWSER_HEADERS)
+        except httpx.TimeoutException:
+            raise HTTPException(status_code=504, detail="Request timed out — the page took too long to respond.")
+        except httpx.RequestError as e:
+            raise HTTPException(status_code=502, detail=f"Failed to reach {urlparse(url).hostname}: {e}")
+
+    if resp.status_code != 200:
+        raise HTTPException(status_code=502, detail=f"Page returned HTTP {resp.status_code}")
+
+    text = _html_to_text(resp.text)
+    if len(text) < 80:
+        raise HTTPException(
+            status_code=422,
+            detail="Very little text found — the page may require login, render via JavaScript, or block scrapers. Try pasting the text directly."
+        )
+    return {"text": text, "chars": len(text), "source": "html"}
+
 
 @app.get("/api/health")
 def health():

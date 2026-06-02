@@ -45,10 +45,23 @@ function htmlToText(html) {
 }
 
 async function fetchURLText(url) {
+  // Local dev: route through backend which handles Cloudflare-protected sites
+  // and has special handling for known job board APIs (SmartRecruiters, etc.)
+  if (IS_LOCAL) {
+    const res = await fetch('/api/fetch-url', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.detail || `Backend error ${res.status}`)
+    return data.text
+  }
+
+  // Production (GitHub Pages): client-side CORS proxy fallback
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 18000)
   try {
-    // Primary: allorigins.win JSON endpoint
     const res = await fetch(
       `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
       { signal: controller.signal },
