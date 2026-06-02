@@ -276,11 +276,26 @@ def _html_to_text(html: str) -> str:
 class FetchURLRequest(BaseModel):
     url: str
 
+_BLOCKED_HOSTS = {
+    "linkedin.com": (
+        "LinkedIn blocks all automated access. To use your profile: "
+        "go to your LinkedIn profile → More → Save to PDF, then upload that PDF here."
+    ),
+    "www.linkedin.com": (
+        "LinkedIn blocks all automated access. To use your profile: "
+        "go to your LinkedIn profile → More → Save to PDF, then upload that PDF here."
+    ),
+}
+
 @app.post("/api/fetch-url")
 async def fetch_url(request: FetchURLRequest):
     url = request.url.strip()
     if not url.startswith(("http://", "https://")):
         raise HTTPException(status_code=400, detail="URL must start with http:// or https://")
+
+    hostname = urlparse(url).hostname or ""
+    if hostname in _BLOCKED_HOSTS:
+        raise HTTPException(status_code=422, detail=_BLOCKED_HOSTS[hostname])
 
     # SmartRecruiters: use their public JSON API — bypasses Cloudflare entirely
     sr_api = _smartrecruiters_api_url(url)
