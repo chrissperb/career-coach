@@ -1,0 +1,21 @@
+name = "career-coach-proxy"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+# Free-tier limits (strings; parsed as ints in the Worker)
+[vars]
+ALLOWED_ORIGIN = "https://fefoabreu.github.io"
+FREE_ANALYSES_PER_DAY = "3"
+FREE_TOKENS_PER_DAY = "30000"
+APP_SALT = "career-coach-v2"
+
+# Per-user daily counters. Create with:
+#   npx wrangler kv namespace create USAGE
+# then paste the returned id below (and a preview_id for `wrangler dev`).
+[[kv_namespaces]]
+binding = "USAGE"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+preview_id = "REPLACE_WITH_KV_PREVIEW_ID"
+
+# Secret (do NOT put the key here — set it out of band):
+#   npx wrangler secret put ANTHROPIC_API_KEY

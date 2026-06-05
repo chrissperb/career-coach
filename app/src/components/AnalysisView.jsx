@@ -2,6 +2,15 @@ import { useState, useMemo } from 'react'
 import { Building2, Calendar, MapPin, Search } from 'lucide-react'
 import AssessmentCard from './AssessmentCard.jsx'
 import { getScoreConfig } from './ScoreBadge.jsx'
+import { SampleBanner, SampleStamp } from './SampleWatermark.jsx'
+
+// Recruiter-friendly verdict derived from the overall score.
+function getVerdict(score) {
+  if (score >= 85) return { label: 'Exceptional fit', bg: '#dcfce7', fg: '#166534', border: '#86efac' }
+  if (score >= 70) return { label: 'Strong fit', bg: '#dbeafe', fg: '#1e40af', border: '#93c5fd' }
+  if (score >= 50) return { label: 'Partial fit', bg: '#fef3c7', fg: '#92400e', border: '#fcd34d' }
+  return { label: 'Limited fit', bg: '#fee2e2', fg: '#991b1b', border: '#fca5a5' }
+}
 
 const FILTER_TABS = [
   { id: 'all', label: 'All' },
@@ -71,7 +80,7 @@ function StatBar({ label, items }) {
   )
 }
 
-export default function AnalysisView({ analysis, onUpdate }) {
+export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew }) {
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [scoreFilter, setScoreFilter] = useState('all')
   const [search, setSearch] = useState('')
@@ -111,6 +120,8 @@ export default function AnalysisView({ analysis, onUpdate }) {
     return Math.round((scores.reduce((a, b) => a + b, 0) / (scores.length * 5)) * 100)
   }, [allItems])
 
+  const verdict = getVerdict(overallScore)
+
   const paperCard = {
     backgroundColor: 'var(--bg-card)',
     boxShadow: '0 2px 10px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.06)',
@@ -121,25 +132,36 @@ export default function AnalysisView({ analysis, onUpdate }) {
   return (
     <div className="max-w-7xl mx-auto px-6 py-8 space-y-6">
 
+      {isSample && <SampleBanner onStart={onStartNew} />}
+
       {/* Summary card */}
-      <div style={paperCard} className="p-6">
-        <div className="flex items-start gap-8">
-          <ScoreGauge score={overallScore} />
+      <div style={paperCard} className="p-6 relative overflow-hidden" data-tour="summary">
+        {isSample && <SampleStamp />}
+        <div className="flex items-start gap-8 relative">
+          <div data-tour="gauge"><ScoreGauge score={overallScore} /></div>
 
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>{metadata.jobTitle}</h1>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>{metadata.jobTitle}</h1>
+                  <span
+                    className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold"
+                    style={{ background: verdict.bg, color: verdict.fg, border: `1px solid ${verdict.border}` }}
+                  >
+                    {verdict.label}
+                  </span>
+                </div>
                 <div className="flex items-center gap-4 mt-2 text-sm flex-wrap" style={{ color: 'var(--text-secondary)' }}>
                   <span className="flex items-center gap-1.5"><Building2 className="w-4 h-4" />{metadata.company}</span>
-                  <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" />{metadata.location}</span>
+                  {metadata.location && <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" />{metadata.location}</span>}
                   <span className="flex items-center gap-1.5"><Calendar className="w-4 h-4" />Analyzed {metadata.analysisDate}</span>
                 </div>
                 <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
                   Candidate: <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{metadata.candidateName}</span>
                 </p>
               </div>
-              <span className="text-xs shrink-0" style={{ color: 'var(--text-muted)' }}>Job #{metadata.jobNumber}</span>
+              {metadata.jobNumber && <span className="text-xs shrink-0" style={{ color: 'var(--text-muted)' }}>Job #{metadata.jobNumber}</span>}
             </div>
 
             <p
@@ -149,7 +171,7 @@ export default function AnalysisView({ analysis, onUpdate }) {
               {metadata.executiveSummary}
             </p>
 
-            <div className="mt-4 grid grid-cols-3 gap-6">
+            <div className="mt-5 grid grid-cols-3 gap-6">
               <StatBar label="Responsibilities" items={responsibilities} />
               <StatBar label="Required Quals" items={requiredQualifications} />
               <StatBar label="Preferred Quals" items={preferredQualifications} />
@@ -160,7 +182,7 @@ export default function AnalysisView({ analysis, onUpdate }) {
 
 
       {/* Filters */}
-      <div className="flex items-center gap-3 flex-wrap">
+      <div className="flex items-center gap-3 flex-wrap" data-tour="filters">
         {/* Category filter */}
         <div
           className="flex items-center gap-0.5 p-1 rounded-lg"
@@ -231,12 +253,13 @@ export default function AnalysisView({ analysis, onUpdate }) {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {filtered.map(item => (
+          {filtered.map((item, idx) => (
             <AssessmentCard
               key={item.id}
               item={item}
               category={item._category}
               onUpdate={handleItemUpdate}
+              dataTour={idx === 0 ? 'assessment-card' : undefined}
             />
           ))}
         </div>

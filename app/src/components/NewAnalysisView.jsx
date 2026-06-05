@@ -1,10 +1,8 @@
-import { useState, useRef } from 'react'
-import { FileText, User, Loader2, AlertCircle, Paperclip, Link2, X, Check } from 'lucide-react'
+import { useState, useRef, useEffect } from 'react'
+import { FileText, User, Loader2, AlertCircle, Paperclip, Link2, X, Check, Sparkles, KeyRound } from 'lucide-react'
 import * as pdfjsLib from 'pdfjs-dist'
-
-const IS_LOCAL = typeof window !== 'undefined' &&
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
-  import.meta.env.VITE_BACKEND !== 'false'
+import { IS_LOCAL, PROXY_URL, getUserKey, setUserKey } from '../config.js'
+import { analyze, getUsage, QuotaError } from '../lib/api.js'
 
 // Point worker at local build to avoid version mismatch
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
@@ -206,7 +204,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
             value={urlValue}
             onChange={e => setUrlValue(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleFetch()}
-            placeholder="https://careers.example.com/job/…  or  linkedin.com/in/yourname"
+            placeholder="https://careers.example.com/job/…"
             className="flex-1 text-xs bg-transparent focus:outline-none"
             style={{ color: '#1e3a5f' }}
             autoFocus
@@ -259,70 +257,29 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
   )
 }
 
-// ─── Analysis prompt ─────────────────────────────────────────────────────────
-
-const ANALYSIS_PROMPT = (jd, resume, candidateName) => `You are an expert career coach and talent analyst. Analyze the following job description against this candidate's resume and produce a detailed, structured JSON assessment.
-
-CANDIDATE NAME: ${candidateName || 'Candidate'}
-
-JOB DESCRIPTION:
-${jd}
-
-RESUME:
-${resume}
-
-Produce a JSON object matching EXACTLY this structure (no markdown, just raw JSON):
-
-{
-  "id": "auto_[timestamp]",
-  "metadata": {
-    "jobTitle": "<exact job title from JD>",
-    "company": "<company name>",
-    "jobNumber": "",
-    "location": "<location from JD>",
-    "worksite": "<worksite info>",
-    "postedDate": "",
-    "candidateName": "${candidateName || 'Candidate'}",
-    "analysisDate": "<today's date YYYY-MM-DD>",
-    "overallScore": <integer 0-100>,
-    "overallMatchLevel": "<exceptional|strong|partial|weak>",
-    "executiveSummary": "<2-3 sentence objective summary of the match>"
-  },
-  "responsibilities": [
-    {
-      "id": "r<n>",
-      "title": "<short title>",
-      "description": "<full text from JD>",
-      "matchScore": <1-5>,
-      "matchLevel": "<exceptional|strong|partial|limited|gap>",
-      "resumeExamples": ["<specific example from resume>"],
-      "talkingPoints": ["<interview coaching tip>"],
-      "notes": "",
-      "userMatchScore": null
-    }
-  ],
-  "requiredQualifications": [ <same structure, id: "rq<n>"> ],
-  "preferredQualifications": [ <same structure, id: "pq<n>"> ]
-}
-
-Scoring: 5=exceptional, 4=strong, 3=partial, 2=limited, 1=gap.
-Include 2-3 specific resume examples and 2-3 interview tips per item.
-Return ONLY the JSON.`
-
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function NewAnalysisView({ onAnalysisCreated }) {
   const [jd, setJd] = useState('')
   const [resume, setResume] = useState('')
   const [candidateName, setCandidateName] = useState('')
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem('anthropic_api_key') || '')
+  const [apiKey, setApiKey] = useState(() => getUserKey())
+  const [showKeyInput, setShowKeyInput] = useState(false)
+  const [usage, setUsage] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
 
+  // Free-tier quota (only meaningful on the proxy path).
+  const onProxy = !IS_LOCAL && !apiKey && !!PROXY_URL
+  useEffect(() => {
+    if (onProxy) getUsage().then(setUsage).catch(() => {})
+    else setUsage(null)
+  }, [onProxy])
+
   function saveApiKey(key) {
     setApiKey(key)
-    localStorage.setItem('anthropic_api_key', key)
+    setUserKey(key)
   }
 
   async function runAnalysis() {
@@ -330,72 +287,22 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
       setError('Both fields are required — provide a job description and a resume.')
       return
     }
-    if (!IS_LOCAL && !apiKey.trim()) {
-      setError('Enter your Anthropic API key to run the analysis.')
-      return
-    }
     setLoading(true)
     setError('')
-    setProgress('Sending to Claude for analysis…')
+    setProgress(IS_LOCAL ? 'Analyzing via Claude Code session…' : 'Sending to Claude for analysis…')
 
     try {
-      let content
-
-      if (IS_LOCAL) {
-        // ── Local dev: backend proxy via Claude Code OAuth ──
-        setProgress('Analyzing via Claude Code session…')
-        const response = await fetch('/api/analyze', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            job_description: jd,
-            resume_text: resume,
-            candidate_name: candidateName || 'Candidate',
-          }),
-        })
-        if (!response.ok) {
-          const err = await response.json().catch(() => ({}))
-          throw new Error(err.detail || `Backend error ${response.status}`)
-        }
-        setProgress('Parsing results…')
-        const parsed = await response.json()
-        parsed.id = `analysis_${Date.now()}`
-        onAnalysisCreated(parsed)
-        return
-      }
-
-      // ── Production: direct Anthropic API ──
-      const response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-          'anthropic-dangerous-direct-browser-access': 'true',
-        },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-6',
-          max_tokens: 8192,
-          messages: [{ role: 'user', content: ANALYSIS_PROMPT(jd, resume, candidateName) }],
-        }),
-      })
-
-      if (!response.ok) {
-        const err = await response.json()
-        throw new Error(err.error?.message || 'API request failed')
-      }
-
+      const parsed = await analyze({ jd, resume, candidateName })
       setProgress('Parsing results…')
-      const data = await response.json()
-      content = data.content[0]?.text || ''
-
-      const jsonMatch = content.match(/\{[\s\S]*\}/)
-      if (!jsonMatch) throw new Error('No structured data in response — please try again.')
-      const parsed = JSON.parse(jsonMatch[0])
-      parsed.id = `analysis_${Date.now()}`
+      if (onProxy) getUsage().then(setUsage).catch(() => {})
       onAnalysisCreated(parsed)
     } catch (err) {
-      setError(err.message)
+      if (err instanceof QuotaError) {
+        setError(`${err.message} Add your own Anthropic key below for unlimited analyses.`)
+        setShowKeyInput(true)
+      } else {
+        setError(err.message)
+      }
     } finally {
       setLoading(false)
       setProgress('')
@@ -429,24 +336,55 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
               </p>
             </div>
           </div>
+        ) : apiKey && !showKeyInput ? (
+          <div style={{ ...paperCard, borderColor: '#bbf7d0' }} className="p-4 flex items-center gap-3">
+            <KeyRound className="w-5 h-5" style={{ color: '#15803d' }} />
+            <div className="flex-1">
+              <p className="font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: '#14532d' }}>
+                Your API key is set
+              </p>
+              <p className="text-xs mt-0.5" style={{ color: '#16a34a' }}>Unlimited analyses · sent only to Anthropic</p>
+            </div>
+            <button onClick={() => setShowKeyInput(true)} className="text-xs underline" style={{ color: 'var(--text-muted)' }}>change</button>
+          </div>
+        ) : onProxy && !showKeyInput ? (
+          <div style={paperCard} className="p-4">
+            <div className="flex items-center gap-2 mb-1">
+              <Sparkles className="w-4 h-4" style={{ color: '#92400e' }} />
+              <span className="font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-primary)' }}>Free tier</span>
+              {usage && (
+                <span className="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full"
+                  style={{ background: usage.analyses.remaining > 0 ? '#dcfce7' : '#fee2e2', color: usage.analyses.remaining > 0 ? '#166534' : '#991b1b' }}>
+                  {usage.analyses.remaining} of {usage.analyses.limit} left today
+                </span>
+              )}
+            </div>
+            <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
+              Run up to {usage?.analyses.limit ?? 3} analyses a day for free.
+            </p>
+            <button onClick={() => setShowKeyInput(true)} className="text-xs mt-2 inline-flex items-center gap-1 font-medium" style={{ color: '#92400e' }}>
+              <KeyRound className="w-3 h-3" /> Use your own API key for unlimited
+            </button>
+          </div>
         ) : (
           <div style={paperCard} className="p-4">
             <label
               className="block mb-2 font-bold"
               style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-primary)' }}
             >
-              🔑 Anthropic API Key
+              🔑 Anthropic API Key {onProxy && <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>(optional)</span>}
             </label>
             <input
               type="password"
               value={apiKey}
               onChange={e => saveApiKey(e.target.value)}
+              onBlur={() => apiKey && setShowKeyInput(false)}
               placeholder="sk-ant-…"
               className="w-full text-sm focus:outline-none px-3 py-2 rounded-lg"
               style={inkInput}
             />
             <p className="text-xs mt-1.5" style={{ fontFamily: 'Caveat, cursive', fontSize: '13px', color: 'var(--text-muted)' }}>
-              Stored locally — sent only to Anthropic.
+              Stored locally — sent only to Anthropic.{onProxy && ' Leave blank to use the free tier.'}
             </p>
           </div>
         )}
@@ -481,12 +419,12 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
 Or use the buttons above to upload a PDF or fetch from a URL (e.g. a careers page link)."
         />
         <InputSection
-          title="Resume / LinkedIn"
+          title="Resume"
           icon={User}
           value={resume}
           onChange={setResume}
-          placeholder="Paste your resume or LinkedIn profile text — work history, skills, certifications, achievements…
-Or upload your resume PDF or fetch from your LinkedIn / personal website URL."
+          placeholder="Paste your resume text — work history, skills, certifications, achievements…
+Or upload your resume PDF using the button above."
         />
       </div>
 
@@ -522,7 +460,7 @@ Or upload your resume PDF or fetch from your LinkedIn / personal website URL."
       </div>
 
       <p className="text-xs" style={{ fontFamily: 'Caveat, cursive', fontSize: '13px', color: 'var(--text-muted)' }}>
-        Note: URL fetching works best on public job postings. Pages behind login (e.g. LinkedIn sign-in wall) may return limited content — use PDF upload or paste for those.
+        Note: URL fetching works best on public job postings. Pages behind a login wall may return limited content — use PDF upload or paste for those.
       </p>
     </div>
   )

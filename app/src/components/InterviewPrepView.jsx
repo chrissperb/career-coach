@@ -1,5 +1,9 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
-import { Send, RefreshCw, ChevronRight, ChevronLeft, Copy, Check, Sparkles, HelpCircle, Pin, StickyNote, X } from 'lucide-react'
+import { Send, RefreshCw, ChevronRight, ChevronLeft, Copy, Check, Sparkles, HelpCircle, Pin, StickyNote, X, Mic, Video } from 'lucide-react'
+import { IS_LOCAL, PROXY_URL, getUserKey, setUserKey } from '../config.js'
+import { chat, interviewQuestions, interviewSystemPrompt, QuotaError } from '../lib/api.js'
+import { useDictation, sttSupported } from '../hooks/useSpeech.js'
+import InterviewMode from './InterviewMode.jsx'
 
 // ── Per-analysis interviewer questions: cache so each job/resume keeps its own set ──
 const questionsKey = id => `interviewer_questions_${id}`
@@ -43,83 +47,16 @@ function cacheQuestions(id, questions) {
 
 const QUESTION_CATEGORY_ORDER = ['Success & Impact', 'Role & Environment', 'Team & Culture', 'Role-Specific']
 
-// Prompt used only in production (no backend) — local dev uses /api/interview-questions
-function buildQuestionsPrompt(analysis) {
-  const { metadata, responsibilities } = analysis
-  const respList = responsibilities.slice(0, 12).map(r => `- ${r.title}`).join('\n')
-  return `You are an executive interview coach. ${metadata.candidateName} is interviewing for the role of ${metadata.jobTitle} at ${metadata.company}. At the end of interviews the candidate gets to ask their own questions. Generate thoughtful, specific questions the candidate should ask the interviewer — tailored to THIS role and THIS candidate's fit.
-
-ROLE CONTEXT:
-${metadata.executiveSummary}
-Overall candidate-role match: ${metadata.overallScore}/100 (${metadata.overallMatchLevel}).
-
-KEY RESPONSIBILITIES:
-${respList}
-
-Always include at least one strong question for EACH of these themes:
-1. "Success & Impact" — what success and impact look like in this role (first 6-12 months), and whether there is a high performer on the team they could shadow, mimic, or learn from.
-2. "Role & Environment" — the type of industry, customers, and delivery environment they would work in day to day.
-3. "Team & Culture" — what it is like to work in the group, who they would report to and the skip-level leader, team dynamics, and the culture outside of work.
-
-Then add 2-4 sharp "Role-Specific" questions unique to this JD that show the candidate has done their homework. Where the match is exceptional, include a question probing growth or stretch; where there are gaps, surface expectations in that area.
-
-Phrase every question in the first person, the natural way a thoughtful senior candidate would say it out loud. 8-11 questions total.
-
-Return ONLY valid JSON: {"questions":[{"category":"<Success & Impact|Role & Environment|Team & Culture|Role-Specific>","question":"<first person>","why":"<one short sentence>"}]}
-Return ONLY the JSON.`
-}
-
 const STARTER_PROMPTS = [
-  { label: 'Full Mock Interview', prompt: 'Let\'s do a full mock interview. Start by asking me your first question.' },
-  { label: 'Governance & Standards', prompt: 'I want to practice questions about delivery governance, operating rhythm, and delivery standards.' },
-  { label: 'AI & Agentic Solutions', prompt: 'Ask me questions about my AI agent work and how I\'d approach driving AI infusion in ISD delivery.' },
-  { label: 'Risk Management', prompt: 'Let\'s focus on risk management, compliance, and my experience as team lead for the Americas segment.' },
-  { label: 'Financial Excellence', prompt: 'I want to practice the financial management and operational excellence questions.' },
-  { label: 'Stakeholder Stories', prompt: 'Help me refine my stakeholder management stories — especially executive-level influence examples.' },
+  { label: 'Full Mock Interview', prompt: 'Let\'s do a full mock interview for this role. Start by asking me your first question.' },
   { label: 'Tell Me About Yourself', prompt: 'Start with "Tell me about yourself" and coach me on how to best position my background for this role.' },
   { label: 'Why This Role?', prompt: 'Ask me why I want this specific role and help me craft a compelling, authentic answer.' },
+  { label: 'Behavioral (STAR)', prompt: 'Ask me behavioral questions based on the key responsibilities of this role and coach me to answer in STAR format.' },
+  { label: 'Play to My Strengths', prompt: 'Focus on the areas where I\'m the strongest match for this role and help me make those stories land.' },
+  { label: 'Address a Gap', prompt: 'Help me prepare for questions about the areas where I\'m a weaker match, and how to address them honestly and confidently.' },
+  { label: 'Leadership & Influence', prompt: 'Ask me about leadership, stakeholder management, and times I influenced without authority.' },
+  { label: 'Salary & Closing', prompt: 'Help me practice salary expectations and a strong closing — including the questions I should ask at the end.' },
 ]
-
-function buildSystemPrompt(analysis) {
-  const { metadata, responsibilities, requiredQualifications, preferredQualifications } = analysis
-
-  const respList = responsibilities.map(r => `- ${r.title}: ${r.description}`).join('\n')
-  const qualList = [...requiredQualifications, ...preferredQualifications].map(q => `- ${q.title}`).join('\n')
-
-  return `You are an experienced Microsoft hiring manager and career coach helping ${metadata.candidateName} prepare for a mock interview for the role of ${metadata.jobTitle} at ${metadata.company}.
-
-ROLE CONTEXT:
-${metadata.executiveSummary}
-
-KEY RESPONSIBILITIES:
-${respList}
-
-QUALIFICATIONS SOUGHT:
-${qualList}
-
-CANDIDATE BACKGROUND:
-${metadata.candidateName} has 25 years of IT career experience, 10 of which were spent at Microsoft ISD as Principal Project Manager. Key strengths:
-- Deep MCEM governance and ISD operational expertise
-- Built 3 production AI Agents (Delivery Agent, Pursuit Agent, Sales Agent) for portfolio monitoring
-- Team Lead, Risk Management & Compliance, Americas Enterprise Segment (OGE&TMG portfolio)
-- Championed 10+ Global ISD initiatives
-- Certifications: PMP, CSPO, CSM, ITIL, CMMI SCAMPI A&B, MBA
-
-COACHING GUIDELINES:
-1. Conduct the interview in a realistic but supportive tone — you want the candidate to succeed
-2. Ask one focused question at a time
-3. After the candidate answers, provide specific constructive feedback:
-   - What landed well
-   - Where they could be more concrete (add metrics, specific project names, outcomes)
-   - Alternative framings that might resonate better with a hiring panel
-4. Suggest STAR format (Situation, Task, Action, Result) when appropriate
-5. Note where their AI agent work or ISD tenure is a unique differentiator worth emphasizing
-6. After 2-3 questions on a topic, offer to shift to a new area or continue
-7. Respond in plain text — no markdown headers, but bullet points are fine
-8. Keep responses focused and conversational, not lecture-style
-
-Start by responding to whatever the candidate says to kick off the session.`
-}
 
 // Post-it paper themes per question category (fixed light "sticky note" colors)
 const QUESTION_THEMES = {
@@ -427,18 +364,23 @@ function Message({ msg }) {
   )
 }
 
-const IS_LOCAL = typeof window !== 'undefined' &&
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
-  import.meta.env.VITE_BACKEND !== 'false'
-
-export default function InterviewPrepView({ analysis }) {
+export default function InterviewPrepView({ analysis, isSample }) {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem('anthropic_api_key') || '')
+  const [apiKey, setApiKey] = useState(() => getUserKey())
   const [showKeyInput, setShowKeyInput] = useState(false)
+  const [showInterviewMode, setShowInterviewMode] = useState(false)
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
+
+  // Voice dictation into the answer box.
+  const dictation = useDictation({
+    onResult: text => setInput(prev => (prev ? prev.trimEnd() + ' ' : '') + text.trim()),
+  })
+
+  // Can we reach a backend at all? (dev OAuth, the user's own key, or the free proxy)
+  const canCall = IS_LOCAL || !!apiKey || !!PROXY_URL
 
   // ── Questions to ask the interviewer (per-analysis) ──
   const [questions, setQuestions] = useState(() => loadCachedQuestions(analysis.id))
@@ -458,7 +400,7 @@ export default function InterviewPrepView({ analysis }) {
     setQuestionsError('')
     setPins(loadPins(analysis.id))
     setShowCueCards(false)
-    if (!cached && (IS_LOCAL || apiKey)) generateQuestions()
+    if (!cached && canCall) generateQuestions()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [analysis.id])
 
@@ -476,47 +418,7 @@ export default function InterviewPrepView({ analysis }) {
     setQuestionsLoading(true)
     setQuestionsError('')
     try {
-      let result
-      if (IS_LOCAL) {
-        const response = await fetch('/api/interview-questions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ analysis }),
-        })
-        if (!response.ok) {
-          const err = await response.json().catch(() => ({}))
-          throw new Error(err.detail || `Backend error ${response.status}`)
-        }
-        result = await response.json()
-      } else {
-        const key = apiKey || localStorage.getItem('anthropic_api_key')
-        if (!key) throw new Error('Enter your Anthropic API key to generate questions.')
-        const response = await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': key,
-            'anthropic-version': '2023-06-01',
-            'anthropic-dangerous-direct-browser-access': 'true',
-          },
-          body: JSON.stringify({
-            model: 'claude-sonnet-4-6',
-            max_tokens: 1500,
-            messages: [{ role: 'user', content: buildQuestionsPrompt(analysis) }],
-          }),
-        })
-        if (!response.ok) {
-          const err = await response.json().catch(() => ({}))
-          throw new Error(err.error?.message || 'API error')
-        }
-        const data = await response.json()
-        const text = (data.content || []).map(b => b.text || '').join('')
-        const match = text.match(/\{[\s\S]*\}/)
-        if (!match) throw new Error('Could not parse questions from response.')
-        result = JSON.parse(match[0])
-      }
-      const list = result.questions || []
-      if (!list.length) throw new Error('No questions returned.')
+      const list = await interviewQuestions(analysis)
       setQuestions(list)
       cacheQuestions(analysis.id, list)
     } catch (err) {
@@ -532,7 +434,7 @@ export default function InterviewPrepView({ analysis }) {
 
   function saveApiKey(key) {
     setApiKey(key)
-    localStorage.setItem('anthropic_api_key', key)
+    setUserKey(key)
   }
 
   async function sendMessage(userContent) {
@@ -543,91 +445,25 @@ export default function InterviewPrepView({ analysis }) {
     setMessages(newMessages)
     setInput('')
     setLoading(true)
-
     setMessages(prev => [...prev, { role: 'assistant', content: '', streaming: true }])
 
     try {
-      const systemPrompt = buildSystemPrompt(analysis)
-      const apiMessages = newMessages.map(m => ({ role: m.role, content: m.content }))
-      let accumulated = ''
-
-      if (IS_LOCAL) {
-        // ── Local dev: proxy through FastAPI backend (Claude Code OAuth) ──
-        const response = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: apiMessages, system_prompt: systemPrompt }),
-        })
-        if (!response.ok) {
-          const err = await response.json().catch(() => ({}))
-          throw new Error(err.detail || `Backend error ${response.status}`)
-        }
-        const reader = response.body.getReader()
-        const decoder = new TextDecoder()
-        while (true) {
-          const { done, value } = await reader.read()
-          if (done) break
-          accumulated += decoder.decode(value, { stream: true })
-          setMessages(prev => prev.map((m, i) =>
-            i === prev.length - 1 ? { ...m, content: accumulated } : m
-          ))
-        }
-      } else {
-        // ── Production: direct Anthropic API with user-provided key ──
-        const key = apiKey || localStorage.getItem('anthropic_api_key')
-        if (!key) {
-          throw new Error('Enter your Anthropic API key in the sidebar to use Interview Prep.')
-        }
-        const response = await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': key,
-            'anthropic-version': '2023-06-01',
-            'anthropic-dangerous-direct-browser-access': 'true',
-          },
-          body: JSON.stringify({
-            model: 'claude-sonnet-4-6',
-            max_tokens: 1024,
-            system: systemPrompt,
-            messages: apiMessages,
-            stream: true,
-          }),
-        })
-        if (!response.ok) {
-          const err = await response.json()
-          throw new Error(err.error?.message || 'API error')
-        }
-        const reader = response.body.getReader()
-        const decoder = new TextDecoder()
-        while (true) {
-          const { done, value } = await reader.read()
-          if (done) break
-          const chunk = decoder.decode(value, { stream: true })
-          for (const line of chunk.split('\n').filter(l => l.startsWith('data: '))) {
-            const data = line.slice(6)
-            if (data === '[DONE]') continue
-            try {
-              const parsed = JSON.parse(data)
-              if (parsed.type === 'content_block_delta' && parsed.delta?.text) {
-                accumulated += parsed.delta.text
-                setMessages(prev => prev.map((m, i) =>
-                  i === prev.length - 1 ? { ...m, content: accumulated } : m
-                ))
-              }
-            } catch {}
-          }
-        }
-      }
-
+      await chat({
+        messages: newMessages,
+        systemPrompt: interviewSystemPrompt(analysis),
+        onChunk: text => setMessages(prev => prev.map((m, i) =>
+          i === prev.length - 1 ? { ...m, content: text } : m
+        )),
+      })
       setMessages(prev => prev.map((m, i) =>
         i === prev.length - 1 ? { ...m, streaming: false } : m
       ))
     } catch (err) {
+      const msg = err instanceof QuotaError
+        ? `${err.message} Add your own Anthropic API key in the sidebar for unlimited practice.`
+        : `Error: ${err.message}`
       setMessages(prev => prev.map((m, i) =>
-        i === prev.length - 1
-          ? { ...m, content: `Error: ${err.message}`, streaming: false }
-          : m
+        i === prev.length - 1 ? { ...m, content: msg, streaming: false } : m
       ))
     } finally {
       setLoading(false)
@@ -660,12 +496,17 @@ export default function InterviewPrepView({ analysis }) {
           <div className="p-3 border-b border-slate-700/50">
             {!showKeyInput && apiKey ? (
               <div className="flex items-center justify-between">
-                <span className="text-xs text-emerald-400">API key set</span>
+                <span className="text-xs text-emerald-400">API key set · unlimited</span>
                 <button onClick={() => setShowKeyInput(true)} className="text-xs text-slate-500 hover:text-slate-300">change</button>
+              </div>
+            ) : !showKeyInput && PROXY_URL ? (
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-indigo-300">✦ Free tier active</span>
+                <button onClick={() => setShowKeyInput(true)} className="text-xs text-slate-500 hover:text-slate-300">use own key</button>
               </div>
             ) : (
               <div>
-                <p className="text-xs text-slate-500 mb-1.5">Anthropic API key (stored locally)</p>
+                <p className="text-xs text-slate-500 mb-1.5">Anthropic API key{PROXY_URL ? ' (optional)' : ''}</p>
                 <input
                   type="password"
                   value={apiKey}
@@ -681,9 +522,21 @@ export default function InterviewPrepView({ analysis }) {
 
         {/* Starters */}
         <div className="flex-1 overflow-y-auto p-3 space-y-1">
+          {/* Live Interview Mode launcher */}
+          <button
+            onClick={() => setShowInterviewMode(true)}
+            disabled={!canCall}
+            data-tour="interview-mode"
+            className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm"
+          >
+            <Video className="w-4 h-4 shrink-0" />
+            Live Interview Mode
+          </button>
+
           {/* Question Cue Cards launcher */}
           <button
             onClick={() => setShowCueCards(true)}
+            data-tour="cue-cards"
             className="w-full text-left px-3 py-2.5 mb-3 rounded-lg text-xs font-medium text-slate-200 bg-surface-800 hover:bg-surface-700 border border-slate-700/50 hover:border-indigo-500/40 transition-colors flex items-center gap-2"
           >
             <StickyNote className="w-4 h-4 text-indigo-400 shrink-0" />
@@ -714,8 +567,12 @@ export default function InterviewPrepView({ analysis }) {
         </div>
       </aside>
 
-      {/* Chat */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Chat / Live Interview (rendered in-place to keep the site chrome) */}
+      <div className="flex-1 flex flex-col min-w-0 relative">
+        {showInterviewMode ? (
+          <InterviewMode analysis={analysis} onClose={() => setShowInterviewMode(false)} />
+        ) : (
+        <>
         {messages.length === 0 ? (
           <div className="flex-1 overflow-y-auto">
             <div className="max-w-3xl mx-auto px-6 py-10 flex flex-col items-center gap-10">
@@ -726,7 +583,7 @@ export default function InterviewPrepView({ analysis }) {
                 error={questionsError}
                 onRegenerate={generateQuestions}
                 onRefine={refineWithCoach}
-                canGenerate={IS_LOCAL || !!apiKey}
+                canGenerate={canCall}
                 pins={pins}
                 onTogglePin={togglePin}
               />
@@ -767,7 +624,7 @@ export default function InterviewPrepView({ analysis }) {
           <div className="flex items-end gap-3 bg-surface-800 border border-slate-700 rounded-xl px-4 py-3 focus-within:border-indigo-500 transition-colors">
             <textarea
               ref={inputRef}
-              value={input}
+              value={input + (dictation.listening && dictation.interim ? ` ${dictation.interim}` : '')}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => {
                 if (e.key === 'Enter' && !e.shiftKey) {
@@ -779,6 +636,19 @@ export default function InterviewPrepView({ analysis }) {
               rows={2}
               className="flex-1 bg-transparent text-sm text-slate-300 placeholder:text-slate-600 focus:outline-none resize-none"
             />
+            {sttSupported && (
+              <button
+                onClick={dictation.toggle}
+                title={dictation.listening ? 'Stop dictation' : 'Dictate your answer'}
+                className={`p-2 rounded-lg transition-colors shrink-0 ${
+                  dictation.listening
+                    ? 'bg-rose-600 hover:bg-rose-500 text-white animate-pulse'
+                    : 'bg-surface-700 hover:bg-surface-600 text-slate-300'
+                }`}
+              >
+                <Mic className="w-4 h-4" />
+              </button>
+            )}
             <button
               onClick={() => sendMessage(input)}
               disabled={loading || !input.trim()}
@@ -788,9 +658,13 @@ export default function InterviewPrepView({ analysis }) {
             </button>
           </div>
           <p className="text-xs text-slate-600 mt-2 text-center">
-            Your API key is stored locally and sent directly to Anthropic — never to any other server.
+            {dictation.listening
+              ? '🎙 Listening… speak your answer, then press send.'
+              : 'Tip: use the mic to dictate, or try Live Interview Mode for a realistic, on-camera practice run.'}
           </p>
         </div>
+        </>
+        )}
       </div>
     </div>
 
@@ -804,6 +678,7 @@ export default function InterviewPrepView({ analysis }) {
         onRegenerate={generateQuestions}
       />
     )}
+
     </>
   )
 }

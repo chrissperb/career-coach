@@ -1,0 +1,295 @@
+import { useState, useRef, useEffect, useCallback } from 'react'
+import { X, Mic, MicOff, SkipForward, RotateCcw, Send, Video, VideoOff, Loader2, PhoneOff, Play, Gauge } from 'lucide-react'
+import { chat, interviewSystemPrompt, QuotaError } from '../lib/api.js'
+import { useDictation, useSpeaker, sttSupported } from '../hooks/useSpeech.js'
+
+// A small simulated panel — names/roles are generic so it fits any role.
+const INTERVIEWERS = [
+  { name: 'Alex Morgan', role: 'Hiring Manager', color: '#6366f1' },
+  { name: 'Priya Shah', role: 'Team Lead', color: '#0ea5e9' },
+  { name: 'Sam Carter', role: 'Panel Interviewer', color: '#10b981' },
+]
+
+const initials = name => name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
+
+function spokenSystemPrompt(analysis) {
+  return `${interviewSystemPrompt(analysis)}
+
+IMPORTANT — SPOKEN INTERVIEW MODE:
+This is a live, spoken mock interview being read aloud. Keep every turn short and natural to hear — at most 2-4 sentences. Ask exactly ONE question per turn. After the candidate answers, give one brief sentence of feedback, then ask your next question. Do not use bullet points, lists, or markdown — speak in flowing sentences only.`
+}
+
+function Avatar({ person, active }) {
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <div className="relative">
+        {active && (
+          <span
+            className="absolute inset-0 rounded-full animate-ping"
+            style={{ background: person.color, opacity: 0.35 }}
+          />
+        )}
+        <div
+          className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center text-2xl font-bold text-white transition-all"
+          style={{
+            background: `linear-gradient(135deg, ${person.color}, ${person.color}cc)`,
+            boxShadow: active ? `0 0 0 3px ${person.color}, 0 8px 24px ${person.color}66` : '0 4px 12px rgba(0,0,0,0.3)',
+          }}
+        >
+          {initials(person.name)}
+        </div>
+      </div>
+      <div className="text-center">
+        <p className="text-sm font-semibold text-slate-100 leading-tight">{person.name}</p>
+        <p className="text-[11px] text-slate-400">{person.role}</p>
+      </div>
+    </div>
+  )
+}
+
+export default function InterviewMode({ analysis, onClose }) {
+  const [phase, setPhase] = useState('setup') // setup | thinking | speaking | answering | ended
+  const [messages, setMessages] = useState([])
+  const [caption, setCaption] = useState('')        // current interviewer text
+  const [answer, setAnswer] = useState('')          // candidate's captured answer
+  const [activeSpeaker, setActiveSpeaker] = useState(0)
+  const [camOn, setCamOn] = useState(true)
+  const [camError, setCamError] = useState('')
+  const [error, setError] = useState('')
+  const [rate, setRate] = useState(1.25) // TTS playback speed
+
+  const SPEEDS = [1, 1.25, 1.5, 1.75]
+  const cycleSpeed = () => setRate(r => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length] ?? 1.25)
+
+  const videoRef = useRef(null)
+  const streamRef = useRef(null)
+
+  const speaker = useSpeaker()
+  const dictation = useDictation({
+    onResult: text => setAnswer(prev => (prev ? prev.trimEnd() + ' ' : '') + text.trim()),
+  })
+
+  // ── Camera ──────────────────────────────────────────────────────────────────
+  useEffect(() => {
+    let cancelled = false
+    async function initCam() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+        if (cancelled) { stream.getTracks().forEach(t => t.stop()); return }
+        streamRef.current = stream
+        if (videoRef.current) videoRef.current.srcObject = stream
+      } catch {
+        setCamError('Camera/mic unavailable — you can still practice with on-screen text.')
+      }
+    }
+    initCam()
+    return () => {
+      cancelled = true
+      streamRef.current?.getTracks().forEach(t => t.stop())
+      speaker.cancel()
+      dictation.stop()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  function toggleCam() {
+    const track = streamRef.current?.getVideoTracks()[0]
+    if (track) { track.enabled = !track.enabled; setCamOn(track.enabled) }
+  }
+
+  // ── Interview turn loop ───────────────────────────────────────────────────────
+  const askTurn = useCallback(async (userContent) => {
+    setPhase('thinking')
+    setCaption('')
+    setError('')
+    const newMessages = [...messages, { role: 'user', content: userContent }]
+    setMessages(newMessages)
+    try {
+      const full = await chat({
+        messages: newMessages,
+        systemPrompt: spokenSystemPrompt(analysis),
+        onChunk: t => setCaption(t),
+      })
+      setMessages(prev => [...prev, { role: 'assistant', content: full }])
+      setPhase('speaking')
+      speaker.speak(full, {
+        rate,
+        onEnd: () => {
+          setPhase('answering')
+          setAnswer('')
+          if (sttSupported) dictation.start()
+        },
+      })
+    } catch (err) {
+      setError(err instanceof QuotaError
+        ? `${err.message} Add your own Anthropic key in Interview Prep for unlimited practice.`
+        : err.message)
+      setPhase('answering')
+    }
+  }, [messages, analysis, speaker, dictation, rate])
+
+  function begin() {
+    setActiveSpeaker(0)
+    askTurn("Hi, I'm ready to begin. Please briefly set the scene for this interview and ask me your first question.")
+  }
+
+  function submitAnswer() {
+    const text = answer.trim()
+    if (!text) return
+    dictation.stop()
+    setActiveSpeaker(s => (s + 1) % INTERVIEWERS.length)
+    askTurn(text)
+  }
+
+  function skip() {
+    dictation.stop()
+    setActiveSpeaker(s => (s + 1) % INTERVIEWERS.length)
+    askTurn("Let's move on — could you ask me a different question?")
+  }
+
+  function repeat() {
+    if (caption) { setPhase('speaking'); speaker.speak(caption, { rate, onEnd: () => { setPhase('answering'); if (sttSupported) dictation.start() } }) }
+  }
+
+  function end() {
+    speaker.cancel()
+    dictation.stop()
+    streamRef.current?.getTracks().forEach(t => t.stop())
+    onClose()
+  }
+
+  const active = INTERVIEWERS[activeSpeaker]
+
+  return (
+    <div className="relative h-full w-full flex flex-col overflow-hidden" style={{ background: 'radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0f0a1e 55%, #080510 100%)' }}>
+      {/* Top bar */}
+      <div className="flex items-center justify-between px-5 py-3 shrink-0">
+        <div className="flex items-center gap-2 text-slate-200">
+          <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
+          <span className="text-sm font-semibold">Live Interview · {analysis.metadata.jobTitle}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          {speaker.supported && (
+            <button
+              onClick={cycleSpeed}
+              title="Voice playback speed"
+              className="h-9 px-3 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            >
+              <Gauge className="w-4 h-4" /> {rate}×
+            </button>
+          )}
+          <button onClick={end} aria-label="End interview" className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center transition-colors">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Stage */}
+      <div className="flex-1 flex flex-col items-center justify-center px-6 gap-8 min-h-0">
+        {/* Interviewer panel */}
+        <div className="flex items-end gap-6 sm:gap-10">
+          {INTERVIEWERS.map((p, i) => (
+            <Avatar key={p.name} person={p} active={phase === 'speaking' && i === activeSpeaker} />
+          ))}
+        </div>
+
+        {/* Caption / status */}
+        <div className="w-full max-w-2xl text-center min-h-[96px] flex items-center justify-center">
+          {phase === 'setup' && (
+            <p className="text-slate-300 text-lg leading-relaxed">
+              Your panel is ready. When you click <span className="font-semibold text-white">Start</span>, they'll ask
+              questions out loud — answer by speaking, just like a real interview.
+            </p>
+          )}
+          {phase === 'thinking' && (
+            <span className="flex items-center gap-2 text-slate-400"><Loader2 className="w-5 h-5 animate-spin" /> {active.name} is thinking…</span>
+          )}
+          {(phase === 'speaking' || phase === 'answering') && caption && (
+            <p className="text-slate-100 text-xl sm:text-2xl leading-relaxed font-medium" style={{ textShadow: '0 2px 12px rgba(0,0,0,0.5)' }}>
+              "{caption}"
+            </p>
+          )}
+          {error && <p className="text-rose-300 text-sm">{error}</p>}
+        </div>
+
+        {/* Candidate live answer (during answering) */}
+        {phase === 'answering' && (
+          <div className="w-full max-w-2xl">
+            <div className="rounded-2xl bg-white/5 border border-white/10 px-4 py-3">
+              <textarea
+                value={answer + (dictation.listening && dictation.interim ? ` ${dictation.interim}` : '')}
+                onChange={e => setAnswer(e.target.value)}
+                placeholder={sttSupported ? 'Speak your answer… (or type here)' : 'Type your answer…'}
+                rows={2}
+                className="w-full bg-transparent text-slate-100 placeholder:text-slate-500 text-sm focus:outline-none resize-none"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Self-view bubble */}
+      <div className="absolute bottom-24 right-6 sm:bottom-28 sm:right-8">
+        <div className="relative w-28 h-28 sm:w-36 sm:h-36 rounded-full overflow-hidden border-2 border-white/30 shadow-2xl bg-slate-900">
+          <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" style={{ transform: 'scaleX(-1)' }} />
+          {(!camOn || camError) && (
+            <div className="absolute inset-0 flex items-center justify-center text-slate-500">
+              <VideoOff className="w-7 h-7" />
+            </div>
+          )}
+          {dictation.listening && (
+            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1 text-[10px] text-white bg-rose-600/90 rounded-full px-2 py-0.5">
+              <Mic className="w-3 h-3" /> live
+            </span>
+          )}
+        </div>
+        {camError && <p className="text-[10px] text-slate-500 mt-1.5 max-w-[150px] text-right">{camError}</p>}
+      </div>
+
+      {/* Controls */}
+      <div className="shrink-0 px-6 pb-6 pt-2 flex items-center justify-center gap-3">
+        {phase === 'setup' ? (
+          <button onClick={begin} className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-colors shadow-lg">
+            <Play className="w-5 h-5" /> Start Interview
+          </button>
+        ) : phase === 'ended' ? null : (
+          <>
+            <button onClick={toggleCam} title={camOn ? 'Turn camera off' : 'Turn camera on'}
+              className="w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 text-slate-100 flex items-center justify-center transition-colors">
+              {camOn ? <Video className="w-5 h-5" /> : <VideoOff className="w-5 h-5" />}
+            </button>
+
+            {phase === 'answering' && sttSupported && (
+              <button onClick={dictation.toggle} title={dictation.listening ? 'Pause mic' : 'Resume mic'}
+                className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors ${dictation.listening ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-white/10 hover:bg-white/20 text-slate-100'}`}>
+                {dictation.listening ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
+              </button>
+            )}
+
+            <button onClick={repeat} disabled={!caption || phase === 'thinking' || phase === 'speaking'} title="Repeat question"
+              className="w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30 text-slate-100 flex items-center justify-center transition-colors">
+              <RotateCcw className="w-5 h-5" />
+            </button>
+
+            {phase === 'answering' && (
+              <button onClick={submitAnswer} disabled={!answer.trim()}
+                className="inline-flex items-center gap-2 px-5 h-12 rounded-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white font-semibold transition-colors">
+                <Send className="w-4 h-4" /> Send answer
+              </button>
+            )}
+
+            <button onClick={skip} disabled={phase === 'thinking' || phase === 'speaking'} title="Skip / next question"
+              className="w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30 text-slate-100 flex items-center justify-center transition-colors">
+              <SkipForward className="w-5 h-5" />
+            </button>
+
+            <button onClick={end} title="End interview"
+              className="w-12 h-12 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center transition-colors">
+              <PhoneOff className="w-5 h-5" />
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

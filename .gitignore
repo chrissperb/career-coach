@@ -1,9 +1,14 @@
 # Dependencies
 app/node_modules/
+worker/node_modules/
 api/__pycache__/
 api/*.pyc
 api/.venv/
 api/venv/
+
+# Cloudflare Worker local state
+worker/.wrangler/
+.dev.vars
 
 # Build output
 app/dist/
