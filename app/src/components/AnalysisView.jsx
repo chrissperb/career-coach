@@ -295,12 +295,13 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew 
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {filtered.map(item => (
+          {filtered.map((item, idx) => (
             <AssessmentCard
               key={item.id}
               item={item}
               category={item._category}
               onUpdate={handleItemUpdate}
+              dataTour={idx === 0 ? 'assessment-card' : undefined}
             />
           ))}
         </div>

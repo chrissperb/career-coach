@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { X, Mic, MicOff, SkipForward, RotateCcw, Send, Video, VideoOff, Loader2, PhoneOff, Play } from 'lucide-react'
+import { X, Mic, MicOff, SkipForward, RotateCcw, Send, Video, VideoOff, Loader2, PhoneOff, Play, Gauge } from 'lucide-react'
 import { chat, interviewSystemPrompt, QuotaError } from '../lib/api.js'
 import { useDictation, useSpeaker, sttSupported } from '../hooks/useSpeech.js'
 
@@ -56,6 +56,10 @@ export default function InterviewMode({ analysis, onClose }) {
   const [camOn, setCamOn] = useState(true)
   const [camError, setCamError] = useState('')
   const [error, setError] = useState('')
+  const [rate, setRate] = useState(1.25) // TTS playback speed
+
+  const SPEEDS = [1, 1.25, 1.5, 1.75]
+  const cycleSpeed = () => setRate(r => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length] ?? 1.25)
 
   const videoRef = useRef(null)
   const streamRef = useRef(null)
@@ -109,6 +113,7 @@ export default function InterviewMode({ analysis, onClose }) {
       setMessages(prev => [...prev, { role: 'assistant', content: full }])
       setPhase('speaking')
       speaker.speak(full, {
+        rate,
         onEnd: () => {
           setPhase('answering')
           setAnswer('')
@@ -121,7 +126,7 @@ export default function InterviewMode({ analysis, onClose }) {
         : err.message)
       setPhase('answering')
     }
-  }, [messages, analysis, speaker, dictation])
+  }, [messages, analysis, speaker, dictation, rate])
 
   function begin() {
     setActiveSpeaker(0)
@@ -143,7 +148,7 @@ export default function InterviewMode({ analysis, onClose }) {
   }
 
   function repeat() {
-    if (caption) { setPhase('speaking'); speaker.speak(caption, { onEnd: () => { setPhase('answering'); if (sttSupported) dictation.start() } }) }
+    if (caption) { setPhase('speaking'); speaker.speak(caption, { rate, onEnd: () => { setPhase('answering'); if (sttSupported) dictation.start() } }) }
   }
 
   function end() {
@@ -156,16 +161,27 @@ export default function InterviewMode({ analysis, onClose }) {
   const active = INTERVIEWERS[activeSpeaker]
 
   return (
-    <div className="fixed inset-0 z-[55] flex flex-col" style={{ background: 'radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0f0a1e 55%, #080510 100%)' }}>
+    <div className="relative h-full w-full flex flex-col overflow-hidden" style={{ background: 'radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0f0a1e 55%, #080510 100%)' }}>
       {/* Top bar */}
       <div className="flex items-center justify-between px-5 py-3 shrink-0">
         <div className="flex items-center gap-2 text-slate-200">
           <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
           <span className="text-sm font-semibold">Live Interview · {analysis.metadata.jobTitle}</span>
         </div>
-        <button onClick={end} aria-label="End interview" className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center transition-colors">
-          <X className="w-5 h-5" />
-        </button>
+        <div className="flex items-center gap-2">
+          {speaker.supported && (
+            <button
+              onClick={cycleSpeed}
+              title="Voice playback speed"
+              className="h-9 px-3 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            >
+              <Gauge className="w-4 h-4" /> {rate}×
+            </button>
+          )}
+          <button onClick={end} aria-label="End interview" className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center transition-colors">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
       </div>
 
       {/* Stage */}

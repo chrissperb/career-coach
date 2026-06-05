@@ -531,7 +531,6 @@ export default function InterviewPrepView({ analysis, isSample }) {
           >
             <Video className="w-4 h-4 shrink-0" />
             Live Interview Mode
-            <span className="ml-auto text-[9px] uppercase tracking-wider bg-white/20 rounded px-1.5 py-0.5">New</span>
           </button>
 
           {/* Question Cue Cards launcher */}
@@ -568,8 +567,12 @@ export default function InterviewPrepView({ analysis, isSample }) {
         </div>
       </aside>
 
-      {/* Chat */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Chat / Live Interview (rendered in-place to keep the site chrome) */}
+      <div className="flex-1 flex flex-col min-w-0 relative">
+        {showInterviewMode ? (
+          <InterviewMode analysis={analysis} onClose={() => setShowInterviewMode(false)} />
+        ) : (
+        <>
         {messages.length === 0 ? (
           <div className="flex-1 overflow-y-auto">
             <div className="max-w-3xl mx-auto px-6 py-10 flex flex-col items-center gap-10">
@@ -660,6 +663,8 @@ export default function InterviewPrepView({ analysis, isSample }) {
               : 'Tip: use the mic to dictate, or try Live Interview Mode for a realistic, on-camera practice run.'}
           </p>
         </div>
+        </>
+        )}
       </div>
     </div>
 
@@ -674,12 +679,6 @@ export default function InterviewPrepView({ analysis, isSample }) {
       />
     )}
 
-    {showInterviewMode && (
-      <InterviewMode
-        analysis={analysis}
-        onClose={() => setShowInterviewMode(false)}
-      />
-    )}
     </>
   )
 }

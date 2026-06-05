@@ -39,7 +39,7 @@ function cardRotation(id) {
   return ((hash % 7) - 3) * 0.28
 }
 
-export default function AssessmentCard({ item, category, onUpdate }) {
+export default function AssessmentCard({ item, category, onUpdate, dataTour }) {
   const [expanded, setExpanded] = useState(false)
   const [copiedId, setCopiedId] = useState(null)
   const [notes, setNotes] = useState(item.notes || '')
@@ -79,6 +79,7 @@ export default function AssessmentCard({ item, category, onUpdate }) {
 
   return (
     <div
+      data-tour={dataTour}
       className="postit-card overflow-hidden"
       style={{
         backgroundColor: theme.bg,
