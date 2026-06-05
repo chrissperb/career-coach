@@ -32,9 +32,10 @@ jobs:
       - name: Build
         run: cd app && npm run build
         env:
-          # Set repo variable VITE_PROXY_URL to the deployed Cloudflare Worker
-          # URL to activate the free tier. Empty = production requires a BYO key.
-          VITE_PROXY_URL: ${{ vars.VITE_PROXY_URL }}
+          # Supabase project (public values) — enables accounts + the free trial.
+          # Set these as repo variables. Empty = local BYO keys only, no trial/login.
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
 
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { Send, RefreshCw, ChevronRight, ChevronLeft, Copy, Check, Sparkles, HelpCircle, Pin, StickyNote, X, Mic, Video } from 'lucide-react'
-import { IS_LOCAL, PROXY_URL, getUserKey, setUserKey } from '../config.js'
+import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { chat, interviewQuestions, interviewSystemPrompt, QuotaError } from '../lib/api.js'
+import { useSettings } from '../settings.jsx'
+import { getProvider } from '../lib/providers/index.js'
 import { useDictation, sttSupported } from '../hooks/useSpeech.js'
 import { useLang } from '../i18n.jsx'
 import InterviewMode from './InterviewMode.jsx'
@@ -367,13 +369,12 @@ function Message({ msg }) {
   )
 }
 
-export default function InterviewPrepView({ analysis, isSample }) {
+export default function InterviewPrepView({ analysis, isSample, onOpenSettings }) {
   const { t } = useLang()
+  const { provider, hasKey } = useSettings()
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [apiKey, setApiKey] = useState(() => getUserKey())
-  const [showKeyInput, setShowKeyInput] = useState(false)
   const [showInterviewMode, setShowInterviewMode] = useState(false)
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
@@ -383,8 +384,8 @@ export default function InterviewPrepView({ analysis, isSample }) {
     onResult: text => setInput(prev => (prev ? prev.trimEnd() + ' ' : '') + text.trim()),
   })
 
-  // Can we reach a backend at all? (dev OAuth, the user's own key, or the free proxy)
-  const canCall = IS_LOCAL || !!apiKey || !!PROXY_URL
+  // Can we reach a backend at all? (dev OAuth, the user's own key, or the free trial)
+  const canCall = IS_LOCAL || hasKey || !!TRIAL_URL
 
   // ── Questions to ask the interviewer (per-analysis) ──
   const [questions, setQuestions] = useState(() => loadCachedQuestions(analysis.id))
@@ -436,11 +437,6 @@ export default function InterviewPrepView({ analysis, isSample }) {
     sendMessage(`At the end of my interview I'm planning to ask the interviewer: "${q}"\n\nHelp me sharpen it — is it well-targeted for this role, and suggest a stronger or more specific phrasing if useful.`)
   }
 
-  function saveApiKey(key) {
-    setApiKey(key)
-    setUserKey(key)
-  }
-
   async function sendMessage(userContent) {
     if (!userContent.trim()) return
 
@@ -490,38 +486,21 @@ export default function InterviewPrepView({ analysis, isSample }) {
           <p className="text-xs text-slate-500 mt-1">{analysis.metadata.jobTitle} {t('at')} {analysis.metadata.company}</p>
         </div>
 
-        {/* API Key — hidden on localhost (uses Claude Code OAuth via backend) */}
+        {/* Model status — full key management lives in Settings */}
         {IS_LOCAL ? (
           <div className="p-3 border-b border-slate-700/50">
             <span className="text-xs text-emerald-400">✓ Claude Code OAuth</span>
             <p className="text-xs text-slate-600 mt-0.5">{t('Using your Claude Code session')}</p>
           </div>
         ) : (
-          <div className="p-3 border-b border-slate-700/50">
-            {!showKeyInput && apiKey ? (
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-emerald-400">{t('API key set · unlimited')}</span>
-                <button onClick={() => setShowKeyInput(true)} className="text-xs text-slate-500 hover:text-slate-300">{t('change')}</button>
-              </div>
-            ) : !showKeyInput && PROXY_URL ? (
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-indigo-300">{t('✦ Free tier active')}</span>
-                <button onClick={() => setShowKeyInput(true)} className="text-xs text-slate-500 hover:text-slate-300">{t('use own key')}</button>
-              </div>
+          <button onClick={onOpenSettings} className="w-full text-left p-3 border-b border-slate-700/50 hover:bg-surface-800 transition-colors">
+            {hasKey ? (
+              <span className="text-xs text-emerald-400">{t('Using {provider} · your key', { provider: getProvider(provider).label })}</span>
             ) : (
-              <div>
-                <p className="text-xs text-slate-500 mb-1.5">{t('Anthropic API key')}{PROXY_URL ? ` ${t('(optional)')}` : ''}</p>
-                <input
-                  type="password"
-                  value={apiKey}
-                  onChange={e => saveApiKey(e.target.value)}
-                  onBlur={() => apiKey && setShowKeyInput(false)}
-                  placeholder="sk-ant-..."
-                  className="w-full bg-surface-800 border border-slate-600 rounded px-2 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500"
-                />
-              </div>
+              <span className="text-xs text-indigo-300">{t('✦ Free tier active')}</span>
             )}
-          </div>
+            <span className="block text-xs text-slate-500 mt-0.5">{t('Tap to change provider or key')}</span>
+          </button>
         )}
 
         {/* Starters */}

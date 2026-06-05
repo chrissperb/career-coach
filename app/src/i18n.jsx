@@ -193,7 +193,6 @@ const PT = {
   'Skip / next question': 'Pular / próxima pergunta',
   'Start': 'Iniciar',
   'Live Interview': 'Entrevista ao Vivo',
-  'is thinking…': 'está pensando…',
   'live': 'ao vivo',
 
   // New Analysis — input helpers & statuses
@@ -223,6 +222,40 @@ const PT = {
   'Close (Esc)': 'Fechar (Esc)',
   'No pinned questions yet. Tap the pin on any cue card to save your favorites here for quick reference during the interview.':
     'Nenhuma pergunta fixada ainda. Toque no alfinete em qualquer cartão para salvar suas favoritas aqui e consultá-las rapidamente durante a entrevista.',
+
+  // Settings / accounts / providers
+  'Settings': 'Configurações',
+  'Close': 'Fechar',
+  'AI Provider': 'Provedor de IA',
+  'Model': 'Modelo',
+  'A key is active for {provider}.': 'Uma chave está ativa para {provider}.',
+  'No key yet — add one below, or use the free trial.': 'Nenhuma chave ainda — adicione uma abaixo ou use o teste gratuito.',
+  'Unlock your saved key': 'Desbloqueie sua chave salva',
+  'Passphrase': 'Senha',
+  'Unlock': 'Desbloquear',
+  '{provider} API key': 'Chave de API {provider}',
+  'Get a key': 'Obter uma chave',
+  'Save encrypted to your account so it syncs across devices.': 'Salve criptografada na sua conta para sincronizar entre dispositivos.',
+  'Passphrase (you alone know this)': 'Senha (só você sabe)',
+  'Save to my account (encrypted)': 'Salvar na minha conta (criptografada)',
+  'Or just use it on this device': 'Ou usar apenas neste dispositivo',
+  'Save on this device': 'Salvar neste dispositivo',
+  'Sign in with Google to sync across devices': 'Entrar com o Google para sincronizar entre dispositivos',
+  'Your key is encrypted in your browser with your passphrase before it is saved — we only ever store unreadable ciphertext. There is no recovery: forget the passphrase and you re-enter the key.':
+    'Sua chave é criptografada no seu navegador com sua senha antes de ser salva — só armazenamos texto cifrado ilegível. Não há recuperação: se esquecer a senha, você reinsere a chave.',
+  'Sign out': 'Sair',
+  'Enter your key and a passphrase (min 6 characters).': 'Insira sua chave e uma senha (mín. 6 caracteres).',
+  'Saved to your account and unlocked on this device.': 'Salva na sua conta e desbloqueada neste dispositivo.',
+  'Saved on this device.': 'Salva neste dispositivo.',
+  'Unlocked on this device.': 'Desbloqueada neste dispositivo.',
+  'Wrong passphrase — try again.': 'Senha incorreta — tente novamente.',
+  'Sending for analysis…': 'Enviando para análise…',
+  'Add your own API key in Settings for unlimited analyses.': 'Adicione sua própria chave de API em Configurações para análises ilimitadas.',
+  'Using {provider} · your key': 'Usando {provider} · sua chave',
+  'Unlimited · sent only to your provider': 'Ilimitado · enviado apenas ao seu provedor',
+  'Add your API key': 'Adicione sua chave de API',
+  'Choose a provider and add your key in Settings to run analyses.': 'Escolha um provedor e adicione sua chave em Configurações para fazer análises.',
+  'Tap to change provider or key': 'Toque para mudar o provedor ou a chave',
 }
 
 const DICTS = { en: {}, pt: PT }

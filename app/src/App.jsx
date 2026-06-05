@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
-import { Moon, Sun, HelpCircle, Languages } from 'lucide-react'
+import { Moon, Sun, HelpCircle, Languages, Settings as SettingsIcon, User as UserIcon } from 'lucide-react'
 import AnalysisView from './components/AnalysisView.jsx'
 import InterviewPrepView from './components/InterviewPrepView.jsx'
 import NewAnalysisView from './components/NewAnalysisView.jsx'
 import Tour, { TOUR_FLAG } from './components/Tour.jsx'
+import SettingsModal from './components/Settings.jsx'
 import { useLang } from './i18n.jsx'
+import { useAuth } from './auth.jsx'
 import seedData from './data/seed_analysis.json'
 
 const STORAGE_KEY = 'career_coach_analyses'
@@ -41,7 +43,9 @@ export default function App() {
   const [activeAnalysisId, setActiveAnalysisId] = useState(() => loadAnalyses()[0]?.id)
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true')
   const [showTour, setShowTour] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const { lang, setLang, t } = useLang()
+  const { user, enabled: authEnabled } = useAuth()
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode)
@@ -162,6 +166,17 @@ export default function App() {
           >
             {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
+
+          {/* Settings / account */}
+          <button
+            onClick={() => setShowSettings(true)}
+            title={t('Settings')}
+            className="h-8 px-2 rounded-lg flex items-center gap-1.5 transition-all hover:opacity-80"
+            style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
+          >
+            {authEnabled && user ? <UserIcon className="w-4 h-4" /> : <SettingsIcon className="w-4 h-4" />}
+            {authEnabled && user && <span className="text-xs max-w-[80px] truncate">{user.email?.split('@')[0]}</span>}
+          </button>
         </div>
       </header>
 
@@ -175,10 +190,10 @@ export default function App() {
           />
         )}
         {activeTab === 'interview' && activeAnalysis && (
-          <InterviewPrepView analysis={activeAnalysis} isSample={isSample} />
+          <InterviewPrepView analysis={activeAnalysis} isSample={isSample} onOpenSettings={() => setShowSettings(true)} />
         )}
         {activeTab === 'new' && (
-          <NewAnalysisView onAnalysisCreated={addAnalysis} />
+          <NewAnalysisView onAnalysisCreated={addAnalysis} onOpenSettings={() => setShowSettings(true)} />
         )}
       </main>
 
@@ -189,6 +204,8 @@ export default function App() {
           onClose={() => setShowTour(false)}
         />
       )}
+
+      {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
     </div>
   )
 }
