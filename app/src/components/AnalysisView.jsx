@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Building2, Calendar, MapPin, Search, TrendingUp, AlertTriangle } from 'lucide-react'
+import { Building2, Calendar, MapPin, Search } from 'lucide-react'
 import AssessmentCard from './AssessmentCard.jsx'
 import { getScoreConfig } from './ScoreBadge.jsx'
 import { SampleBanner, SampleStamp } from './SampleWatermark.jsx'
@@ -122,14 +122,6 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew 
 
   const verdict = getVerdict(overallScore)
 
-  // Top strengths (highest-scored) and key gaps (lowest-scored) for a scannable snapshot.
-  const { strengths, gaps } = useMemo(() => {
-    const scored = allItems.map(i => ({ ...i, _s: i.userMatchScore ?? i.matchScore }))
-    const strengths = scored.filter(i => i._s >= 4).sort((a, b) => b._s - a._s).slice(0, 3)
-    const gaps = scored.filter(i => i._s <= 2).sort((a, b) => a._s - b._s).slice(0, 3)
-    return { strengths, gaps }
-  }, [allItems])
-
   const paperCard = {
     backgroundColor: 'var(--bg-card)',
     boxShadow: '0 2px 10px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.06)',
@@ -178,40 +170,6 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew 
             >
               {metadata.executiveSummary}
             </p>
-
-            {/* Top strengths / key gaps — recruiter snapshot */}
-            {(strengths.length > 0 || gaps.length > 0) && (
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {strengths.length > 0 && (
-                  <div>
-                    <div className="flex items-center gap-1.5 mb-2 text-xs font-bold uppercase tracking-wider" style={{ color: '#15803d', letterSpacing: '0.08em' }}>
-                      <TrendingUp className="w-3.5 h-3.5" /> Top Strengths
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {strengths.map(s => (
-                        <span key={s.id} className="text-xs px-2 py-1 rounded-md" style={{ background: '#dcfce7', color: '#166534', border: '1px solid #bbf7d0' }}>
-                          {s.title}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {gaps.length > 0 && (
-                  <div>
-                    <div className="flex items-center gap-1.5 mb-2 text-xs font-bold uppercase tracking-wider" style={{ color: '#b45309', letterSpacing: '0.08em' }}>
-                      <AlertTriangle className="w-3.5 h-3.5" /> Areas to Address
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {gaps.map(g => (
-                        <span key={g.id} className="text-xs px-2 py-1 rounded-md" style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>
-                          {g.title}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
 
             <div className="mt-5 grid grid-cols-3 gap-6">
               <StatBar label="Responsibilities" items={responsibilities} />
