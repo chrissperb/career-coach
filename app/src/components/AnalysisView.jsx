@@ -3,6 +3,7 @@ import { Building2, Calendar, MapPin, Search } from 'lucide-react'
 import AssessmentCard from './AssessmentCard.jsx'
 import { getScoreConfig } from './ScoreBadge.jsx'
 import { SampleBanner, SampleStamp } from './SampleWatermark.jsx'
+import { useLang } from '../i18n.jsx'
 
 // Recruiter-friendly verdict derived from the overall score.
 function getVerdict(score) {
@@ -28,6 +29,7 @@ const SCORE_FILTERS = [
 ]
 
 function ScoreGauge({ score }) {
+  const { t } = useLang()
   const radius = 52
   const circumference = 2 * Math.PI * radius
   const filled = (score / 100) * circumference
@@ -49,13 +51,14 @@ function ScoreGauge({ score }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-3xl font-bold" style={{ color: 'var(--text-primary)' }}>{score}%</span>
-        <span className="text-xs" style={{ color: 'var(--text-secondary)', fontFamily: 'Caveat, cursive', fontSize: '14px' }}>match</span>
+        <span className="text-xs" style={{ color: 'var(--text-secondary)', fontFamily: 'Caveat, cursive', fontSize: '14px' }}>{t('match')}</span>
       </div>
     </div>
   )
 }
 
 function StatBar({ label, items }) {
+  const { t } = useLang()
   const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }
   items.forEach(item => {
     const s = item.userMatchScore ?? item.matchScore
@@ -65,15 +68,15 @@ function StatBar({ label, items }) {
   return (
     <div className="space-y-1">
       <div className="flex justify-between mb-1" style={{ color: 'var(--text-secondary)' }}>
-        <span className="text-xs font-medium">{label}</span>
-        <span className="text-xs">{total} items</span>
+        <span className="text-xs font-medium">{t(label)}</span>
+        <span className="text-xs">{total} {t('items')}</span>
       </div>
       <div className="flex h-2 rounded-full overflow-hidden gap-px" style={{ background: 'var(--track)' }}>
         {[5, 4, 3, 2, 1].map(s => {
           const pct = total > 0 ? (counts[s] / total) * 100 : 0
           if (pct === 0) return null
           const cfg = getScoreConfig(s)
-          return <div key={s} style={{ width: `${pct}%` }} className={`${cfg.dot} transition-all`} title={`${cfg.label}: ${counts[s]}`} />
+          return <div key={s} style={{ width: `${pct}%` }} className={`${cfg.dot} transition-all`} title={`${t(cfg.label)}: ${counts[s]}`} />
         })}
       </div>
     </div>
@@ -81,6 +84,7 @@ function StatBar({ label, items }) {
 }
 
 export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew }) {
+  const { t } = useLang()
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [scoreFilter, setScoreFilter] = useState('all')
   const [search, setSearch] = useState('')
@@ -149,16 +153,16 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew 
                     className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold"
                     style={{ background: verdict.bg, color: verdict.fg, border: `1px solid ${verdict.border}` }}
                   >
-                    {verdict.label}
+                    {t(verdict.label)}
                   </span>
                 </div>
                 <div className="flex items-center gap-4 mt-2 text-sm flex-wrap" style={{ color: 'var(--text-secondary)' }}>
                   <span className="flex items-center gap-1.5"><Building2 className="w-4 h-4" />{metadata.company}</span>
                   {metadata.location && <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" />{metadata.location}</span>}
-                  <span className="flex items-center gap-1.5"><Calendar className="w-4 h-4" />Analyzed {metadata.analysisDate}</span>
+                  <span className="flex items-center gap-1.5"><Calendar className="w-4 h-4" />{t('Analyzed')} {metadata.analysisDate}</span>
                 </div>
                 <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
-                  Candidate: <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{metadata.candidateName}</span>
+                  {t('Candidate:')} <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{metadata.candidateName}</span>
                 </p>
               </div>
               {metadata.jobNumber && <span className="text-xs shrink-0" style={{ color: 'var(--text-muted)' }}>Job #{metadata.jobNumber}</span>}
@@ -198,7 +202,7 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew 
                 : { color: 'var(--text-secondary)' }
               }
             >
-              {tab.label}
+              {t(tab.label)}
             </button>
           ))}
         </div>
@@ -218,7 +222,7 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew 
                 : { color: 'var(--text-muted)' }
               }
             >
-              {f.label}
+              {t(f.label)}
             </button>
           ))}
         </div>
@@ -232,14 +236,14 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew 
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search..."
+            placeholder={t('Search...')}
             className="bg-transparent text-sm focus:outline-none w-full"
             style={{ color: 'var(--text-primary)' }}
           />
         </div>
 
         <span className="text-sm ml-auto" style={{ color: 'var(--text-muted)', fontFamily: 'Caveat, cursive', fontSize: '16px' }}>
-          {filtered.length} items
+          {filtered.length} {t('items')}
         </span>
       </div>
 
@@ -249,7 +253,7 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew 
           className="text-center py-16 italic"
           style={{ fontFamily: 'Caveat, cursive', fontSize: '20px', color: 'var(--text-muted)' }}
         >
-          No items match your filters.
+          {t('No items match your filters.')}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">

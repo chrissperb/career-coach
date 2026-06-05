@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { X, Mic, MicOff, SkipForward, RotateCcw, Send, Video, VideoOff, Loader2, PhoneOff, Play, Gauge } from 'lucide-react'
 import { chat, interviewSystemPrompt, QuotaError } from '../lib/api.js'
 import { useDictation, useSpeaker, sttSupported } from '../hooks/useSpeech.js'
+import { useLang } from '../i18n.jsx'
 
 // A small simulated panel — names/roles are generic so it fits any role.
 const INTERVIEWERS = [
@@ -20,6 +21,7 @@ This is a live, spoken mock interview being read aloud. Keep every turn short an
 }
 
 function Avatar({ person, active }) {
+  const { t } = useLang()
   return (
     <div className="flex flex-col items-center gap-2">
       <div className="relative">
@@ -41,7 +43,7 @@ function Avatar({ person, active }) {
       </div>
       <div className="text-center">
         <p className="text-sm font-semibold text-slate-100 leading-tight">{person.name}</p>
-        <p className="text-[11px] text-slate-400">{person.role}</p>
+        <p className="text-[11px] text-slate-400">{t(person.role)}</p>
       </div>
     </div>
   )
@@ -64,6 +66,7 @@ export default function InterviewMode({ analysis, onClose }) {
   const videoRef = useRef(null)
   const streamRef = useRef(null)
 
+  const { t } = useLang()
   const speaker = useSpeaker()
   const dictation = useDictation({
     onResult: text => setAnswer(prev => (prev ? prev.trimEnd() + ' ' : '') + text.trim()),
@@ -79,7 +82,7 @@ export default function InterviewMode({ analysis, onClose }) {
         streamRef.current = stream
         if (videoRef.current) videoRef.current.srcObject = stream
       } catch {
-        setCamError('Camera/mic unavailable — you can still practice with on-screen text.')
+        setCamError(t('Camera/mic unavailable — you can still practice with on-screen text.'))
       }
     }
     initCam()
@@ -166,19 +169,19 @@ export default function InterviewMode({ analysis, onClose }) {
       <div className="flex items-center justify-between px-5 py-3 shrink-0">
         <div className="flex items-center gap-2 text-slate-200">
           <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
-          <span className="text-sm font-semibold">Live Interview · {analysis.metadata.jobTitle}</span>
+          <span className="text-sm font-semibold">{t('Live Interview')} · {analysis.metadata.jobTitle}</span>
         </div>
         <div className="flex items-center gap-2">
           {speaker.supported && (
             <button
               onClick={cycleSpeed}
-              title="Voice playback speed"
+              title={t('Voice playback speed')}
               className="h-9 px-3 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
             >
               <Gauge className="w-4 h-4" /> {rate}×
             </button>
           )}
-          <button onClick={end} aria-label="End interview" className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center transition-colors">
+          <button onClick={end} aria-label={t('End interview')} className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -197,12 +200,11 @@ export default function InterviewMode({ analysis, onClose }) {
         <div className="w-full max-w-2xl text-center min-h-[96px] flex items-center justify-center">
           {phase === 'setup' && (
             <p className="text-slate-300 text-lg leading-relaxed">
-              Your panel is ready. When you click <span className="font-semibold text-white">Start</span>, they'll ask
-              questions out loud — answer by speaking, just like a real interview.
+              {t('Your panel is ready. When you click')} <span className="font-semibold text-white">{t('Start')}</span>{t(", they'll ask questions out loud — answer by speaking, just like a real interview.")}
             </p>
           )}
           {phase === 'thinking' && (
-            <span className="flex items-center gap-2 text-slate-400"><Loader2 className="w-5 h-5 animate-spin" /> {active.name} is thinking…</span>
+            <span className="flex items-center gap-2 text-slate-400"><Loader2 className="w-5 h-5 animate-spin" /> {active.name} {t('is thinking…')}</span>
           )}
           {(phase === 'speaking' || phase === 'answering') && caption && (
             <p className="text-slate-100 text-xl sm:text-2xl leading-relaxed font-medium" style={{ textShadow: '0 2px 12px rgba(0,0,0,0.5)' }}>
@@ -219,7 +221,7 @@ export default function InterviewMode({ analysis, onClose }) {
               <textarea
                 value={answer + (dictation.listening && dictation.interim ? ` ${dictation.interim}` : '')}
                 onChange={e => setAnswer(e.target.value)}
-                placeholder={sttSupported ? 'Speak your answer… (or type here)' : 'Type your answer…'}
+                placeholder={sttSupported ? t('Speak your answer… (or type here)') : t('Type your answer…')}
                 rows={2}
                 className="w-full bg-transparent text-slate-100 placeholder:text-slate-500 text-sm focus:outline-none resize-none"
               />
@@ -239,7 +241,7 @@ export default function InterviewMode({ analysis, onClose }) {
           )}
           {dictation.listening && (
             <span className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1 text-[10px] text-white bg-rose-600/90 rounded-full px-2 py-0.5">
-              <Mic className="w-3 h-3" /> live
+              <Mic className="w-3 h-3" /> {t('live')}
             </span>
           )}
         </div>
@@ -250,23 +252,23 @@ export default function InterviewMode({ analysis, onClose }) {
       <div className="shrink-0 px-6 pb-6 pt-2 flex items-center justify-center gap-3">
         {phase === 'setup' ? (
           <button onClick={begin} className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-colors shadow-lg">
-            <Play className="w-5 h-5" /> Start Interview
+            <Play className="w-5 h-5" /> {t('Start Interview')}
           </button>
         ) : phase === 'ended' ? null : (
           <>
-            <button onClick={toggleCam} title={camOn ? 'Turn camera off' : 'Turn camera on'}
+            <button onClick={toggleCam} title={camOn ? t('Turn camera off') : t('Turn camera on')}
               className="w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 text-slate-100 flex items-center justify-center transition-colors">
               {camOn ? <Video className="w-5 h-5" /> : <VideoOff className="w-5 h-5" />}
             </button>
 
             {phase === 'answering' && sttSupported && (
-              <button onClick={dictation.toggle} title={dictation.listening ? 'Pause mic' : 'Resume mic'}
+              <button onClick={dictation.toggle} title={dictation.listening ? t('Pause mic') : t('Resume mic')}
                 className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors ${dictation.listening ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-white/10 hover:bg-white/20 text-slate-100'}`}>
                 {dictation.listening ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
               </button>
             )}
 
-            <button onClick={repeat} disabled={!caption || phase === 'thinking' || phase === 'speaking'} title="Repeat question"
+            <button onClick={repeat} disabled={!caption || phase === 'thinking' || phase === 'speaking'} title={t('Repeat question')}
               className="w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30 text-slate-100 flex items-center justify-center transition-colors">
               <RotateCcw className="w-5 h-5" />
             </button>
@@ -274,16 +276,16 @@ export default function InterviewMode({ analysis, onClose }) {
             {phase === 'answering' && (
               <button onClick={submitAnswer} disabled={!answer.trim()}
                 className="inline-flex items-center gap-2 px-5 h-12 rounded-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white font-semibold transition-colors">
-                <Send className="w-4 h-4" /> Send answer
+                <Send className="w-4 h-4" /> {t('Send answer')}
               </button>
             )}
 
-            <button onClick={skip} disabled={phase === 'thinking' || phase === 'speaking'} title="Skip / next question"
+            <button onClick={skip} disabled={phase === 'thinking' || phase === 'speaking'} title={t('Skip / next question')}
               className="w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30 text-slate-100 flex items-center justify-center transition-colors">
               <SkipForward className="w-5 h-5" />
             </button>
 
-            <button onClick={end} title="End interview"
+            <button onClick={end} title={t('End interview')}
               className="w-12 h-12 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center transition-colors">
               <PhoneOff className="w-5 h-5" />
             </button>

@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Sparkles, ArrowRight, X } from 'lucide-react'
+import { useLang } from '../i18n.jsx'
 
 // Slim, dismissible banner shown when the active analysis is the built-in sample.
 export function SampleBanner({ onStart }) {
   const [dismissed, setDismissed] = useState(false)
+  const { t } = useLang()
   if (dismissed) return null
 
   return (
@@ -15,22 +17,22 @@ export function SampleBanner({ onStart }) {
         className="shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider"
         style={{ background: '#fbbf24', color: '#2c1f14', letterSpacing: '0.1em' }}
       >
-        <Sparkles className="w-3 h-3" /> Sample
+        <Sparkles className="w-3 h-3" /> {t('Sample')}
       </span>
       <p className="text-sm flex-1 min-w-0" style={{ color: 'var(--text-tint)' }}>
-        You're viewing a sample analysis so you can explore everything.{' '}
-        <span className="hidden sm:inline">When you're ready, run one on your own job + resume.</span>
+        {t("You're viewing a sample analysis so you can explore everything.")}{' '}
+        <span className="hidden sm:inline">{t("When you're ready, run one on your own job + resume.")}</span>
       </p>
       <button
         onClick={onStart}
         className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all hover:opacity-90"
         style={{ background: '#92400e', color: '#fef9ec' }}
       >
-        New Analysis <ArrowRight className="w-3.5 h-3.5" />
+        {t('New Analysis')} <ArrowRight className="w-3.5 h-3.5" />
       </button>
       <button
         onClick={() => setDismissed(true)}
-        aria-label="Dismiss sample notice"
+        aria-label={t('Dismiss sample notice')}
         className="shrink-0 transition-opacity hover:opacity-100"
         style={{ color: 'var(--text-tint)', opacity: 0.5 }}
       >

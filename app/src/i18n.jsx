@@ -1,0 +1,255 @@
+import { createContext, useContext, useState, useCallback } from 'react'
+
+// ── Brazilian Portuguese dictionary (keys are the English source strings) ──────
+// Missing keys fall back to English, so partial coverage never breaks the UI.
+// Use {var} placeholders with t('...', { var: value }).
+const PT = {
+  // Header / nav
+  'Analysis': 'Análise',
+  'Interview Prep': 'Preparação para Entrevista',
+  '+ New Analysis': '+ Nova Análise',
+  'Take a tour': 'Fazer um tour',
+  'Switch to light mode': 'Mudar para o modo claro',
+  'Switch to dark mode': 'Mudar para o modo escuro',
+  'Switch to Portuguese': 'Mudar para português',
+  'Switch to English': 'Mudar para inglês',
+
+  // Tour
+  'Welcome to Career Coach': 'Bem-vindo ao Career Coach',
+  'Three areas: your match Analysis, Interview Prep, and starting a New Analysis. Let me show you around.':
+    'Três áreas: sua Análise de compatibilidade, a Preparação para Entrevista e iniciar uma Nova Análise. Vou te mostrar como funciona.',
+  'Your match score': 'Sua pontuação de compatibilidade',
+  'An at-a-glance score of how well the candidate fits this role, based on every responsibility and qualification.':
+    'Uma pontuação rápida de quão bem o candidato se encaixa na vaga, com base em cada responsabilidade e qualificação.',
+  'Recruiter-ready snapshot': 'Resumo pronto para recrutadores',
+  'A clear fit verdict, top strengths, and areas to address — easy to share with a candidate or hiring team.':
+    'Um veredito claro de compatibilidade — fácil de compartilhar com o candidato ou o time de contratação.',
+  'Drill into the detail': 'Explore os detalhes',
+  'Filter by responsibilities, required vs preferred quals, or score.':
+    'Filtre por responsabilidades, qualificações obrigatórias ou desejáveis, ou por nota.',
+  'Work each post-it card': 'Trabalhe cada cartão',
+  'Every requirement is a card. Adjust your own match score with the dots, see the exact resume evidence backing each one, and jot notes to prep — everything saves automatically. Tap a card to expand full detail and interview talking points.':
+    'Cada requisito é um cartão. Ajuste sua própria nota com os pontinhos, veja a evidência exata do currículo que sustenta cada um e anote lembretes — tudo é salvo automaticamente. Toque no cartão para ver o detalhe completo e os pontos para a entrevista.',
+  'Smart questions to ask': 'Perguntas inteligentes para fazer',
+  'Tailored questions to ask your interviewer. Pin your favorites as cue cards for the actual call.':
+    'Perguntas sob medida para fazer ao entrevistador. Fixe as favoritas como cartões de apoio para o dia da entrevista.',
+  'Practice live': 'Pratique ao vivo',
+  'Interview Mode puts you on camera with AI interviewers who ask questions out loud — answer by voice, just like the real thing.':
+    'O Modo Entrevista coloca você na câmera com entrevistadores de IA que fazem perguntas em voz alta — responda falando, como em uma entrevista real.',
+  'Analyze your own': 'Analise a sua própria',
+  'When you are ready, paste a job description and your resume here to generate your own analysis.':
+    'Quando estiver pronto, cole uma descrição de vaga e seu currículo aqui para gerar sua própria análise.',
+  'Back': 'Voltar',
+  'Next': 'Próximo',
+  'Done': 'Concluir',
+  'Skip tour': 'Pular tour',
+
+  // Sample banner
+  'Sample': 'Exemplo',
+  "You're viewing a sample analysis so you can explore everything.": 'Você está vendo uma análise de exemplo para poder explorar tudo.',
+  "When you're ready, run one on your own job + resume.": 'Quando estiver pronto, faça uma com sua própria vaga + currículo.',
+  'New Analysis': 'Nova Análise',
+  'Dismiss sample notice': 'Dispensar aviso de exemplo',
+
+  // Analysis view — filters & summary
+  'All': 'Todos',
+  'Responsibilities': 'Responsabilidades',
+  'Required': 'Obrigatórias',
+  'Preferred': 'Desejáveis',
+  'All Scores': 'Todas as Notas',
+  'Exceptional': 'Excepcional',
+  'Strong': 'Forte',
+  'Partial': 'Parcial',
+  'Gaps': 'Lacunas',
+  'Search...': 'Buscar...',
+  'items': 'itens',
+  'No items match your filters.': 'Nenhum item corresponde aos seus filtros.',
+  'Exceptional fit': 'Compatibilidade excepcional',
+  'Strong fit': 'Forte compatibilidade',
+  'Partial fit': 'Compatibilidade parcial',
+  'Limited fit': 'Compatibilidade limitada',
+  'Candidate:': 'Candidato:',
+  'Analyzed': 'Analisado em',
+  'match': 'compatível',
+  'Required Quals': 'Qualif. Obrigatórias',
+  'Preferred Quals': 'Qualif. Desejáveis',
+
+  // Score labels
+  'Limited': 'Limitada',
+  'Gap': 'Lacuna',
+
+  // Assessment card
+  'Responsibility': 'Responsabilidade',
+  'From your resume': 'Do seu currículo',
+  '+{n} more — tap to expand': '+{n} mais — toque para expandir',
+  'your notes': 'suas anotações',
+  'jot down your thoughts, examples, reminders...': 'anote pensamentos, exemplos, lembretes...',
+  'saved': 'salvo',
+  'save': 'salvar',
+  'reset': 'redefinir',
+  'Set score to {n}': 'Definir nota como {n}',
+  'From your resume — full detail': 'Do seu currículo — detalhe completo',
+  'interview talking points': 'pontos para a entrevista',
+  'copy': 'copiar',
+  'copied': 'copiado',
+
+  // New Analysis
+  'New Job Analysis': 'Nova Análise de Vaga',
+  'Provide the job description and resume — paste text, upload a PDF, or fetch from a URL.':
+    'Forneça a descrição da vaga e o currículo — cole o texto, envie um PDF ou busque por uma URL.',
+  'Using your Claude Code session — no API key needed': 'Usando sua sessão do Claude Code — sem chave de API',
+  'Your API key is set': 'Sua chave de API está configurada',
+  'Unlimited analyses · sent only to Anthropic': 'Análises ilimitadas · enviado apenas à Anthropic',
+  'change': 'alterar',
+  'Free tier': 'Plano gratuito',
+  '{n} of {limit} left today': '{n} de {limit} restantes hoje',
+  'Run up to {n} analyses a day for free.': 'Faça até {n} análises por dia gratuitamente.',
+  'Use your own API key for unlimited': 'Use sua própria chave de API para uso ilimitado',
+  '(optional)': '(opcional)',
+  'Stored locally — sent only to Anthropic.': 'Armazenada localmente — enviada apenas à Anthropic.',
+  'Leave blank to use the free tier.': 'Deixe em branco para usar o plano gratuito.',
+  'Candidate Name': 'Nome do Candidato',
+  'e.g. Jane Smith': 'ex.: João Silva',
+  'Job Description': 'Descrição da Vaga',
+  'Resume': 'Currículo',
+  'Upload PDF': 'Enviar PDF',
+  'From URL': 'De uma URL',
+  'Clear text': 'Limpar texto',
+  'empty': 'vazio',
+  'Both fields are required — provide a job description and a resume.':
+    'Ambos os campos são obrigatórios — forneça uma descrição de vaga e um currículo.',
+  '✦ Generate Analysis': '✦ Gerar Análise',
+  '~30–60 seconds · uses Claude Sonnet': '~30–60 segundos · usa o Claude Sonnet',
+  'Sending to Claude for analysis…': 'Enviando ao Claude para análise…',
+  'Analyzing via Claude Code session…': 'Analisando via sessão do Claude Code…',
+  'Parsing results…': 'Processando resultados…',
+  'Note: URL fetching works best on public job postings. Pages behind a login wall may return limited content — use PDF upload or paste for those.':
+    'Obs.: a busca por URL funciona melhor em vagas públicas. Páginas atrás de login podem retornar conteúdo limitado — nesses casos, envie um PDF ou cole o texto.',
+  'Paste the full job description — title, responsibilities, qualifications…\nOr use the buttons above to upload a PDF or fetch from a URL (e.g. a careers page link).':
+    'Cole a descrição completa da vaga — título, responsabilidades, qualificações…\nOu use os botões acima para enviar um PDF ou buscar por uma URL (ex.: link da página de carreiras).',
+  'Paste your resume text — work history, skills, certifications, achievements…\nOr upload your resume PDF using the button above.':
+    'Cole o texto do seu currículo — experiência, habilidades, certificações, conquistas…\nOu envie o PDF do seu currículo usando o botão acima.',
+
+  // Interview Prep
+  'at': 'em',
+  'API key set · unlimited': 'Chave de API configurada · ilimitado',
+  '✦ Free tier active': '✦ Plano gratuito ativo',
+  'use own key': 'usar chave própria',
+  'Anthropic API key': 'Chave de API Anthropic',
+  'Live Interview Mode': 'Entrevista ao Vivo',
+  'Question Cue Cards': 'Cartões de Perguntas',
+  'Quick Start': 'Início Rápido',
+  'New Session': 'Nova Sessão',
+  'Questions for the Interviewer': 'Perguntas para o Entrevistador',
+  'Regenerate': 'Regenerar',
+  'why ask this': 'por que perguntar isso',
+  'Copy': 'Copiar',
+  'Copied': 'Copiado',
+  'Refine with coach': 'Refinar com o coach',
+  'Generate questions': 'Gerar perguntas',
+  'No questions yet.': 'Nenhuma pergunta ainda.',
+  'Or run a mock interview': 'Ou faça uma entrevista simulada',
+  'The coach has full context of the job description and your resume. Pick a starter or type below.':
+    'O coach tem todo o contexto da vaga e do seu currículo. Escolha um atalho ou digite abaixo.',
+  'Type your answer or question... (Enter to send, Shift+Enter for new line)':
+    'Digite sua resposta ou pergunta... (Enter para enviar, Shift+Enter para nova linha)',
+  '🎙 Listening… speak your answer, then press send.': '🎙 Ouvindo… fale sua resposta e depois pressione enviar.',
+  'Tip: use the mic to dictate, or try Live Interview Mode for a realistic, on-camera practice run.':
+    'Dica: use o microfone para ditar, ou experimente a Entrevista ao Vivo para um treino realista na câmera.',
+  'Generating questions…': 'Gerando perguntas…',
+  'Dictate your answer': 'Ditar sua resposta',
+  'Stop dictation': 'Parar ditado',
+  // Starter prompts (labels)
+  'Full Mock Interview': 'Entrevista Simulada Completa',
+  'Tell Me About Yourself': 'Fale Sobre Você',
+  'Why This Role?': 'Por Que Esta Vaga?',
+  'Behavioral (STAR)': 'Comportamental (STAR)',
+  'Play to My Strengths': 'Usar Meus Pontos Fortes',
+  'Address a Gap': 'Lidar com uma Lacuna',
+  'Leadership & Influence': 'Liderança e Influência',
+  'Salary & Closing': 'Salário e Encerramento',
+
+  // Interview Mode
+  'Hiring Manager': 'Gerente de Contratação',
+  'Team Lead': 'Líder de Equipe',
+  'Panel Interviewer': 'Entrevistador',
+  'End interview': 'Encerrar entrevista',
+  'Voice playback speed': 'Velocidade da voz',
+  "Your panel is ready. When you click": 'Sua banca está pronta. Quando você clicar em',
+  ", they'll ask questions out loud — answer by speaking, just like a real interview.":
+    ', eles farão perguntas em voz alta — responda falando, como em uma entrevista real.',
+  'is thinking…': 'está pensando…',
+  'Speak your answer… (or type here)': 'Fale sua resposta… (ou digite aqui)',
+  'Type your answer…': 'Digite sua resposta…',
+  'Camera/mic unavailable — you can still practice with on-screen text.':
+    'Câmera/microfone indisponíveis — você ainda pode praticar com o texto na tela.',
+  'Start Interview': 'Iniciar Entrevista',
+  'Turn camera off': 'Desligar câmera',
+  'Turn camera on': 'Ligar câmera',
+  'Pause mic': 'Pausar microfone',
+  'Resume mic': 'Retomar microfone',
+  'Repeat question': 'Repetir pergunta',
+  'Send answer': 'Enviar resposta',
+  'Skip / next question': 'Pular / próxima pergunta',
+  'Start': 'Iniciar',
+  'Live Interview': 'Entrevista ao Vivo',
+  'is thinking…': 'está pensando…',
+  'live': 'ao vivo',
+
+  // New Analysis — input helpers & statuses
+  'Upload a PDF file': 'Enviar um arquivo PDF',
+  'Fetch from a URL': 'Buscar de uma URL',
+  'Reading {file}…': 'Lendo {file}…',
+  'No readable text found — the PDF may be a scanned image.': 'Nenhum texto legível encontrado — o PDF pode ser uma imagem digitalizada.',
+  '✓ Extracted from PDF ({pages} pages, {chars} chars)': '✓ Extraído do PDF ({pages} páginas, {chars} caracteres)',
+  '✓ Fetched from URL ({chars} chars)': '✓ Obtido da URL ({chars} caracteres)',
+  'chars': 'caracteres',
+  'Add your own Anthropic key below for unlimited analyses.': 'Adicione sua própria chave Anthropic abaixo para análises ilimitadas.',
+  'Anthropic API Key': 'Chave de API Anthropic',
+
+  // Question categories (must keep the displayed label readable; enum values stay English internally)
+  'Success & Impact': 'Sucesso e Impacto',
+  'Role & Environment': 'Função e Ambiente',
+  'Team & Culture': 'Time e Cultura',
+  'Role-Specific': 'Específicas da Vaga',
+
+  // Interviewer-questions carousel & cue cards
+  'use ← → to browse': 'use ← → para navegar',
+  'Preparing questions tailored to this role…': 'Preparando perguntas personalizadas para esta vaga…',
+  'Add your API key in the sidebar to generate questions.': 'Adicione sua chave de API na barra lateral para gerar perguntas.',
+  'Try again': 'Tentar novamente',
+  'Pinned': 'Fixadas',
+  'Close cue cards': 'Fechar cartões',
+  'Close (Esc)': 'Fechar (Esc)',
+  'No pinned questions yet. Tap the pin on any cue card to save your favorites here for quick reference during the interview.':
+    'Nenhuma pergunta fixada ainda. Toque no alfinete em qualquer cartão para salvar suas favoritas aqui e consultá-las rapidamente durante a entrevista.',
+}
+
+const DICTS = { en: {}, pt: PT }
+
+const LangCtx = createContext({ lang: 'en', setLang: () => {}, t: s => s })
+
+export function LanguageProvider({ children }) {
+  const [lang, setLangState] = useState(() => {
+    try { return localStorage.getItem('cc_lang') || 'en' } catch { return 'en' }
+  })
+  const setLang = useCallback(l => {
+    setLangState(l)
+    try { localStorage.setItem('cc_lang', l) } catch {}
+  }, [])
+  const t = useCallback((s, vars) => {
+    let out = (lang !== 'en' && DICTS[lang]?.[s]) || s
+    if (vars) for (const k in vars) out = out.split(`{${k}}`).join(vars[k])
+    return out
+  }, [lang])
+  return <LangCtx.Provider value={{ lang, setLang, t }}>{children}</LangCtx.Provider>
+}
+
+export function useLang() {
+  return useContext(LangCtx)
+}
+
+// Non-hook accessor for use outside React (e.g. prompt builders in lib/api.js).
+export function getLang() {
+  try { return localStorage.getItem('cc_lang') || 'en' } catch { return 'en' }
+}

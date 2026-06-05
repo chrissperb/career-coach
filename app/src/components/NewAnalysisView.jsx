@@ -3,6 +3,7 @@ import { FileText, User, Loader2, AlertCircle, Paperclip, Link2, X, Check, Spark
 import * as pdfjsLib from 'pdfjs-dist'
 import { IS_LOCAL, PROXY_URL, getUserKey, setUserKey } from '../config.js'
 import { analyze, getUsage, QuotaError } from '../lib/api.js'
+import { useLang } from '../i18n.jsx'
 
 // Point worker at local build to avoid version mismatch
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
@@ -100,6 +101,7 @@ const inkInput = {
 // ─── Reusable InputSection ───────────────────────────────────────────────────
 
 function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 14 }) {
+  const { t } = useLang()
   const [urlVisible, setUrlVisible] = useState(false)
   const [urlValue, setUrlValue] = useState('')
   const [status, setStatus] = useState(null) // null | { type, msg }
@@ -109,12 +111,12 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
-    setStatus({ type: 'loading', msg: `Reading ${file.name}…` })
+    setStatus({ type: 'loading', msg: t('Reading {file}…', { file: file.name }) })
     try {
       const { text, pages } = await extractPDFText(file)
-      if (!text.trim()) throw new Error('No readable text found — the PDF may be a scanned image.')
+      if (!text.trim()) throw new Error(t('No readable text found — the PDF may be a scanned image.'))
       onChange(text)
-      setStatus({ type: 'ok', msg: `✓ Extracted from PDF (${pages} pages, ${text.length.toLocaleString()} chars)` })
+      setStatus({ type: 'ok', msg: t('✓ Extracted from PDF ({pages} pages, {chars} chars)', { pages, chars: text.length.toLocaleString() }) })
     } catch (err) {
       setStatus({ type: 'err', msg: err.message })
     }
@@ -123,12 +125,12 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
   async function handleFetch() {
     const url = urlValue.trim()
     if (!url) return
-    setStatus({ type: 'loading', msg: 'Fetching page…' })
+    setStatus({ type: 'loading', msg: t('Fetching page…') })
     try {
       const text = await fetchURLText(url)
       onChange(text)
       setUrlVisible(false)
-      setStatus({ type: 'ok', msg: `✓ Fetched from URL (${text.length.toLocaleString()} chars)` })
+      setStatus({ type: 'ok', msg: t('✓ Fetched from URL ({chars} chars)', { chars: text.length.toLocaleString() }) })
     } catch (err) {
       setStatus({ type: 'err', msg: err.message })
     }
@@ -146,7 +148,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
           style={{ fontFamily: 'Caveat, cursive', fontSize: '18px', color: 'var(--text-primary)' }}
         >
           <Icon className="w-4 h-4" style={{ color: '#92400e', opacity: 0.7 }} />
-          {title}
+          {t(title)}
         </label>
 
         <div className="flex items-center gap-1.5">
@@ -155,10 +157,10 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
             onClick={() => { setUrlVisible(false); fileRef.current?.click() }}
             className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-all hover:opacity-80"
             style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}
-            title="Upload a PDF file"
+            title={t('Upload a PDF file')}
           >
             <Paperclip className="w-3 h-3" />
-            Upload PDF
+            {t('Upload PDF')}
           </button>
 
           {/* URL button */}
@@ -169,10 +171,10 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
               ? { background: '#dbeafe', color: '#1e40af', border: '1px solid #bfdbfe' }
               : { background: '#f0f9ff', color: '#0369a1', border: '1px solid #bae6fd' }
             }
-            title="Fetch from a URL"
+            title={t('Fetch from a URL')}
           >
             <Link2 className="w-3 h-3" />
-            From URL
+            {t('From URL')}
           </button>
 
           {/* Clear */}
@@ -181,7 +183,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
               onClick={() => { onChange(''); setStatus(null) }}
               className="flex items-center gap-1 px-2 py-1 rounded text-xs transition-all hover:opacity-80"
               style={{ background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca' }}
-              title="Clear text"
+              title={t('Clear text')}
             >
               <X className="w-3 h-3" />
             </button>
@@ -215,7 +217,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
             className="px-3 py-1 rounded text-xs font-medium transition-all disabled:opacity-40"
             style={{ background: '#0369a1', color: '#fff' }}
           >
-            {status?.type === 'loading' ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Fetch →'}
+            {status?.type === 'loading' ? <Loader2 className="w-3 h-3 animate-spin" /> : t('Fetch →')}
           </button>
           <button onClick={() => { setUrlVisible(false); setUrlValue('') }} style={{ color: '#0369a1', opacity: 0.5 }}>
             <X className="w-3.5 h-3.5" />
@@ -238,7 +240,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
       <textarea
         value={value}
         onChange={e => { onChange(e.target.value); if (status?.type !== 'loading') setStatus(null) }}
-        placeholder={placeholder}
+        placeholder={t(placeholder)}
         rows={rows}
         className="w-full resize-none text-sm focus:outline-none"
         style={{
@@ -251,7 +253,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
 
       {/* Char count */}
       <p className="text-xs text-right" style={{ fontFamily: 'Caveat, cursive', fontSize: '13px', color: 'var(--text-muted)' }}>
-        {value.length > 0 ? `${value.length.toLocaleString()} chars` : 'empty'}
+        {value.length > 0 ? `${value.length.toLocaleString()} ${t('chars')}` : t('empty')}
       </p>
     </div>
   )
@@ -260,6 +262,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function NewAnalysisView({ onAnalysisCreated }) {
+  const { t } = useLang()
   const [jd, setJd] = useState('')
   const [resume, setResume] = useState('')
   const [candidateName, setCandidateName] = useState('')
@@ -284,21 +287,21 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
 
   async function runAnalysis() {
     if (!jd.trim() || !resume.trim()) {
-      setError('Both fields are required — provide a job description and a resume.')
+      setError(t('Both fields are required — provide a job description and a resume.'))
       return
     }
     setLoading(true)
     setError('')
-    setProgress(IS_LOCAL ? 'Analyzing via Claude Code session…' : 'Sending to Claude for analysis…')
+    setProgress(IS_LOCAL ? t('Analyzing via Claude Code session…') : t('Sending to Claude for analysis…'))
 
     try {
       const parsed = await analyze({ jd, resume, candidateName })
-      setProgress('Parsing results…')
+      setProgress(t('Parsing results…'))
       if (onProxy) getUsage().then(setUsage).catch(() => {})
       onAnalysisCreated(parsed)
     } catch (err) {
       if (err instanceof QuotaError) {
-        setError(`${err.message} Add your own Anthropic key below for unlimited analyses.`)
+        setError(`${err.message} ${t('Add your own Anthropic key below for unlimited analyses.')}`)
         setShowKeyInput(true)
       } else {
         setError(err.message)
@@ -315,10 +318,10 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
       {/* Page title */}
       <div>
         <h1 style={{ fontFamily: 'Caveat, cursive', fontSize: '30px', color: 'var(--text-primary)', fontWeight: 700 }}>
-          New Job Analysis
+          {t('New Job Analysis')}
         </h1>
         <p className="text-sm mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-          Provide the job description and resume — paste text, upload a PDF, or fetch from a URL.
+          {t('Provide the job description and resume — paste text, upload a PDF, or fetch from a URL.')}
         </p>
       </div>
 
@@ -332,7 +335,7 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
                 Claude Code OAuth
               </p>
               <p className="text-xs mt-0.5" style={{ color: '#4ade80' }}>
-                Using your Claude Code session — no API key needed
+                {t('Using your Claude Code session — no API key needed')}
               </p>
             </div>
           </div>
@@ -341,29 +344,29 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
             <KeyRound className="w-5 h-5" style={{ color: '#15803d' }} />
             <div className="flex-1">
               <p className="font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: '#14532d' }}>
-                Your API key is set
+                {t('Your API key is set')}
               </p>
-              <p className="text-xs mt-0.5" style={{ color: '#16a34a' }}>Unlimited analyses · sent only to Anthropic</p>
+              <p className="text-xs mt-0.5" style={{ color: '#16a34a' }}>{t('Unlimited analyses · sent only to Anthropic')}</p>
             </div>
-            <button onClick={() => setShowKeyInput(true)} className="text-xs underline" style={{ color: 'var(--text-muted)' }}>change</button>
+            <button onClick={() => setShowKeyInput(true)} className="text-xs underline" style={{ color: 'var(--text-muted)' }}>{t('change')}</button>
           </div>
         ) : onProxy && !showKeyInput ? (
           <div style={paperCard} className="p-4">
             <div className="flex items-center gap-2 mb-1">
               <Sparkles className="w-4 h-4" style={{ color: '#92400e' }} />
-              <span className="font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-primary)' }}>Free tier</span>
+              <span className="font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-primary)' }}>{t('Free tier')}</span>
               {usage && (
                 <span className="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full"
                   style={{ background: usage.analyses.remaining > 0 ? '#dcfce7' : '#fee2e2', color: usage.analyses.remaining > 0 ? '#166534' : '#991b1b' }}>
-                  {usage.analyses.remaining} of {usage.analyses.limit} left today
+                  {t('{n} of {limit} left today', { n: usage.analyses.remaining, limit: usage.analyses.limit })}
                 </span>
               )}
             </div>
             <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
-              Run up to {usage?.analyses.limit ?? 3} analyses a day for free.
+              {t('Run up to {n} analyses a day for free.', { n: usage?.analyses.limit ?? 3 })}
             </p>
             <button onClick={() => setShowKeyInput(true)} className="text-xs mt-2 inline-flex items-center gap-1 font-medium" style={{ color: '#92400e' }}>
-              <KeyRound className="w-3 h-3" /> Use your own API key for unlimited
+              <KeyRound className="w-3 h-3" /> {t('Use your own API key for unlimited')}
             </button>
           </div>
         ) : (
@@ -372,7 +375,7 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
               className="block mb-2 font-bold"
               style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-primary)' }}
             >
-              🔑 Anthropic API Key {onProxy && <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>(optional)</span>}
+              🔑 {t('Anthropic API Key')} {onProxy && <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>{t('(optional)')}</span>}
             </label>
             <input
               type="password"
@@ -384,7 +387,7 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
               style={inkInput}
             />
             <p className="text-xs mt-1.5" style={{ fontFamily: 'Caveat, cursive', fontSize: '13px', color: 'var(--text-muted)' }}>
-              Stored locally — sent only to Anthropic.{onProxy && ' Leave blank to use the free tier.'}
+              {t('Stored locally — sent only to Anthropic.')}{onProxy && ` ${t('Leave blank to use the free tier.')}`}
             </p>
           </div>
         )}
@@ -395,13 +398,13 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
             style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-primary)' }}
           >
             <User className="w-4 h-4 inline mr-1 opacity-60" />
-            Candidate Name
+            {t('Candidate Name')}
           </label>
           <input
             type="text"
             value={candidateName}
             onChange={e => setCandidateName(e.target.value)}
-            placeholder="e.g. Jane Smith"
+            placeholder={t('e.g. Jane Smith')}
             className="w-full text-sm focus:outline-none px-3 py-2 rounded-lg"
             style={inkInput}
           />
@@ -449,18 +452,18 @@ Or upload your resume PDF using the button above."
         >
           {loading
             ? <><Loader2 className="w-4 h-4 animate-spin" /> {progress}</>
-            : '✦ Generate Analysis'
+            : t('✦ Generate Analysis')
           }
         </button>
         {!loading && (jd.trim() && resume.trim()) && (
           <p className="text-xs italic" style={{ color: 'var(--text-muted)', fontFamily: 'Caveat, cursive', fontSize: '14px' }}>
-            ~30–60 seconds · uses Claude Sonnet
+            {t('~30–60 seconds · uses Claude Sonnet')}
           </p>
         )}
       </div>
 
       <p className="text-xs" style={{ fontFamily: 'Caveat, cursive', fontSize: '13px', color: 'var(--text-muted)' }}>
-        Note: URL fetching works best on public job postings. Pages behind a login wall may return limited content — use PDF upload or paste for those.
+        {t('Note: URL fetching works best on public job postings. Pages behind a login wall may return limited content — use PDF upload or paste for those.')}
       </p>
     </div>
   )

@@ -7,6 +7,7 @@
 // Views call these functions and never touch fetch/branching directly.
 
 import { IS_LOCAL, PROXY_URL, MODEL, getUserKey } from '../config.js'
+import { getLang } from '../i18n.jsx'
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages'
 
@@ -115,7 +116,7 @@ Always include at least one strong question for EACH of these themes:
 Then add 2-4 sharp "Role-Specific" questions unique to this JD that show the candidate has done their homework. Where the match is exceptional, include a question probing growth or stretch; where there are gaps, surface expectations in that area.
 
 Phrase every question in the first person, the natural way a thoughtful senior candidate would say it out loud. 8-11 questions total.
-
+${getLang() === 'pt' ? 'Write the "question" and "why" fields in Brazilian Portuguese (pt-BR). Keep the "category" field EXACTLY as one of the English values listed below (do not translate it).\n' : ''}
 Return ONLY valid JSON: {"questions":[{"category":"<Success & Impact|Role & Environment|Team & Culture|Role-Specific>","question":"<first person>","why":"<one short sentence>"}]}
 Return ONLY the JSON.`
 }
@@ -157,6 +158,7 @@ COACHING GUIDELINES:
 6. After 2-3 questions on a topic, offer to shift to a new area or continue.
 7. Respond in plain text — no markdown headers, but bullet points are fine.
 8. Keep responses focused and conversational, not lecture-style.
+${getLang() === 'pt' ? '9. Respond entirely in Brazilian Portuguese (pt-BR).' : ''}
 
 Start by responding to whatever the candidate says to kick off the session.`
 }

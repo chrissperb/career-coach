@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
-import { Moon, Sun, HelpCircle } from 'lucide-react'
+import { Moon, Sun, HelpCircle, Languages } from 'lucide-react'
 import AnalysisView from './components/AnalysisView.jsx'
 import InterviewPrepView from './components/InterviewPrepView.jsx'
 import NewAnalysisView from './components/NewAnalysisView.jsx'
 import Tour, { TOUR_FLAG } from './components/Tour.jsx'
+import { useLang } from './i18n.jsx'
 import seedData from './data/seed_analysis.json'
 
 const STORAGE_KEY = 'career_coach_analyses'
@@ -40,6 +41,7 @@ export default function App() {
   const [activeAnalysisId, setActiveAnalysisId] = useState(() => loadAnalyses()[0]?.id)
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true')
   const [showTour, setShowTour] = useState(false)
+  const { lang, setLang, t } = useLang()
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode)
@@ -109,7 +111,7 @@ export default function App() {
                 : { color: 'var(--text-header-muted)' }
               }
             >
-              {tab.label}
+              {t(tab.label)}
             </button>
           ))}
         </nav>
@@ -130,10 +132,21 @@ export default function App() {
             </select>
           )}
 
+          {/* Language toggle EN / PT-BR */}
+          <button
+            onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')}
+            title={lang === 'pt' ? t('Switch to English') : t('Switch to Portuguese')}
+            className="h-8 px-2 rounded-lg flex items-center gap-1.5 text-xs font-semibold transition-all hover:opacity-80"
+            style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
+          >
+            <Languages className="w-4 h-4" />
+            {lang === 'pt' ? 'PT' : 'EN'}
+          </button>
+
           {/* Take a tour */}
           <button
             onClick={() => setShowTour(true)}
-            title="Take a tour"
+            title={t('Take a tour')}
             className="w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:opacity-80"
             style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
           >
@@ -143,7 +156,7 @@ export default function App() {
           {/* Dark / Light toggle */}
           <button
             onClick={() => setDarkMode(d => !d)}
-            title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={darkMode ? t('Switch to light mode') : t('Switch to dark mode')}
             className="w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:opacity-80"
             style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
           >

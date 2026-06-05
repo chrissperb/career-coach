@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, Copy, Check, BookOpen, Lightbulb } from 'lucide-react'
 import ScoreBadge, { ScoreDots, getScoreConfig } from './ScoreBadge.jsx'
+import { useLang } from '../i18n.jsx'
 
 // Post-it color themes per category
 const CARD_THEMES = {
@@ -40,6 +41,7 @@ function cardRotation(id) {
 }
 
 export default function AssessmentCard({ item, category, onUpdate, dataTour }) {
+  const { t } = useLang()
   const [expanded, setExpanded] = useState(false)
   const [copiedId, setCopiedId] = useState(null)
   const [notes, setNotes] = useState(item.notes || '')
@@ -104,7 +106,7 @@ export default function AssessmentCard({ item, category, onUpdate, dataTour }) {
               className="inline-block text-xs font-bold uppercase tracking-widest mb-1.5 opacity-60"
               style={{ color: theme.inkMed, letterSpacing: '0.1em' }}
             >
-              {theme.label}
+              {t(theme.label)}
             </span>
             <h3 className="text-sm font-bold leading-snug" style={{ color: theme.inkMed }}>
               {item.title}
@@ -127,7 +129,7 @@ export default function AssessmentCard({ item, category, onUpdate, dataTour }) {
         <div className="flex items-center gap-2">
           <ScoreDots score={displayScore} interactive onChange={handleScoreChange} />
           <span className="text-xs font-semibold" style={{ color: theme.inkLight }}>
-            {cfg.label}
+            {t(cfg.label)}
           </span>
           {item.userMatchScore !== null && item.userMatchScore !== undefined && (
             <button
@@ -135,7 +137,7 @@ export default function AssessmentCard({ item, category, onUpdate, dataTour }) {
               className="text-xs underline opacity-50 hover:opacity-80"
               style={{ color: theme.inkLight }}
             >
-              reset
+              {t('reset')}
             </button>
           )}
         </div>
@@ -149,7 +151,7 @@ export default function AssessmentCard({ item, category, onUpdate, dataTour }) {
                 className="text-xs font-bold uppercase tracking-wider opacity-60"
                 style={{ fontFamily: 'Caveat, cursive', fontSize: '13px', letterSpacing: '0.06em', color: theme.inkMed, fontWeight: 700 }}
               >
-                From your resume
+                {t('From your resume')}
               </span>
             </div>
             <div className="space-y-1">
@@ -169,7 +171,7 @@ export default function AssessmentCard({ item, category, onUpdate, dataTour }) {
                   className="text-xs pl-5 opacity-40 italic"
                   style={{ fontFamily: 'Caveat, cursive', fontSize: '13px', color: theme.inkMed }}
                 >
-                  +{item.resumeExamples.length - 2} more — tap to expand
+                  {t('+{n} more — tap to expand', { n: item.resumeExamples.length - 2 })}
                 </p>
               )}
             </div>
@@ -182,14 +184,14 @@ export default function AssessmentCard({ item, category, onUpdate, dataTour }) {
             className="block mb-1.5 opacity-50"
             style={{ fontFamily: 'Caveat, cursive', fontSize: '14px', fontWeight: 600, color: theme.inkMed, letterSpacing: '0.04em' }}
           >
-            ✎ your notes
+            ✎ {t('your notes')}
           </span>
           <textarea
             value={notes}
             onChange={e => { setNotes(e.target.value); setNotesSaved(false) }}
             onBlur={saveNotes}
             rows={2}
-            placeholder="jot down your thoughts, examples, reminders..."
+            placeholder={t('jot down your thoughts, examples, reminders...')}
             className="w-full focus:outline-none resize-none placeholder:opacity-30"
             style={{
               background: 'transparent',
@@ -202,7 +204,7 @@ export default function AssessmentCard({ item, category, onUpdate, dataTour }) {
           <div className="flex justify-end h-4 mt-0.5">
             {notesSaved ? (
               <span className="text-xs flex items-center gap-1 opacity-60" style={{ fontFamily: 'Caveat, cursive', color: theme.inkMed }}>
-                <Check className="w-3 h-3" /> saved
+                <Check className="w-3 h-3" /> {t('saved')}
               </span>
             ) : notes !== (item.notes || '') ? (
               <button
@@ -210,7 +212,7 @@ export default function AssessmentCard({ item, category, onUpdate, dataTour }) {
                 className="text-xs opacity-60 hover:opacity-90 underline"
                 style={{ fontFamily: 'Caveat, cursive', color: theme.inkMed }}
               >
-                save
+                {t('save')}
               </button>
             ) : null}
           </div>
@@ -238,7 +240,7 @@ export default function AssessmentCard({ item, category, onUpdate, dataTour }) {
                   className="opacity-60 font-bold"
                   style={{ fontFamily: 'Caveat, cursive', fontSize: '14px', color: theme.inkMed }}
                 >
-                  From your resume — full detail
+                  {t('From your resume — full detail')}
                 </span>
               </div>
               <div className="space-y-2">
@@ -267,7 +269,7 @@ export default function AssessmentCard({ item, category, onUpdate, dataTour }) {
                     className="opacity-60 font-bold"
                     style={{ fontFamily: 'Caveat, cursive', fontSize: '14px', color: theme.inkMed }}
                   >
-                    interview talking points
+                    {t('interview talking points')}
                   </span>
                 </div>
                 <button
@@ -276,8 +278,8 @@ export default function AssessmentCard({ item, category, onUpdate, dataTour }) {
                   style={{ color: theme.inkMed }}
                 >
                   {copiedId === item.id
-                    ? <><Check className="w-3 h-3" /> copied</>
-                    : <><Copy className="w-3 h-3" /> copy</>
+                    ? <><Check className="w-3 h-3" /> {t('copied')}</>
+                    : <><Copy className="w-3 h-3" /> {t('copy')}</>
                   }
                 </button>
               </div>

@@ -1,5 +1,6 @@
 import { useState, useLayoutEffect, useEffect, useCallback } from 'react'
 import { X, ArrowRight, ArrowLeft } from 'lucide-react'
+import { useLang } from '../i18n.jsx'
 
 export const TOUR_FLAG = 'cc_tour_done'
 
@@ -9,6 +10,7 @@ export const TOUR_FLAG = 'cc_tour_done'
 export default function Tour({ steps, onClose, onNavigate }) {
   const [i, setI] = useState(0)
   const [rect, setRect] = useState(null)
+  const { t } = useLang()
 
   const step = steps[i]
 
@@ -119,13 +121,13 @@ export default function Tour({ steps, onClose, onNavigate }) {
       >
         <div className="flex items-start justify-between gap-3">
           <h3 style={{ fontFamily: 'Caveat, cursive', fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)' }}>
-            {step.title}
+            {t(step.title)}
           </h3>
-          <button onClick={finish} aria-label="Skip tour" className="shrink-0" style={{ color: 'var(--text-muted)' }}>
+          <button onClick={finish} aria-label={t('Skip tour')} className="shrink-0" style={{ color: 'var(--text-muted)' }}>
             <X className="w-4 h-4" />
           </button>
         </div>
-        <p className="mt-1.5 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{step.body}</p>
+        <p className="mt-1.5 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{t(step.body)}</p>
 
         <div className="flex items-center justify-between mt-4">
           <div className="flex items-center gap-1.5">
@@ -138,18 +140,18 @@ export default function Tour({ steps, onClose, onNavigate }) {
             {i > 0 && (
               <button onClick={prev} className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-md transition-colors hover:opacity-80"
                 style={{ color: 'var(--text-secondary)' }}>
-                <ArrowLeft className="w-3.5 h-3.5" /> Back
+                <ArrowLeft className="w-3.5 h-3.5" /> {t('Back')}
               </button>
             )}
             <button onClick={next} className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-md transition-all hover:opacity-90"
               style={{ background: '#92400e', color: '#fef9ec' }}>
-              {last ? 'Done' : 'Next'} {!last && <ArrowRight className="w-3.5 h-3.5" />}
+              {last ? t('Done') : t('Next')} {!last && <ArrowRight className="w-3.5 h-3.5" />}
             </button>
           </div>
         </div>
         <button onClick={finish} className="mt-2 text-[11px] w-full text-center transition-opacity hover:opacity-100"
           style={{ color: 'var(--text-muted)', opacity: 0.7 }}>
-          Skip tour
+          {t('Skip tour')}
         </button>
       </div>
     </div>
