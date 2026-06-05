@@ -32,7 +32,8 @@ npx wrangler secret put ANTHROPIC_API_KEY       # paste the key when prompted
 ```
 
 Edit `wrangler.toml`: set `kv_namespaces.id` / `preview_id`, and confirm
-`ALLOWED_ORIGIN` matches the live site (`https://fefoabreu.github.io`).
+`ALLOWED_ORIGIN` matches the live site origin (`https://fefoabreu.me` — the
+custom domain the `github.io` URL redirects to).
 
 ## Run / deploy
 
