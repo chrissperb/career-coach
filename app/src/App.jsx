@@ -1,11 +1,22 @@
 import { useState, useEffect } from 'react'
-import { Moon, Sun } from 'lucide-react'
+import { Moon, Sun, HelpCircle } from 'lucide-react'
 import AnalysisView from './components/AnalysisView.jsx'
 import InterviewPrepView from './components/InterviewPrepView.jsx'
 import NewAnalysisView from './components/NewAnalysisView.jsx'
+import Tour, { TOUR_FLAG } from './components/Tour.jsx'
 import seedData from './data/seed_analysis.json'
 
 const STORAGE_KEY = 'career_coach_analyses'
+
+const TOUR_STEPS = [
+  { target: 'nav', title: 'Welcome to Career Coach', body: 'Three areas: your match Analysis, Interview Prep, and starting a New Analysis. Let me show you around.' },
+  { target: 'gauge', tab: 'analysis', title: 'Your match score', body: 'An at-a-glance score of how well the candidate fits this role, based on every responsibility and qualification.' },
+  { target: 'summary', tab: 'analysis', title: 'Recruiter-ready snapshot', body: 'A clear fit verdict, top strengths, and areas to address — easy to share with a candidate or hiring team.' },
+  { target: 'filters', tab: 'analysis', title: 'Drill into the detail', body: 'Filter by responsibilities, required vs preferred quals, or score. Each card has resume evidence and interview tips.' },
+  { target: 'cue-cards', tab: 'interview', title: 'Smart questions to ask', body: 'Tailored questions to ask your interviewer. Pin your favorites as cue cards for the actual call.' },
+  { target: 'interview-mode', tab: 'interview', title: 'Practice live', body: 'Interview Mode puts you on camera with AI interviewers who ask questions out loud — answer by voice, just like the real thing.' },
+  { target: 'tab-new', tab: 'new', title: 'Analyze your own', body: 'When you are ready, paste a job description and your resume here to generate your own analysis.' },
+]
 
 function loadAnalyses() {
   try {
@@ -27,13 +38,20 @@ export default function App() {
   const [analyses, setAnalyses] = useState(() => loadAnalyses())
   const [activeAnalysisId, setActiveAnalysisId] = useState(() => loadAnalyses()[0]?.id)
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true')
+  const [showTour, setShowTour] = useState(false)
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode)
     localStorage.setItem('darkMode', darkMode)
   }, [darkMode])
 
+  // Auto-launch the tour on first visit.
+  useEffect(() => {
+    try { if (!localStorage.getItem(TOUR_FLAG)) setShowTour(true) } catch {}
+  }, [])
+
   const activeAnalysis = analyses.find(a => a.id === activeAnalysisId) || analyses[0]
+  const isSample = activeAnalysis?.id === seedData.id
 
   function updateAnalysis(updatedAnalysis) {
     const updated = analyses.map(a => a.id === updatedAnalysis.id ? updatedAnalysis : a)
@@ -77,11 +95,13 @@ export default function App() {
         <nav
           className="flex items-center gap-0.5 p-1 rounded-lg"
           style={{ background: 'var(--bg-header-nav)' }}
+          data-tour="nav"
         >
           {tabs.map(tab => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
+              data-tour={tab.id === 'new' ? 'tab-new' : undefined}
               className="px-4 py-1.5 rounded-md text-sm font-medium transition-all"
               style={activeTab === tab.id
                 ? { background: '#fbbf24', color: '#2c1f14' }
@@ -109,6 +129,16 @@ export default function App() {
             </select>
           )}
 
+          {/* Take a tour */}
+          <button
+            onClick={() => setShowTour(true)}
+            title="Take a tour"
+            className="w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:opacity-80"
+            style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
+          >
+            <HelpCircle className="w-4 h-4" />
+          </button>
+
           {/* Dark / Light toggle */}
           <button
             onClick={() => setDarkMode(d => !d)}
@@ -123,15 +153,28 @@ export default function App() {
 
       <main className="flex-1">
         {activeTab === 'analysis' && activeAnalysis && (
-          <AnalysisView analysis={activeAnalysis} onUpdate={updateAnalysis} />
+          <AnalysisView
+            analysis={activeAnalysis}
+            onUpdate={updateAnalysis}
+            isSample={isSample}
+            onStartNew={() => setActiveTab('new')}
+          />
         )}
         {activeTab === 'interview' && activeAnalysis && (
-          <InterviewPrepView analysis={activeAnalysis} />
+          <InterviewPrepView analysis={activeAnalysis} isSample={isSample} />
         )}
         {activeTab === 'new' && (
           <NewAnalysisView onAnalysisCreated={addAnalysis} />
         )}
       </main>
+
+      {showTour && (
+        <Tour
+          steps={TOUR_STEPS}
+          onNavigate={setActiveTab}
+          onClose={() => setShowTour(false)}
+        />
+      )}
     </div>
   )
 }

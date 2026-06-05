@@ -1,0 +1,110 @@
+import { useState, useRef, useEffect, useCallback } from 'react'
+
+const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
+
+export const sttSupported = !!SR
+export const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window
+
+// ── Dictation (speech → text) ─────────────────────────────────────────────────
+// onResult(finalChunk) fires for each finalized phrase. `interim` holds the
+// in-progress transcript for live display.
+export function useDictation({ onResult, lang = 'en-US' } = {}) {
+  const [listening, setListening] = useState(false)
+  const [interim, setInterim] = useState('')
+  const recRef = useRef(null)
+  const onResultRef = useRef(onResult)
+  onResultRef.current = onResult
+  const wantRef = useRef(false) // user intent — used to auto-restart on silence
+
+  useEffect(() => {
+    if (!SR) return
+    const rec = new SR()
+    rec.continuous = true
+    rec.interimResults = true
+    rec.lang = lang
+
+    rec.onresult = e => {
+      let final = ''
+      let interimText = ''
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript
+        if (e.results[i].isFinal) final += t
+        else interimText += t
+      }
+      if (final) { onResultRef.current?.(final); setInterim('') }
+      else setInterim(interimText)
+    }
+    rec.onend = () => {
+      // Chrome stops after a pause — restart while the user still wants to talk.
+      if (wantRef.current) { try { rec.start() } catch {} }
+      else { setListening(false); setInterim('') }
+    }
+    rec.onerror = ev => {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        wantRef.current = false
+        setListening(false)
+      }
+    }
+    recRef.current = rec
+    return () => { wantRef.current = false; try { rec.stop() } catch {} }
+  }, [lang])
+
+  const start = useCallback(() => {
+    if (!recRef.current || wantRef.current) return
+    wantRef.current = true
+    try { recRef.current.start(); setListening(true) } catch {}
+  }, [])
+
+  const stop = useCallback(() => {
+    wantRef.current = false
+    try { recRef.current?.stop() } catch {}
+    setListening(false)
+    setInterim('')
+  }, [])
+
+  const toggle = useCallback(() => { listening ? stop() : start() }, [listening, start, stop])
+
+  return { listening, interim, start, stop, toggle, supported: sttSupported }
+}
+
+// ── Speaker (text → speech) ────────────────────────────────────────────────────
+export function useSpeaker() {
+  const [speaking, setSpeaking] = useState(false)
+  const voiceRef = useRef(null)
+
+  useEffect(() => {
+    if (!ttsSupported) return
+    const pick = () => {
+      const voices = window.speechSynthesis.getVoices()
+      // Prefer a natural-sounding English voice.
+      voiceRef.current =
+        voices.find(v => /en-US/i.test(v.lang) && /(Google|Natural|Samantha|Aria|Jenny)/i.test(v.name)) ||
+        voices.find(v => /en[-_]/i.test(v.lang)) ||
+        voices[0] || null
+    }
+    pick()
+    window.speechSynthesis.onvoiceschanged = pick
+    return () => { window.speechSynthesis.onvoiceschanged = null }
+  }, [])
+
+  const speak = useCallback((text, { onEnd, rate = 1, pitch = 1 } = {}) => {
+    if (!ttsSupported || !text) { onEnd?.(); return }
+    window.speechSynthesis.cancel()
+    const u = new SpeechSynthesisUtterance(text)
+    if (voiceRef.current) u.voice = voiceRef.current
+    u.rate = rate
+    u.pitch = pitch
+    u.onend = () => { setSpeaking(false); onEnd?.() }
+    u.onerror = () => { setSpeaking(false); onEnd?.() }
+    setSpeaking(true)
+    window.speechSynthesis.speak(u)
+  }, [])
+
+  const cancel = useCallback(() => {
+    if (!ttsSupported) return
+    window.speechSynthesis.cancel()
+    setSpeaking(false)
+  }, [])
+
+  return { speak, cancel, speaking, supported: ttsSupported }
+}

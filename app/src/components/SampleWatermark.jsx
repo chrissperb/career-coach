@@ -1,0 +1,67 @@
+import { useState } from 'react'
+import { Sparkles, ArrowRight, X } from 'lucide-react'
+
+// Slim, dismissible banner shown when the active analysis is the built-in sample.
+export function SampleBanner({ onStart }) {
+  const [dismissed, setDismissed] = useState(false)
+  if (dismissed) return null
+
+  return (
+    <div
+      className="flex items-center gap-3 rounded-lg px-4 py-2.5"
+      style={{ background: 'var(--bg-tint)', border: '1px solid var(--border-tint)' }}
+    >
+      <span
+        className="shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider"
+        style={{ background: '#fbbf24', color: '#2c1f14', letterSpacing: '0.1em' }}
+      >
+        <Sparkles className="w-3 h-3" /> Sample
+      </span>
+      <p className="text-sm flex-1 min-w-0" style={{ color: 'var(--text-tint)' }}>
+        You're viewing a sample analysis so you can explore everything.{' '}
+        <span className="hidden sm:inline">When you're ready, run one on your own job + resume.</span>
+      </p>
+      <button
+        onClick={onStart}
+        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all hover:opacity-90"
+        style={{ background: '#92400e', color: '#fef9ec' }}
+      >
+        New Analysis <ArrowRight className="w-3.5 h-3.5" />
+      </button>
+      <button
+        onClick={() => setDismissed(true)}
+        aria-label="Dismiss sample notice"
+        className="shrink-0 transition-opacity hover:opacity-100"
+        style={{ color: 'var(--text-tint)', opacity: 0.5 }}
+      >
+        <X className="w-4 h-4" />
+      </button>
+    </div>
+  )
+}
+
+// Subtle diagonal "SAMPLE" stamp for layering inside a positioned (relative) card.
+export function SampleStamp() {
+  return (
+    <div
+      className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden"
+      style={{ borderRadius: 'inherit' }}
+      aria-hidden="true"
+    >
+      <span
+        style={{
+          fontFamily: 'Caveat, cursive',
+          fontSize: 'clamp(80px, 16vw, 200px)',
+          fontWeight: 700,
+          color: 'var(--text-primary)',
+          opacity: 0.05,
+          transform: 'rotate(-18deg)',
+          letterSpacing: '0.1em',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        SAMPLE
+      </span>
+    </div>
+  )
+}
