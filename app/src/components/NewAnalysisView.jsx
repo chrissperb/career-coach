@@ -4,6 +4,7 @@ import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { analyze, getUsage, QuotaError } from '../lib/api.js'
 import { extractPDFText } from '../lib/pdf.js'
 import { useSettings } from '../settings.jsx'
+import { useAuth } from '../auth.jsx'
 import { getProvider } from '../lib/providers/index.js'
 import { useLang } from '../i18n.jsx'
 
@@ -239,6 +240,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
 export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings }) {
   const { t } = useLang()
   const { provider, hasKey } = useSettings()
+  const { user, enabled: authEnabled, signInWithGoogle } = useAuth()
   const [jd, setJd] = useState('')
   const [resume, setResume] = useState('')
   const [candidateName, setCandidateName] = useState('')
@@ -286,6 +288,26 @@ export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings }) {
 
   return (
     <div className="max-w-5xl mx-auto px-6 py-8 space-y-5">
+
+      {/* Pro: cross-device sync banner */}
+      {authEnabled && (
+        user ? (
+          <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm" style={{ background: 'var(--bg-tint)', border: '1px solid var(--border-tint)', color: 'var(--text-tint)' }}>
+            <Check className="w-4 h-4 shrink-0" style={{ color: '#15803d' }} />
+            {t('Synced to your account — your analyses follow you everywhere.')}
+          </div>
+        ) : (
+          <div className="flex items-center gap-3 rounded-lg px-3 py-2.5" style={{ background: 'var(--bg-tint)', border: '1px solid var(--border-tint)' }}>
+            <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded" style={{ background: '#fbbf24', color: '#2c1f14' }}>Pro</span>
+            <p className="text-sm flex-1 min-w-0" style={{ color: 'var(--text-tint)' }}>
+              {t('Sign in to sync your analyses across every device — free.')}
+            </p>
+            <button onClick={signInWithGoogle} className="shrink-0 px-3 py-1.5 rounded-md text-xs font-semibold transition-all hover:opacity-90" style={{ background: '#92400e', color: '#fef9ec' }}>
+              {t('Sign in')}
+            </button>
+          </div>
+        )
+      )}
 
       {/* Page title */}
       <div>

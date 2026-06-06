@@ -295,6 +295,13 @@ const PT = {
   'Upload résumé': 'Enviar currículo',
   'clear': 'limpar',
   'Draft preview — generate to create your résumé': 'Prévia de rascunho — gere para criar seu currículo',
+
+  // Cross-device sync (Pro)
+  'Synced to your account — your analyses follow you everywhere.': 'Sincronizado na sua conta — suas análises te acompanham em qualquer lugar.',
+  'Sign in to sync your analyses across every device — free.': 'Entre para sincronizar suas análises em todos os dispositivos — grátis.',
+  'Sign in': 'Entrar',
+  'Synced to your account': 'Sincronizado na sua conta',
+  'Sign in to sync across devices': 'Entre para sincronizar entre dispositivos',
 }
 
 const DICTS = { en: {}, pt: PT }

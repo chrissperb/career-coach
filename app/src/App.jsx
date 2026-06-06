@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Moon, Sun, HelpCircle, Settings as SettingsIcon, User as UserIcon } from 'lucide-react'
+import { Moon, Sun, HelpCircle, Settings as SettingsIcon, User as UserIcon, Cloud, CloudOff } from 'lucide-react'
 import AnalysisView from './components/AnalysisView.jsx'
 import InterviewPrepView from './components/InterviewPrepView.jsx'
 import NewAnalysisView from './components/NewAnalysisView.jsx'
@@ -46,7 +46,7 @@ export default function App() {
   const [showTour, setShowTour] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const { lang, setLang, t } = useLang()
-  const { user, enabled: authEnabled } = useAuth()
+  const { user, enabled: authEnabled, signInWithGoogle } = useAuth()
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode)
@@ -161,6 +161,18 @@ export default function App() {
                 </option>
               ))}
             </select>
+          )}
+
+          {/* Sync status (Pro) */}
+          {authEnabled && (
+            <button
+              onClick={() => (user ? setShowSettings(true) : signInWithGoogle())}
+              title={user ? t('Synced to your account') : t('Sign in to sync across devices')}
+              className="w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:opacity-80"
+              style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: user ? '#6ee7b7' : '#b8906a' }}
+            >
+              {user ? <Cloud className="w-4 h-4" /> : <CloudOff className="w-4 h-4" />}
+            </button>
           )}
 
           {/* Take a tour */}
