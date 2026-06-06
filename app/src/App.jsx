@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Moon, Sun, HelpCircle, Languages, Settings as SettingsIcon, User as UserIcon } from 'lucide-react'
+import { Moon, Sun, HelpCircle, Settings as SettingsIcon, User as UserIcon } from 'lucide-react'
 import AnalysisView from './components/AnalysisView.jsx'
 import InterviewPrepView from './components/InterviewPrepView.jsx'
 import NewAnalysisView from './components/NewAnalysisView.jsx'
@@ -120,7 +120,7 @@ export default function App() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" style={{ perspective: '500px' }}>
           {analyses.length > 1 && (
             <select
               value={activeAnalysisId}
@@ -135,17 +135,6 @@ export default function App() {
               ))}
             </select>
           )}
-
-          {/* Language toggle EN / PT-BR */}
-          <button
-            onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')}
-            title={lang === 'pt' ? t('Switch to English') : t('Switch to Portuguese')}
-            className="h-8 px-2 rounded-lg flex items-center gap-1.5 text-xs font-semibold transition-all hover:opacity-80"
-            style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
-          >
-            <Languages className="w-4 h-4" />
-            {lang === 'pt' ? 'PT' : 'EN'}
-          </button>
 
           {/* Take a tour */}
           <button
@@ -165,6 +154,19 @@ export default function App() {
             style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
           >
             {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+
+          {/* Language toggle EN / PT-BR (flag chip, flips on switch) */}
+          <button
+            key={lang}
+            onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')}
+            title={lang === 'pt' ? t('Switch to English') : t('Switch to Portuguese')}
+            className="flag-flip w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:opacity-80"
+            style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)' }}
+          >
+            <span aria-hidden="true" style={{ fontSize: '17px', lineHeight: 1 }}>
+              {lang === 'pt' ? '🇧🇷' : '🇺🇸'}
+            </span>
           </button>
 
           {/* Settings / account */}

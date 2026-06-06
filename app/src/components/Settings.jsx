@@ -83,7 +83,7 @@ export default function Settings({ onClose }) {
 
         {/* Provider */}
         <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>{t('AI Provider')}</label>
-        <div className="grid grid-cols-3 gap-1.5 mb-4">
+        <div className="grid grid-cols-2 gap-1.5 mb-4">
           {PROVIDER_ORDER.map(id => {
             const active = provider === id
             return (

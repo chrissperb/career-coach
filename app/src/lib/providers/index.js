@@ -3,11 +3,12 @@
 import anthropic from './anthropic.js'
 import openai from './openai.js'
 import gemini from './gemini.js'
+import perplexity from './perplexity.js'
 
-export const PROVIDERS = { anthropic, openai, gemini }
+export const PROVIDERS = { anthropic, openai, gemini, perplexity }
 
 // Stable display order for the picker.
-export const PROVIDER_ORDER = ['anthropic', 'openai', 'gemini']
+export const PROVIDER_ORDER = ['anthropic', 'openai', 'gemini', 'perplexity']
 
 export const DEFAULT_PROVIDER = 'anthropic'
 

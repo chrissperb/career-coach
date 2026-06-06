@@ -31,11 +31,7 @@ jobs:
 
       - name: Build
         run: cd app && npm run build
-        env:
-          # Supabase project (public values) — enables accounts + the free trial.
-          # Set these as repo variables. Empty = local BYO keys only, no trial/login.
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        # Supabase public values come from app/.env.production (committed).
 
       - uses: actions/upload-pages-artifact@v3
         with:
