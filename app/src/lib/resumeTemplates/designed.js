@@ -2,14 +2,14 @@
 // render(resume, { palette, photo }) → full printable HTML string (selectable text).
 
 const PALETTES = {
-  blue:   { name: 'Premium Blue',        navy: '#0f1e3c', accent: '#1e6fd9', sidebar: '#eef4fd', text: '#1c2030', muted: '#6b7280', tagBg: 'rgba(30,111,217,.08)', tagBorder: 'rgba(30,111,217,.22)', star: '#c8a96e' },
-  green:  { name: 'Geniuses Pick Green', navy: '#0e3b2e', accent: '#12996b', sidebar: '#e8f6ef', text: '#16241d', muted: '#5b6b63', tagBg: 'rgba(18,153,107,.08)', tagBorder: 'rgba(18,153,107,.25)', star: '#caa45e' },
-  pastel: { name: 'Career Coach Pastel', navy: '#2c1f14', accent: '#92400e', sidebar: '#fef9ec', text: '#2c1f14', muted: '#8c7556', tagBg: 'rgba(146,64,14,.08)', tagBorder: 'rgba(146,64,14,.25)', star: '#c8a96e' },
+  blue:   { name: 'Premium Blue',        swatch: '#0f1e3c', navy: '#0f1e3c', accent: '#1e6fd9', sidebar: '#eef4fd', text: '#1c2030', muted: '#6b7280', tagBg: 'rgba(30,111,217,.08)', tagBorder: 'rgba(30,111,217,.22)', star: '#c8a96e' },
+  green:  { name: 'Geniuses Pick Green', swatch: '#2f4a39', navy: '#22382b', accent: '#3a5a46', sidebar: '#eaf1ec', text: '#1a2922', muted: '#566b5f', tagBg: 'rgba(34,56,43,.09)', tagBorder: 'rgba(34,56,43,.28)', star: '#b08d57' },
+  pastel: { name: 'Career Coach Pastel', swatch: '#92400e', navy: '#92400e', accent: '#92400e', sidebar: '#e2d9cc', text: '#2c1f14', muted: '#8c7556', tagBg: 'rgba(146,64,14,.10)', tagBorder: 'rgba(146,64,14,.28)', star: '#c8a96e' },
 }
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
-export const PALETTE_OPTIONS = Object.entries(PALETTES).map(([id, p]) => ({ id, name: p.name }))
+export const PALETTE_OPTIONS = Object.entries(PALETTES).map(([id, p]) => ({ id, name: p.name, swatch: p.swatch }))
 
 export function render(r = {}, { palette = 'blue', photo = null } = {}) {
   const p = PALETTES[palette] || PALETTES.blue

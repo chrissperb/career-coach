@@ -507,6 +507,19 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings }
 
         {/* Starters */}
         <div className="flex-1 overflow-y-auto p-3 space-y-1">
+          {/* Question Cue Cards launcher */}
+          <button
+            onClick={() => setShowCueCards(true)}
+            data-tour="cue-cards"
+            className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-medium text-slate-200 bg-surface-800 hover:bg-surface-700 border border-slate-700/50 hover:border-indigo-500/40 transition-colors flex items-center gap-2"
+          >
+            <StickyNote className="w-4 h-4 text-indigo-400 shrink-0" />
+            {t('Question Cue Cards')}
+            {pins.length > 0 && (
+              <span className="ml-auto text-[10px] text-indigo-200 bg-indigo-500/20 rounded-full px-1.5 py-0.5 shrink-0">{pins.length} 📌</span>
+            )}
+          </button>
+
           {/* Live Interview Mode launcher */}
           <button
             onClick={() => setShowInterviewMode(true)}
@@ -525,24 +538,11 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings }
             className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 hover:to-amber-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm"
           >
             <FileText className="w-4 h-4 shrink-0" />
-            {t('ATS Résumé Builder')}
+            {t('Resume Builder')}
             <span className="ml-auto text-[9px] uppercase tracking-wider bg-white/25 rounded px-1.5 py-0.5">Pro</span>
           </button>
 
-          {/* Question Cue Cards launcher */}
-          <button
-            onClick={() => setShowCueCards(true)}
-            data-tour="cue-cards"
-            className="w-full text-left px-3 py-2.5 mb-3 rounded-lg text-xs font-medium text-slate-200 bg-surface-800 hover:bg-surface-700 border border-slate-700/50 hover:border-indigo-500/40 transition-colors flex items-center gap-2"
-          >
-            <StickyNote className="w-4 h-4 text-indigo-400 shrink-0" />
-            {t('Question Cue Cards')}
-            {pins.length > 0 && (
-              <span className="ml-auto text-[10px] text-indigo-200 bg-indigo-500/20 rounded-full px-1.5 py-0.5 shrink-0">{pins.length} 📌</span>
-            )}
-          </button>
-
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 px-1">{t('Quick Start')}</p>
+          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 mt-1 px-1">{t('Quick Start')}</p>
           {STARTER_PROMPTS.map(s => (
             <button
               key={s.label}

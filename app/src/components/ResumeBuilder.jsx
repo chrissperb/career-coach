@@ -8,7 +8,7 @@ import { TRIAL_URL } from '../config.js'
 import { render as renderDesigned, PALETTE_OPTIONS } from '../lib/resumeTemplates/designed.js'
 import { render as renderAts } from '../lib/resumeTemplates/atsClean.js'
 
-// Build a JD string from an analysis when the original wasn't stored.
+// JD string from an analysis (uses stored source if present, else assembles from items).
 function analysisToJD(a) {
   if (a.sourceJD) return a.sourceJD
   const m = a.metadata || {}
@@ -16,12 +16,51 @@ function analysisToJD(a) {
   return `${m.jobTitle || ''} at ${m.company || ''}\n\n${items.map(i => `- ${i.title}: ${i.description}`).join('\n')}`
 }
 
-// Fallback source text from analysis evidence when no resume text is stored.
+// Source résumé text: stored source if present, else assembled from analysis evidence.
 function analysisToResume(a) {
   if (a.sourceResume) return a.sourceResume
   const items = [...(a.responsibilities || []), ...(a.requiredQualifications || []), ...(a.preferredQualifications || [])]
   const lines = items.flatMap(i => (i.resumeExamples || []).map(e => `- ${e}`))
   return `Candidate: ${a.metadata?.candidateName || ''}\n\nEvidence from prior analysis:\n${lines.join('\n')}`
+}
+
+// A relevant-but-placeholder résumé to show in the draft/sketch preview.
+function sampleResume(a) {
+  const m = a.metadata || {}
+  const titles = [...(a.responsibilities || []), ...(a.requiredQualifications || [])].map(i => i.title).slice(0, 8)
+  const ex = (a.responsibilities || []).flatMap(i => i.resumeExamples || []).slice(0, 4)
+  return {
+    name: m.candidateName || 'Your Name',
+    title: m.jobTitle || 'Your Target Role',
+    location: 'City, Country', email: 'you@email.com', phone: '+1 555 000 0000',
+    links: [{ label: 'LinkedIn', url: 'linkedin.com/in/you' }],
+    summary: 'Your tailored professional summary will appear here — a few sharp sentences positioning you for this exact role.',
+    skills: titles.length ? titles : ['Skill one', 'Skill two', 'Skill three', 'Skill four', 'Skill five'],
+    achievements: ex.length ? ex : ['A quantified achievement will appear here.', 'Another standout result will appear here.'],
+    experience: [{
+      company: 'Most Recent Company', role: m.jobTitle || 'Your Role', dates: '20XX – Present', location: 'City',
+      bullets: ex.length ? ex.slice(0, 3) : ['Impact bullet with a metric will appear here.', 'Another impact bullet will appear here.'],
+    }, {
+      company: 'Previous Company', role: 'Earlier Role', dates: '20XX – 20XX', location: 'City',
+      bullets: ['Earlier accomplishment will appear here.', 'Another earlier accomplishment will appear here.'],
+    }],
+    education: [{ school: 'Your University', degree: 'Your Degree', year: '20XX' }],
+    certifications: ['Your certifications appear here'],
+  }
+}
+
+// Make a rendered résumé look like a hand-drawn draft.
+function sketchify(html) {
+  const style = `<style>
+    @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap');
+    *{font-family:'Caveat',cursive !important;letter-spacing:.2px !important;}
+    body{filter:saturate(.5) contrast(.96);}
+    img.header-photo{filter:grayscale(1) opacity(.45);}
+    .tag,.job,.cert-item,.section-label,.section-header,hr{border-style:dashed !important;}
+    .draft-stamp{position:fixed;top:44%;left:50%;transform:translate(-50%,-50%) rotate(-16deg);
+      font-family:'Caveat',cursive;font-size:70pt;font-weight:700;color:rgba(40,30,20,.12);white-space:nowrap;z-index:9999;}
+  </style>`
+  return html.replace('</head>', `${style}</head>`).replace('</body>', `<div class="draft-stamp">sample · sketch</div></body>`)
 }
 
 const field = {
@@ -34,13 +73,13 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
   const { hasKey } = useSettings()
   const canBuild = hasKey || !!TRIAL_URL
 
-  const [sourceText, setSourceText] = useState(() => analysisToResume(analysis))
+  const [uploadedText, setUploadedText] = useState('')
   const [uploads, setUploads] = useState([]) // {name}
   const [linkedin, setLinkedin] = useState('')
   const [layout, setLayout] = useState('designed') // 'designed' | 'ats'
   const [palette, setPalette] = useState('blue')
   const [photo, setPhoto] = useState(null) // data URL
-  const [length, setLength] = useState(1)
+  const [length, setLength] = useState(2)
   const [loading, setLoading] = useState(false)
   const [resume, setResume] = useState(null)
   const [error, setError] = useState('')
@@ -55,7 +94,7 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
     for (const f of files) {
       try {
         const { text } = await extractPDFText(f)
-        setSourceText(prev => `${prev}\n\n--- ${f.name} ---\n${text}`.trim())
+        setUploadedText(prev => `${prev}\n\n--- ${f.name} ---\n${text}`.trim())
         setUploads(prev => [...prev, { name: f.name }])
       } catch {
         setError(t('Could not read {file}.', { file: f.name }))
@@ -73,11 +112,11 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
 
   async function generate() {
     if (!canBuild) { onOpenSettings?.(); return }
-    if (!sourceText.trim()) { setError(t('Add a résumé to use as the basis (paste or upload).')); return }
     setLoading(true); setError('')
     try {
+      const resumeText = uploadedText.trim() || analysisToResume(analysis)
       const links = linkedin.trim() ? [linkedin.trim()] : []
-      const result = await buildResume({ resumeText: sourceText, jd, length, candidateName: analysis.metadata?.candidateName, links })
+      const result = await buildResume({ resumeText, jd, length, candidateName: analysis.metadata?.candidateName, links })
       setResume(result)
     } catch (err) {
       setError(err instanceof QuotaError ? `${err.message} ${t('Add your own API key in Settings for unlimited.')}` : err.message)
@@ -85,10 +124,9 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
     } finally { setLoading(false) }
   }
 
-  const html = useMemo(() => {
-    if (!resume) return ''
-    return layout === 'ats' ? renderAts(resume) : renderDesigned(resume, { palette, photo })
-  }, [resume, layout, palette, photo])
+  const renderHtml = r => (layout === 'ats' ? renderAts(r) : renderDesigned(r, { palette, photo }))
+  const html = useMemo(() => (resume ? renderHtml(resume) : ''), [resume, layout, palette, photo])
+  const sampleHtml = useMemo(() => sketchify(renderHtml(sampleResume(analysis))), [analysis, layout, palette, photo])
 
   function download() {
     if (!html) return
@@ -111,7 +149,7 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
       <div className="flex items-center justify-between px-5 py-3 shrink-0" style={{ borderBottom: '1px solid var(--border-card)' }}>
         <div className="flex items-center gap-2">
           <FileText className="w-5 h-5" style={{ color: '#92400e' }} />
-          <span className="font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '22px', color: 'var(--text-primary)' }}>{t('ATS Résumé Builder')}</span>
+          <span className="font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '22px', color: 'var(--text-primary)' }}>{t('Resume Builder')}</span>
           <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded" style={{ background: '#fbbf24', color: '#2c1f14' }}>Pro</span>
         </div>
         <button onClick={onClose} aria-label={t('Close')} className="w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', color: 'var(--text-secondary)' }}>
@@ -127,18 +165,26 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
           </p>
 
           {/* Source */}
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>{t('Source résumé')}</label>
-            <textarea value={sourceText} onChange={e => setSourceText(e.target.value)} rows={6}
-              placeholder={t('Paste your résumé, or upload up to 3 files below.')}
-              className="w-full text-sm p-2.5 resize-none" style={field} />
-            <div className="flex items-center gap-2 mt-2">
+          <div style={{ ...field, padding: '12px' }}>
+            <div className="flex items-center gap-2 mb-1.5">
+              <FileText className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+              <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                {uploads.length ? t('Using uploaded résumé') : t('Using this analysis')}
+              </span>
+            </div>
+            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+              {t('Pick another analysis from the menu at the top, or upload a résumé to use as the basis instead.')}
+            </p>
+            <div className="flex flex-wrap items-center gap-2 mt-2.5">
               <button onClick={() => fileRef.current?.click()} disabled={uploads.length >= 3}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium disabled:opacity-40"
                 style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>
-                <Upload className="w-3 h-3" /> {t('Upload PDF')} ({uploads.length}/3)
+                <Upload className="w-3 h-3" /> {t('Upload résumé')} ({uploads.length}/3)
               </button>
-              {uploads.map((u, i) => <span key={i} className="text-xs truncate max-w-[120px]" style={{ color: 'var(--text-muted)' }}>{u.name}</span>)}
+              {uploads.map((u, i) => <span key={i} className="text-xs truncate max-w-[130px]" style={{ color: 'var(--text-muted)' }}>{u.name}</span>)}
+              {uploads.length > 0 && (
+                <button onClick={() => { setUploads([]); setUploadedText('') }} className="text-xs underline" style={{ color: 'var(--text-muted)' }}>{t('clear')}</button>
+              )}
               <input ref={fileRef} type="file" accept=".pdf,.txt" multiple onChange={onFiles} className="hidden" />
             </div>
           </div>
@@ -149,7 +195,7 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
             <input value={linkedin} onChange={e => setLinkedin(e.target.value)} placeholder="linkedin.com/in/you" className="w-full text-sm px-3 py-2" style={field} />
           </div>
 
-          {/* Options */}
+          {/* Layout + Length */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>{t('Layout')}</label>
@@ -172,7 +218,16 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>{t('Background color')}</label>
                 <div className="flex flex-wrap gap-1.5">
-                  {PALETTE_OPTIONS.map(p => <Opt key={p.id} active={palette === p.id} onClick={() => setPalette(p.id)}>{p.name}</Opt>)}
+                  {PALETTE_OPTIONS.map(p => {
+                    const active = palette === p.id
+                    return (
+                      <button key={p.id} onClick={() => setPalette(p.id)}
+                        className="px-3 py-1.5 rounded-md text-xs font-semibold transition-all"
+                        style={{ background: p.swatch, color: '#fff', opacity: active ? 1 : 0.5, outline: active ? '2px solid var(--text-primary)' : '2px solid transparent', outlineOffset: '2px' }}>
+                        {p.name}
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
               <div>
@@ -200,22 +255,20 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
 
         {/* Preview */}
         <div className="overflow-y-auto p-5 flex flex-col" style={{ background: 'var(--bg-page-dot)' }}>
-          {resume ? (
-            <>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{t('Preview')}</span>
-                <button onClick={download} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold" style={{ background: '#15803d', color: '#fff' }}>
-                  <Download className="w-3.5 h-3.5" /> {t('Download PDF')}
-                </button>
-              </div>
-              <iframe title="resume-preview" srcDoc={html} className="w-full flex-1 rounded bg-white" style={{ minHeight: '60vh', border: '1px solid var(--border-card)' }} />
-            </>
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 px-6">
-              <FileText className="w-10 h-10" style={{ color: 'var(--text-muted)' }} />
-              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{t('Choose your options and generate — your tailored résumé preview appears here, ready to download as a selectable-text PDF.')}</p>
-              {!canBuild && <button onClick={onOpenSettings} className="text-xs underline" style={{ color: '#92400e' }}>{t('Add your API key in Settings')}</button>}
-            </div>
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+              {resume ? t('Preview') : t('Draft preview — generate to create your résumé')}
+            </span>
+            {resume && (
+              <button onClick={download} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold" style={{ background: '#15803d', color: '#fff' }}>
+                <Download className="w-3.5 h-3.5" /> {t('Download PDF')}
+              </button>
+            )}
+          </div>
+          <iframe title="resume-preview" srcDoc={resume ? html : sampleHtml} className="w-full flex-1 rounded bg-white"
+            style={{ minHeight: '62vh', border: '1px solid var(--border-card)', opacity: resume ? 1 : 0.96 }} />
+          {!resume && !canBuild && (
+            <button onClick={onOpenSettings} className="text-xs underline mt-3 self-center" style={{ color: '#92400e' }}>{t('Add your API key in Settings')}</button>
           )}
         </div>
       </div>

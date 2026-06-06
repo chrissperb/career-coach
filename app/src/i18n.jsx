@@ -287,6 +287,14 @@ const PT = {
     'Escolha suas opções e gere — a prévia do seu currículo personalizado aparece aqui, pronta para baixar como PDF com texto selecionável.',
   'Add your API key in Settings': 'Adicione sua chave de API em Configurações',
   'Allow pop-ups to download the PDF.': 'Permita pop-ups para baixar o PDF.',
+  'Resume Builder': 'Gerador de Currículo',
+  'Using this analysis': 'Usando esta análise',
+  'Using uploaded résumé': 'Usando o currículo enviado',
+  'Pick another analysis from the menu at the top, or upload a résumé to use as the basis instead.':
+    'Escolha outra análise no menu acima, ou envie um currículo para usar como base.',
+  'Upload résumé': 'Enviar currículo',
+  'clear': 'limpar',
+  'Draft preview — generate to create your résumé': 'Prévia de rascunho — gere para criar seu currículo',
 }
 
 const DICTS = { en: {}, pt: PT }
