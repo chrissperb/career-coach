@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react'
-import { Moon, Sun, HelpCircle, Languages } from 'lucide-react'
+import { Moon, Sun, HelpCircle, Settings as SettingsIcon, User as UserIcon } from 'lucide-react'
 import AnalysisView from './components/AnalysisView.jsx'
 import InterviewPrepView from './components/InterviewPrepView.jsx'
 import NewAnalysisView from './components/NewAnalysisView.jsx'
 import Tour, { TOUR_FLAG } from './components/Tour.jsx'
+import SettingsModal from './components/Settings.jsx'
 import { useLang } from './i18n.jsx'
+import { useAuth } from './auth.jsx'
+import { pullAnalyses, pushAnalysis } from './lib/analysesSync.js'
 import seedData from './data/seed_analysis.json'
 
 const STORAGE_KEY = 'career_coach_analyses'
@@ -41,7 +44,9 @@ export default function App() {
   const [activeAnalysisId, setActiveAnalysisId] = useState(() => loadAnalyses()[0]?.id)
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true')
   const [showTour, setShowTour] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const { lang, setLang, t } = useLang()
+  const { user, enabled: authEnabled } = useAuth()
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode)
@@ -53,6 +58,30 @@ export default function App() {
     try { if (!localStorage.getItem(TOUR_FLAG)) setShowTour(true) } catch {}
   }, [])
 
+  // Pro: on sign-in, merge cloud analyses with local (push local-only up).
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    ;(async () => {
+      const remote = await pullAnalyses()
+      if (cancelled) return
+      setAnalyses(prev => {
+        const byId = new Map(remote.map(a => [a.id, a]))
+        for (const a of prev) {
+          if (a.id === seedData.id) continue       // never sync the sample
+          if (!byId.has(a.id)) { byId.set(a.id, a); pushAnalysis(a) }
+        }
+        const merged = [...byId.values()]
+        const final = merged.length ? merged : [seedData]
+        saveAnalyses(final)
+        if (!final.some(a => a.id === activeAnalysisId)) setActiveAnalysisId(final[0]?.id)
+        return final
+      })
+    })()
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user])
+
   const activeAnalysis = analyses.find(a => a.id === activeAnalysisId) || analyses[0]
   const isSample = activeAnalysis?.id === seedData.id
 
@@ -60,6 +89,7 @@ export default function App() {
     const updated = analyses.map(a => a.id === updatedAnalysis.id ? updatedAnalysis : a)
     setAnalyses(updated)
     saveAnalyses(updated)
+    if (user && updatedAnalysis.id !== seedData.id) pushAnalysis(updatedAnalysis)
   }
 
   function addAnalysis(newAnalysis) {
@@ -68,6 +98,7 @@ export default function App() {
     setActiveAnalysisId(newAnalysis.id)
     saveAnalyses(updated)
     setActiveTab('analysis')
+    if (user) pushAnalysis(newAnalysis)
   }
 
   const tabs = [
@@ -116,7 +147,7 @@ export default function App() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" style={{ perspective: '500px' }}>
           {analyses.length > 1 && (
             <select
               value={activeAnalysisId}
@@ -131,17 +162,6 @@ export default function App() {
               ))}
             </select>
           )}
-
-          {/* Language toggle EN / PT-BR */}
-          <button
-            onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')}
-            title={lang === 'pt' ? t('Switch to English') : t('Switch to Portuguese')}
-            className="h-8 px-2 rounded-lg flex items-center gap-1.5 text-xs font-semibold transition-all hover:opacity-80"
-            style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
-          >
-            <Languages className="w-4 h-4" />
-            {lang === 'pt' ? 'PT' : 'EN'}
-          </button>
 
           {/* Take a tour */}
           <button
@@ -162,6 +182,30 @@ export default function App() {
           >
             {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
+
+          {/* Language toggle EN / PT-BR (flag chip, flips on switch) */}
+          <button
+            key={lang}
+            onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')}
+            title={lang === 'pt' ? t('Switch to English') : t('Switch to Portuguese')}
+            className="flag-flip w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:opacity-80"
+            style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)' }}
+          >
+            <span aria-hidden="true" style={{ fontSize: '17px', lineHeight: 1 }}>
+              {lang === 'pt' ? '🇧🇷' : '🇺🇸'}
+            </span>
+          </button>
+
+          {/* Settings / account */}
+          <button
+            onClick={() => setShowSettings(true)}
+            title={t('Settings')}
+            className="h-8 px-2 rounded-lg flex items-center gap-1.5 transition-all hover:opacity-80"
+            style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
+          >
+            {authEnabled && user ? <UserIcon className="w-4 h-4" /> : <SettingsIcon className="w-4 h-4" />}
+            {authEnabled && user && <span className="text-xs max-w-[80px] truncate">{user.email?.split('@')[0]}</span>}
+          </button>
         </div>
       </header>
 
@@ -175,10 +219,10 @@ export default function App() {
           />
         )}
         {activeTab === 'interview' && activeAnalysis && (
-          <InterviewPrepView analysis={activeAnalysis} isSample={isSample} />
+          <InterviewPrepView analysis={activeAnalysis} isSample={isSample} onOpenSettings={() => setShowSettings(true)} />
         )}
         {activeTab === 'new' && (
-          <NewAnalysisView onAnalysisCreated={addAnalysis} />
+          <NewAnalysisView onAnalysisCreated={addAnalysis} onOpenSettings={() => setShowSettings(true)} />
         )}
       </main>
 
@@ -189,6 +233,8 @@ export default function App() {
           onClose={() => setShowTour(false)}
         />
       )}
+
+      {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
     </div>
   )
 }

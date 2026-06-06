@@ -1,36 +1,11 @@
 import { useState, useRef, useEffect } from 'react'
 import { FileText, User, Loader2, AlertCircle, Paperclip, Link2, X, Check, Sparkles, KeyRound } from 'lucide-react'
-import * as pdfjsLib from 'pdfjs-dist'
-import { IS_LOCAL, PROXY_URL, getUserKey, setUserKey } from '../config.js'
+import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { analyze, getUsage, QuotaError } from '../lib/api.js'
+import { extractPDFText } from '../lib/pdf.js'
+import { useSettings } from '../settings.jsx'
+import { getProvider } from '../lib/providers/index.js'
 import { useLang } from '../i18n.jsx'
-
-// Point worker at local build to avoid version mismatch
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url,
-).href
-
-// ─── PDF text extraction ────────────────────────────────────────────────────
-
-async function extractPDFText(file) {
-  const arrayBuffer = await file.arrayBuffer()
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise
-  const pages = []
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i)
-    const content = await page.getTextContent()
-    const lineMap = new Map()
-    content.items.forEach(item => {
-      if (!('str' in item)) return
-      const y = Math.round(item.transform[5])
-      lineMap.set(y, (lineMap.get(y) || '') + item.str + ' ')
-    })
-    const sorted = [...lineMap.entries()].sort((a, b) => b[0] - a[0])
-    pages.push(sorted.map(([, t]) => t.trim()).join('\n'))
-  }
-  return { text: pages.join('\n\n'), pages: pdf.numPages }
-}
 
 // ─── URL → text extraction ──────────────────────────────────────────────────
 
@@ -261,29 +236,23 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function NewAnalysisView({ onAnalysisCreated }) {
+export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings }) {
   const { t } = useLang()
+  const { provider, hasKey } = useSettings()
   const [jd, setJd] = useState('')
   const [resume, setResume] = useState('')
   const [candidateName, setCandidateName] = useState('')
-  const [apiKey, setApiKey] = useState(() => getUserKey())
-  const [showKeyInput, setShowKeyInput] = useState(false)
   const [usage, setUsage] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
 
-  // Free-tier quota (only meaningful on the proxy path).
-  const onProxy = !IS_LOCAL && !apiKey && !!PROXY_URL
+  // Free-tier quota (only meaningful when running on the trial proxy).
+  const onTrial = !IS_LOCAL && !hasKey && !!TRIAL_URL
   useEffect(() => {
-    if (onProxy) getUsage().then(setUsage).catch(() => {})
+    if (onTrial) getUsage().then(setUsage).catch(() => {})
     else setUsage(null)
-  }, [onProxy])
-
-  function saveApiKey(key) {
-    setApiKey(key)
-    setUserKey(key)
-  }
+  }, [onTrial])
 
   async function runAnalysis() {
     if (!jd.trim() || !resume.trim()) {
@@ -292,17 +261,20 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
     }
     setLoading(true)
     setError('')
-    setProgress(IS_LOCAL ? t('Analyzing via Claude Code session…') : t('Sending to Claude for analysis…'))
+    setProgress(t('Sending for analysis…'))
 
     try {
       const parsed = await analyze({ jd, resume, candidateName })
+      // Keep the source text so the résumé builder can reuse it (user's own data).
+      parsed.sourceResume = resume
+      parsed.sourceJD = jd
       setProgress(t('Parsing results…'))
-      if (onProxy) getUsage().then(setUsage).catch(() => {})
+      if (onTrial) getUsage().then(setUsage).catch(() => {})
       onAnalysisCreated(parsed)
     } catch (err) {
       if (err instanceof QuotaError) {
-        setError(`${err.message} ${t('Add your own Anthropic key below for unlimited analyses.')}`)
-        setShowKeyInput(true)
+        setError(`${err.message} ${t('Add your own API key in Settings for unlimited analyses.')}`)
+        onOpenSettings?.()
       } else {
         setError(err.message)
       }
@@ -325,7 +297,7 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
         </p>
       </div>
 
-      {/* API key + name row */}
+      {/* Model status + name row */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {IS_LOCAL ? (
           <div style={{ ...paperCard, borderColor: '#bbf7d0' }} className="p-4 flex items-center gap-3">
@@ -339,18 +311,18 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
               </p>
             </div>
           </div>
-        ) : apiKey && !showKeyInput ? (
-          <div style={{ ...paperCard, borderColor: '#bbf7d0' }} className="p-4 flex items-center gap-3">
+        ) : hasKey ? (
+          <button onClick={onOpenSettings} style={{ ...paperCard, borderColor: '#bbf7d0' }} className="p-4 flex items-center gap-3 text-left hover:opacity-90">
             <KeyRound className="w-5 h-5" style={{ color: '#15803d' }} />
             <div className="flex-1">
               <p className="font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: '#14532d' }}>
-                {t('Your API key is set')}
+                {t('Using {provider} · your key', { provider: getProvider(provider).label })}
               </p>
-              <p className="text-xs mt-0.5" style={{ color: '#16a34a' }}>{t('Unlimited analyses · sent only to Anthropic')}</p>
+              <p className="text-xs mt-0.5" style={{ color: '#16a34a' }}>{t('Unlimited · sent only to your provider')}</p>
             </div>
-            <button onClick={() => setShowKeyInput(true)} className="text-xs underline" style={{ color: 'var(--text-muted)' }}>{t('change')}</button>
-          </div>
-        ) : onProxy && !showKeyInput ? (
+            <span className="text-xs underline" style={{ color: 'var(--text-muted)' }}>{t('change')}</span>
+          </button>
+        ) : onTrial ? (
           <div style={paperCard} className="p-4">
             <div className="flex items-center gap-2 mb-1">
               <Sparkles className="w-4 h-4" style={{ color: '#92400e' }} />
@@ -365,31 +337,19 @@ export default function NewAnalysisView({ onAnalysisCreated }) {
             <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
               {t('Run up to {n} analyses a day for free.', { n: usage?.analyses.limit ?? 3 })}
             </p>
-            <button onClick={() => setShowKeyInput(true)} className="text-xs mt-2 inline-flex items-center gap-1 font-medium" style={{ color: '#92400e' }}>
+            <button onClick={onOpenSettings} className="text-xs mt-2 inline-flex items-center gap-1 font-medium" style={{ color: '#92400e' }}>
               <KeyRound className="w-3 h-3" /> {t('Use your own API key for unlimited')}
             </button>
           </div>
         ) : (
-          <div style={paperCard} className="p-4">
-            <label
-              className="block mb-2 font-bold"
-              style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-primary)' }}
-            >
-              🔑 {t('Anthropic API Key')} {onProxy && <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>{t('(optional)')}</span>}
-            </label>
-            <input
-              type="password"
-              value={apiKey}
-              onChange={e => saveApiKey(e.target.value)}
-              onBlur={() => apiKey && setShowKeyInput(false)}
-              placeholder="sk-ant-…"
-              className="w-full text-sm focus:outline-none px-3 py-2 rounded-lg"
-              style={inkInput}
-            />
-            <p className="text-xs mt-1.5" style={{ fontFamily: 'Caveat, cursive', fontSize: '13px', color: 'var(--text-muted)' }}>
-              {t('Stored locally — sent only to Anthropic.')}{onProxy && ` ${t('Leave blank to use the free tier.')}`}
-            </p>
-          </div>
+          <button onClick={onOpenSettings} style={paperCard} className="p-4 text-left hover:opacity-90">
+            <span className="block mb-1 font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-primary)' }}>
+              🔑 {t('Add your API key')}
+            </span>
+            <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+              {t('Choose a provider and add your key in Settings to run analyses.')}
+            </span>
+          </button>
         )}
 
         <div style={paperCard} className="p-4">

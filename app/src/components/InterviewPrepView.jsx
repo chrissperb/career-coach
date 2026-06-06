@@ -1,10 +1,13 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
-import { Send, RefreshCw, ChevronRight, ChevronLeft, Copy, Check, Sparkles, HelpCircle, Pin, StickyNote, X, Mic, Video } from 'lucide-react'
-import { IS_LOCAL, PROXY_URL, getUserKey, setUserKey } from '../config.js'
+import { Send, RefreshCw, ChevronRight, ChevronLeft, Copy, Check, Sparkles, HelpCircle, Pin, StickyNote, X, Mic, Video, FileText } from 'lucide-react'
+import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { chat, interviewQuestions, interviewSystemPrompt, QuotaError } from '../lib/api.js'
+import { useSettings } from '../settings.jsx'
+import { getProvider } from '../lib/providers/index.js'
 import { useDictation, sttSupported } from '../hooks/useSpeech.js'
 import { useLang } from '../i18n.jsx'
 import InterviewMode from './InterviewMode.jsx'
+import ResumeBuilder from './ResumeBuilder.jsx'
 
 // ── Per-analysis interviewer questions: cache so each job/resume keeps its own set ──
 const questionsKey = id => `interviewer_questions_${id}`
@@ -367,14 +370,14 @@ function Message({ msg }) {
   )
 }
 
-export default function InterviewPrepView({ analysis, isSample }) {
+export default function InterviewPrepView({ analysis, isSample, onOpenSettings }) {
   const { t } = useLang()
+  const { provider, hasKey } = useSettings()
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [apiKey, setApiKey] = useState(() => getUserKey())
-  const [showKeyInput, setShowKeyInput] = useState(false)
   const [showInterviewMode, setShowInterviewMode] = useState(false)
+  const [showResumeBuilder, setShowResumeBuilder] = useState(false)
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
 
@@ -383,8 +386,8 @@ export default function InterviewPrepView({ analysis, isSample }) {
     onResult: text => setInput(prev => (prev ? prev.trimEnd() + ' ' : '') + text.trim()),
   })
 
-  // Can we reach a backend at all? (dev OAuth, the user's own key, or the free proxy)
-  const canCall = IS_LOCAL || !!apiKey || !!PROXY_URL
+  // Can we reach a backend at all? (dev OAuth, the user's own key, or the free trial)
+  const canCall = IS_LOCAL || hasKey || !!TRIAL_URL
 
   // ── Questions to ask the interviewer (per-analysis) ──
   const [questions, setQuestions] = useState(() => loadCachedQuestions(analysis.id))
@@ -436,11 +439,6 @@ export default function InterviewPrepView({ analysis, isSample }) {
     sendMessage(`At the end of my interview I'm planning to ask the interviewer: "${q}"\n\nHelp me sharpen it — is it well-targeted for this role, and suggest a stronger or more specific phrasing if useful.`)
   }
 
-  function saveApiKey(key) {
-    setApiKey(key)
-    setUserKey(key)
-  }
-
   async function sendMessage(userContent) {
     if (!userContent.trim()) return
 
@@ -490,42 +488,38 @@ export default function InterviewPrepView({ analysis, isSample }) {
           <p className="text-xs text-slate-500 mt-1">{analysis.metadata.jobTitle} {t('at')} {analysis.metadata.company}</p>
         </div>
 
-        {/* API Key — hidden on localhost (uses Claude Code OAuth via backend) */}
+        {/* Model status — full key management lives in Settings */}
         {IS_LOCAL ? (
           <div className="p-3 border-b border-slate-700/50">
             <span className="text-xs text-emerald-400">✓ Claude Code OAuth</span>
             <p className="text-xs text-slate-600 mt-0.5">{t('Using your Claude Code session')}</p>
           </div>
         ) : (
-          <div className="p-3 border-b border-slate-700/50">
-            {!showKeyInput && apiKey ? (
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-emerald-400">{t('API key set · unlimited')}</span>
-                <button onClick={() => setShowKeyInput(true)} className="text-xs text-slate-500 hover:text-slate-300">{t('change')}</button>
-              </div>
-            ) : !showKeyInput && PROXY_URL ? (
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-indigo-300">{t('✦ Free tier active')}</span>
-                <button onClick={() => setShowKeyInput(true)} className="text-xs text-slate-500 hover:text-slate-300">{t('use own key')}</button>
-              </div>
+          <button onClick={onOpenSettings} className="w-full text-left p-3 border-b border-slate-700/50 hover:bg-surface-800 transition-colors">
+            {hasKey ? (
+              <span className="text-xs text-emerald-400">{t('Using {provider} · your key', { provider: getProvider(provider).label })}</span>
             ) : (
-              <div>
-                <p className="text-xs text-slate-500 mb-1.5">{t('Anthropic API key')}{PROXY_URL ? ` ${t('(optional)')}` : ''}</p>
-                <input
-                  type="password"
-                  value={apiKey}
-                  onChange={e => saveApiKey(e.target.value)}
-                  onBlur={() => apiKey && setShowKeyInput(false)}
-                  placeholder="sk-ant-..."
-                  className="w-full bg-surface-800 border border-slate-600 rounded px-2 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500"
-                />
-              </div>
+              <span className="text-xs text-indigo-300">{t('✦ Free tier active')}</span>
             )}
-          </div>
+            <span className="block text-xs text-slate-500 mt-0.5">{t('Tap to change provider or key')}</span>
+          </button>
         )}
 
         {/* Starters */}
         <div className="flex-1 overflow-y-auto p-3 space-y-1">
+          {/* Question Cue Cards launcher */}
+          <button
+            onClick={() => setShowCueCards(true)}
+            data-tour="cue-cards"
+            className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-medium text-slate-200 bg-surface-800 hover:bg-surface-700 border border-slate-700/50 hover:border-indigo-500/40 transition-colors flex items-center gap-2"
+          >
+            <StickyNote className="w-4 h-4 text-indigo-400 shrink-0" />
+            {t('Question Cue Cards')}
+            {pins.length > 0 && (
+              <span className="ml-auto text-[10px] text-indigo-200 bg-indigo-500/20 rounded-full px-1.5 py-0.5 shrink-0">{pins.length} 📌</span>
+            )}
+          </button>
+
           {/* Live Interview Mode launcher */}
           <button
             onClick={() => setShowInterviewMode(true)}
@@ -537,20 +531,18 @@ export default function InterviewPrepView({ analysis, isSample }) {
             {t('Live Interview Mode')}
           </button>
 
-          {/* Question Cue Cards launcher */}
+          {/* ATS Résumé Builder launcher (Pro) */}
           <button
-            onClick={() => setShowCueCards(true)}
-            data-tour="cue-cards"
-            className="w-full text-left px-3 py-2.5 mb-3 rounded-lg text-xs font-medium text-slate-200 bg-surface-800 hover:bg-surface-700 border border-slate-700/50 hover:border-indigo-500/40 transition-colors flex items-center gap-2"
+            onClick={() => setShowResumeBuilder(true)}
+            disabled={!canCall}
+            className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 hover:to-amber-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm"
           >
-            <StickyNote className="w-4 h-4 text-indigo-400 shrink-0" />
-            {t('Question Cue Cards')}
-            {pins.length > 0 && (
-              <span className="ml-auto text-[10px] text-indigo-200 bg-indigo-500/20 rounded-full px-1.5 py-0.5 shrink-0">{pins.length} 📌</span>
-            )}
+            <FileText className="w-4 h-4 shrink-0" />
+            {t('Resume Builder')}
+            <span className="ml-auto text-[9px] uppercase tracking-wider bg-white/25 rounded px-1.5 py-0.5">Pro</span>
           </button>
 
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 px-1">{t('Quick Start')}</p>
+          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 mt-1 px-1">{t('Quick Start')}</p>
           {STARTER_PROMPTS.map(s => (
             <button
               key={s.label}
@@ -575,6 +567,8 @@ export default function InterviewPrepView({ analysis, isSample }) {
       <div className="flex-1 flex flex-col min-w-0 relative">
         {showInterviewMode ? (
           <InterviewMode analysis={analysis} onClose={() => setShowInterviewMode(false)} />
+        ) : showResumeBuilder ? (
+          <ResumeBuilder analysis={analysis} onClose={() => setShowResumeBuilder(false)} onOpenSettings={onOpenSettings} />
         ) : (
         <>
         {messages.length === 0 ? (

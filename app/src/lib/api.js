@@ -1,31 +1,22 @@
 // ── Career Coach API client ───────────────────────────────────────────────────
-// Single place that routes every Claude call to the right backend:
-//   local  → FastAPI dev server (/api/*)  — Claude Code OAuth
-//   direct → api.anthropic.com            — user's own key (unlimited)
-//   proxy  → Cloudflare Worker            — Fernando's key, server-enforced free tier
+// Routes every model call to the right place:
+//   local  → FastAPI dev server (/api/*)            — Claude Code OAuth
+//   direct → the active provider's adapter, browser → OpenAI / Gemini / Anthropic
+//   trial  → Supabase Edge Function                 — operator's key, 3/day free tier
 //
-// Views call these functions and never touch fetch/branching directly.
+// Views call analyze/interviewQuestions/chat and never touch providers directly.
 
-import { IS_LOCAL, PROXY_URL, MODEL, getUserKey } from '../config.js'
+import { IS_LOCAL, TRIAL_URL, SUPABASE_ANON_KEY } from '../config.js'
+import { getProvider } from './providers/index.js'
+import { getProviderId, getModel, getActiveKey } from './session.js'
+import { getAccessToken } from './supabase.js'
 import { getLang } from '../i18n.jsx'
 
-const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages'
-
-// Raised on HTTP 429 from the proxy so the UI can prompt "add your own key".
 export class QuotaError extends Error {
   constructor(message, kind) {
     super(message)
     this.name = 'QuotaError'
     this.kind = kind // 'analyses' | 'tokens'
-  }
-}
-
-function anthropicHeaders(key) {
-  return {
-    'Content-Type': 'application/json',
-    'x-api-key': key,
-    'anthropic-version': '2023-06-01',
-    'anthropic-dangerous-direct-browser-access': 'true',
   }
 }
 
@@ -35,15 +26,22 @@ function extractJson(text) {
   return JSON.parse(m[0])
 }
 
-async function readJsonError(res, fallback) {
+async function readError(res, fallback) {
   const err = await res.json().catch(() => ({}))
-  if (res.status === 429) {
-    throw new QuotaError(err.detail || err.error || 'Daily free limit reached.', err.kind || 'analyses')
-  }
+  if (res.status === 429) throw new QuotaError(err.detail || 'Daily free limit reached.', err.kind || 'analyses')
   return new Error(err.detail || err.error?.message || err.error || fallback || `Request failed (${res.status})`)
 }
 
-// ── Prompts ───────────────────────────────────────────────────────────────────
+async function trialHeaders() {
+  const token = await getAccessToken().catch(() => null)
+  return {
+    'Content-Type': 'application/json',
+    apikey: SUPABASE_ANON_KEY,
+    Authorization: `Bearer ${token || SUPABASE_ANON_KEY}`,
+  }
+}
+
+// ── Prompts (provider-agnostic) ────────────────────────────────────────────────
 
 export function analysisPrompt(jd, resume, candidateName) {
   const name = candidateName || 'Candidate'
@@ -121,8 +119,36 @@ Return ONLY valid JSON: {"questions":[{"category":"<Success & Impact|Role & Envi
 Return ONLY the JSON.`
 }
 
-// Mock-interview system prompt — fully derived from the analysis (no hardcoded
-// candidate/company), so it works for any user the tool is distributed to.
+export function resumePrompt({ resumeText, jd, length = 1, candidateName, links = [] }) {
+  return `You are an expert resume writer and ATS-optimization specialist. Using the candidate's source material below, write a polished, ATS-friendly resume TAILORED to the target job: mirror the job's key terminology and prioritize the most relevant experience. Be truthful — use only facts present in the source; never invent employers, titles, dates, degrees, or certifications.
+
+CANDIDATE NAME: ${candidateName || '(infer from source)'}
+
+TARGET JOB DESCRIPTION:
+${jd || '(none provided — produce a strong, general version)'}
+
+CANDIDATE SOURCE MATERIAL (one or more resumes):
+${resumeText}
+${links.length ? `\nLINKS TO INCLUDE IN CONTACT: ${links.join(', ')}` : ''}
+
+Target length: ${length === 2
+    ? 'about two pages — fuller detail, 4-6 impact bullets for recent roles.'
+    : 'one page — concise, 3-4 bullets for recent roles, fewer for older ones.'}
+
+Return ONLY valid JSON matching EXACTLY this structure (no markdown):
+{
+  "name": "", "title": "<headline aligned to the target role>", "location": "", "email": "", "phone": "",
+  "links": [{"label": "LinkedIn", "url": ""}],
+  "summary": "<3-4 sentence professional summary tuned to the role>",
+  "skills": ["<concise skill or ATS keyword>"],
+  "achievements": ["<quantified achievement>"],
+  "experience": [{"company": "", "role": "", "dates": "", "location": "", "bullets": ["<action + result, metrics where supported>"]}],
+  "education": [{"school": "", "degree": "", "year": ""}],
+  "certifications": ["<credential>"]
+}
+Order experience newest first. Strong action verbs, quantified impact where the source supports it. Return ONLY the JSON.`
+}
+
 export function interviewSystemPrompt(analysis) {
   const { metadata, responsibilities, requiredQualifications, preferredQualifications } = analysis
   const respList = responsibilities.map(r => `- ${r.title}: ${r.description}`).join('\n')
@@ -163,45 +189,41 @@ ${getLang() === 'pt' ? '9. Respond entirely in Brazilian Portuguese (pt-BR).' : 
 Start by responding to whatever the candidate says to kick off the session.`
 }
 
+// ── Plain-text streaming helper (FastAPI + trial Edge Function) ────────────────
+async function readTextStream(res, onChunk) {
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let acc = ''
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    acc += decoder.decode(value, { stream: true })
+    onChunk?.(acc)
+  }
+  return acc
+}
+
 // ── Analyze ─────────────────────────────────────────────────────────────────--
 
 export async function analyze({ jd, resume, candidateName }) {
   let parsed
+  const body = { job_description: jd, resume_text: resume, candidate_name: candidateName || 'Candidate' }
 
-  if (IS_LOCAL) {
-    const res = await fetch('/api/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ job_description: jd, resume_text: resume, candidate_name: candidateName || 'Candidate' }),
+  if (getActiveKey()) {
+    const text = await getProvider(getProviderId()).complete({
+      prompt: analysisPrompt(jd, resume, candidateName), maxTokens: 8192, key: getActiveKey(), model: getModel(),
     })
-    if (!res.ok) throw await readJsonError(res, 'Backend error')
+    parsed = extractJson(text)
+  } else if (IS_LOCAL) {
+    const res = await fetch('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    if (!res.ok) throw await readError(res, 'Backend error')
+    parsed = await res.json()
+  } else if (TRIAL_URL) {
+    const res = await fetch(TRIAL_URL, { method: 'POST', headers: await trialHeaders(), body: JSON.stringify({ kind: 'analyze', ...body }) })
+    if (!res.ok) throw await readError(res, 'Trial error')
     parsed = await res.json()
   } else {
-    const key = getUserKey()
-    if (key) {
-      const res = await fetch(ANTHROPIC_URL, {
-        method: 'POST',
-        headers: anthropicHeaders(key),
-        body: JSON.stringify({
-          model: MODEL,
-          max_tokens: 8192,
-          messages: [{ role: 'user', content: analysisPrompt(jd, resume, candidateName) }],
-        }),
-      })
-      if (!res.ok) throw await readJsonError(res, 'API request failed')
-      const data = await res.json()
-      parsed = extractJson(data.content?.[0]?.text || '')
-    } else if (PROXY_URL) {
-      const res = await fetch(`${PROXY_URL}/analyze`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ job_description: jd, resume_text: resume, candidate_name: candidateName || 'Candidate' }),
-      })
-      if (!res.ok) throw await readJsonError(res, 'Proxy error')
-      parsed = await res.json()
-    } else {
-      throw new Error('Enter your Anthropic API key to run the analysis.')
-    }
+    throw new Error('Add your API key in Settings to run an analysis.')
   }
 
   parsed.id = `analysis_${Date.now()}`
@@ -213,40 +235,21 @@ export async function analyze({ jd, resume, candidateName }) {
 export async function interviewQuestions(analysis) {
   let result
 
-  if (IS_LOCAL) {
-    const res = await fetch('/api/interview-questions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ analysis }),
+  if (getActiveKey()) {
+    const text = await getProvider(getProviderId()).complete({
+      prompt: questionsPrompt(analysis), maxTokens: 1500, key: getActiveKey(), model: getModel(),
     })
-    if (!res.ok) throw await readJsonError(res, 'Backend error')
+    result = extractJson(text)
+  } else if (IS_LOCAL) {
+    const res = await fetch('/api/interview-questions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ analysis }) })
+    if (!res.ok) throw await readError(res, 'Backend error')
+    result = await res.json()
+  } else if (TRIAL_URL) {
+    const res = await fetch(TRIAL_URL, { method: 'POST', headers: await trialHeaders(), body: JSON.stringify({ kind: 'questions', analysis }) })
+    if (!res.ok) throw await readError(res, 'Trial error')
     result = await res.json()
   } else {
-    const key = getUserKey()
-    if (key) {
-      const res = await fetch(ANTHROPIC_URL, {
-        method: 'POST',
-        headers: anthropicHeaders(key),
-        body: JSON.stringify({
-          model: MODEL,
-          max_tokens: 1500,
-          messages: [{ role: 'user', content: questionsPrompt(analysis) }],
-        }),
-      })
-      if (!res.ok) throw await readJsonError(res, 'API error')
-      const data = await res.json()
-      result = extractJson((data.content || []).map(b => b.text || '').join(''))
-    } else if (PROXY_URL) {
-      const res = await fetch(`${PROXY_URL}/interview-questions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ analysis }),
-      })
-      if (!res.ok) throw await readJsonError(res, 'Proxy error')
-      result = await res.json()
-    } else {
-      throw new Error('Add your Anthropic API key to generate questions.')
-    }
+    throw new Error('Add your API key in Settings to generate questions.')
   }
 
   const list = result.questions || []
@@ -255,68 +258,57 @@ export async function interviewQuestions(analysis) {
 }
 
 // ── Chat (streaming) ──────────────────────────────────────────────────────────
-// onChunk(accumulatedText) is called as text arrives. Returns the final text.
 
 export async function chat({ messages, systemPrompt, onChunk }) {
-  const apiMessages = messages.map(m => ({ role: m.role, content: m.content }))
-  let accumulated = ''
-  const push = txt => { accumulated = txt; onChunk?.(accumulated) }
-
-  if (IS_LOCAL || (!getUserKey() && PROXY_URL)) {
-    // Plain-text streaming endpoints (FastAPI dev or Worker proxy)
-    const url = IS_LOCAL ? '/api/chat' : `${PROXY_URL}/chat`
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: apiMessages, system_prompt: systemPrompt }),
+  if (getActiveKey()) {
+    return getProvider(getProviderId()).stream({ system: systemPrompt, messages, key: getActiveKey(), model: getModel(), onChunk })
+  }
+  if (IS_LOCAL) {
+    const res = await fetch('/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: messages.map(m => ({ role: m.role, content: m.content })), system_prompt: systemPrompt }),
     })
-    if (!res.ok) throw await readJsonError(res, 'Backend error')
-    const reader = res.body.getReader()
-    const decoder = new TextDecoder()
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      push(accumulated + decoder.decode(value, { stream: true }))
-    }
-    return accumulated
+    if (!res.ok) throw await readError(res, 'Backend error')
+    return readTextStream(res, onChunk)
   }
+  if (TRIAL_URL) {
+    const res = await fetch(TRIAL_URL, {
+      method: 'POST', headers: await trialHeaders(),
+      body: JSON.stringify({ kind: 'chat', messages: messages.map(m => ({ role: m.role, content: m.content })), system_prompt: systemPrompt }),
+    })
+    if (!res.ok) throw await readError(res, 'Trial error')
+    return readTextStream(res, onChunk)
+  }
+  throw new Error('Add your API key in Settings to use Interview Prep.')
+}
 
-  // Direct Anthropic with the user's key (SSE)
-  const key = getUserKey()
-  if (!key) throw new Error('Enter your Anthropic API key to use Interview Prep.')
-  const res = await fetch(ANTHROPIC_URL, {
-    method: 'POST',
-    headers: anthropicHeaders(key),
-    body: JSON.stringify({ model: MODEL, max_tokens: 1024, system: systemPrompt, messages: apiMessages, stream: true }),
-  })
-  if (!res.ok) throw await readJsonError(res, 'API error')
-  const reader = res.body.getReader()
-  const decoder = new TextDecoder()
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    const chunk = decoder.decode(value, { stream: true })
-    for (const line of chunk.split('\n').filter(l => l.startsWith('data: '))) {
-      const data = line.slice(6)
-      if (data === '[DONE]') continue
-      try {
-        const parsed = JSON.parse(data)
-        if (parsed.type === 'content_block_delta' && parsed.delta?.text) {
-          push(accumulated + parsed.delta.text)
-        }
-      } catch {}
-    }
+// ── Résumé builder (Pro) ───────────────────────────────────────────────────--
+
+export async function buildResume({ resumeText, jd, length, candidateName, links }) {
+  if (getActiveKey()) {
+    const text = await getProvider(getProviderId()).complete({
+      prompt: resumePrompt({ resumeText, jd, length, candidateName, links }),
+      maxTokens: 8192, key: getActiveKey(), model: getModel(),
+    })
+    return extractJson(text)
   }
-  return accumulated
+  if (TRIAL_URL) {
+    const res = await fetch(TRIAL_URL, {
+      method: 'POST', headers: await trialHeaders(),
+      body: JSON.stringify({ kind: 'resume', resume_text: resumeText, jd, length, candidate_name: candidateName, links }),
+    })
+    if (!res.ok) throw await readError(res, 'Trial error')
+    return res.json()
+  }
+  throw new Error('Add your API key in Settings to build a résumé.')
 }
 
 // ── Usage (free-tier quota) ────────────────────────────────────────────────--
-// Returns null when unlimited (local or BYO key). Otherwise { analyses, tokens }.
 
 export async function getUsage() {
-  if (IS_LOCAL || getUserKey() || !PROXY_URL) return null
+  if (IS_LOCAL || getActiveKey() || !TRIAL_URL) return null
   try {
-    const res = await fetch(`${PROXY_URL}/usage`)
+    const res = await fetch(`${TRIAL_URL}?usage=1`, { headers: await trialHeaders() })
     if (!res.ok) return null
     return await res.json()
   } catch {

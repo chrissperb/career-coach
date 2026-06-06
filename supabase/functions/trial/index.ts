@@ -1,0 +1,206 @@
+// Free-trial proxy: calls the operator's Anthropic key and enforces a daily limit
+// that survives cache clearing (keyed by account when signed in, else hashed IP).
+// Deployed with verify_jwt=false so anonymous visitors can try; the user token,
+// when present, is decoded here to key the limit per account.
+import { createClient } from 'jsr:@supabase/supabase-js@2'
+
+const MODEL = 'claude-sonnet-4-6'
+const ANALYSES_PER_DAY = Number(Deno.env.get('TRIAL_ANALYSES_PER_DAY') ?? '3')
+const TOKENS_PER_DAY = Number(Deno.env.get('TRIAL_TOKENS_PER_DAY') ?? '30000')
+const ANTHROPIC_KEY = Deno.env.get('TRIAL_ANTHROPIC_KEY')!
+const SALT = Deno.env.get('TRIAL_SALT') ?? 'career-coach-v3'
+
+const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+const ANON = Deno.env.get('SUPABASE_ANON_KEY')
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+}
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...cors } })
+
+const today = () => new Date().toISOString().slice(0, 10)
+
+async function sha256(s: string) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24)
+}
+
+async function identityOf(req: Request) {
+  const token = req.headers.get('Authorization')?.replace('Bearer ', '')
+  if (token && token !== ANON) {
+    const { data } = await admin.auth.getUser(token)
+    if (data?.user) return `u:${data.user.id}`
+  }
+  const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown'
+  return `ip:${await sha256(SALT + ip)}`
+}
+
+async function getUsage(identity: string) {
+  const { data } = await admin.from('trial_usage').select('analyses,tokens').eq('identity', identity).eq('day', today()).maybeSingle()
+  return { analyses: data?.analyses ?? 0, tokens: data?.tokens ?? 0 }
+}
+async function addUsage(identity: string, d: { analyses?: number; tokens?: number }) {
+  const cur = await getUsage(identity)
+  await admin.from('trial_usage').upsert({
+    identity, day: today(),
+    analyses: cur.analyses + (d.analyses ?? 0),
+    tokens: cur.tokens + (d.tokens ?? 0),
+  })
+}
+
+async function callClaude(body: Record<string, unknown>) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model: MODEL, ...body }),
+  })
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}))
+    throw new Error(e.error?.message || `Anthropic error ${res.status}`)
+  }
+  return res
+}
+
+const extractJson = (t: string) => {
+  const m = t.match(/\{[\s\S]*\}/)
+  if (!m) throw new Error('No JSON in model response')
+  return JSON.parse(m[0])
+}
+
+// ── Prompts (kept in sync with app/src/lib/api.js) ────────────────────────────
+function analysisPrompt(jd: string, resume: string, name: string) {
+  return `You are an expert career coach and talent analyst. Analyze the following job description against this candidate's resume and produce a detailed, structured JSON assessment.
+
+CANDIDATE NAME: ${name || 'Candidate'}
+
+JOB DESCRIPTION:
+${jd}
+
+RESUME:
+${resume}
+
+Produce a JSON object matching EXACTLY this structure (no markdown, just raw JSON):
+
+{
+  "id": "auto",
+  "metadata": { "jobTitle": "", "company": "", "jobNumber": "", "location": "", "worksite": "", "postedDate": "", "candidateName": "${name || 'Candidate'}", "analysisDate": "<today YYYY-MM-DD>", "overallScore": <0-100>, "overallMatchLevel": "<exceptional|strong|partial|weak>", "executiveSummary": "<2-3 sentences>" },
+  "responsibilities": [ { "id": "r<n>", "title": "", "description": "", "matchScore": <1-5>, "matchLevel": "<exceptional|strong|partial|limited|gap>", "resumeExamples": [""], "talkingPoints": [""], "notes": "", "userMatchScore": null } ],
+  "requiredQualifications": [ "<same shape, id rq<n>" ],
+  "preferredQualifications": [ "<same shape, id pq<n>" ]
+}
+
+Scoring: 5=exceptional, 4=strong, 3=partial, 2=limited, 1=gap. 2-3 resume examples and 2-3 interview tips per item. Return ONLY the JSON.`
+}
+function questionsPrompt(a: any) {
+  const m = a.metadata, resp = (a.responsibilities || []).slice(0, 12).map((r: any) => `- ${r.title}`).join('\n')
+  return `You are an executive interview coach. ${m.candidateName} is interviewing for ${m.jobTitle} at ${m.company}. Generate thoughtful questions the candidate should ask the interviewer, tailored to THIS role.
+
+ROLE CONTEXT: ${m.executiveSummary}
+Match: ${m.overallScore}/100 (${m.overallMatchLevel}).
+KEY RESPONSIBILITIES:
+${resp}
+
+Include at least one for each theme: "Success & Impact", "Role & Environment", "Team & Culture"; then 2-4 "Role-Specific". First person, 8-11 total.
+Return ONLY valid JSON: {"questions":[{"category":"<Success & Impact|Role & Environment|Team & Culture|Role-Specific>","question":"","why":""}]}`
+}
+
+function resumePrompt(b: any) {
+  const links = b.links || []
+  const length = b.length === 2
+    ? 'about two pages — fuller detail, 4-6 impact bullets for recent roles.'
+    : 'one page — concise, 3-4 bullets for recent roles, fewer for older ones.'
+  return `You are an expert resume writer and ATS-optimization specialist. Using the candidate's source material, write a polished, ATS-friendly resume TAILORED to the target job (mirror its key terminology, prioritize relevant experience). Use only facts present in the source; never invent employers, titles, dates, degrees, or certifications.
+
+CANDIDATE NAME: ${b.candidate_name || '(infer from source)'}
+
+TARGET JOB DESCRIPTION:
+${b.jd || '(none provided)'}
+
+CANDIDATE SOURCE MATERIAL:
+${b.resume_text}
+${links.length ? `\nLINKS TO INCLUDE: ${links.join(', ')}` : ''}
+
+Target length: ${length}
+
+Return ONLY valid JSON:
+{"name":"","title":"","location":"","email":"","phone":"","links":[{"label":"LinkedIn","url":""}],"summary":"","skills":[""],"achievements":[""],"experience":[{"company":"","role":"","dates":"","location":"","bullets":[""]}],"education":[{"school":"","degree":"","year":""}],"certifications":[""]}
+Order experience newest first. Return ONLY the JSON.`
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { headers: cors })
+  try {
+    const url = new URL(req.url)
+    const identity = await identityOf(req)
+
+    if (req.method === 'GET' && url.searchParams.has('usage')) {
+      const u = await getUsage(identity)
+      return json({
+        analyses: { used: u.analyses, limit: ANALYSES_PER_DAY, remaining: Math.max(0, ANALYSES_PER_DAY - u.analyses) },
+        tokens: { used: u.tokens, limit: TOKENS_PER_DAY, remaining: Math.max(0, TOKENS_PER_DAY - u.tokens) },
+      })
+    }
+
+    if (req.method !== 'POST') return json({ detail: 'Not found' }, 404)
+    const body = await req.json()
+    const kind = body.kind
+
+    if (kind === 'analyze') {
+      if ((await getUsage(identity)).analyses >= ANALYSES_PER_DAY) return json({ detail: `You've used your ${ANALYSES_PER_DAY} free analyses for today.`, kind: 'analyses' }, 429)
+      const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: analysisPrompt(body.job_description, body.resume_text, body.candidate_name) }] })
+      const data = await res.json()
+      await addUsage(identity, { analyses: 1 })
+      return json(extractJson((data.content || []).map((b: any) => b.text || '').join('')))
+    }
+
+    if (kind === 'questions') {
+      if ((await getUsage(identity)).tokens >= TOKENS_PER_DAY) return json({ detail: 'Daily free interview-prep limit reached.', kind: 'tokens' }, 429)
+      const res = await callClaude({ max_tokens: 1500, messages: [{ role: 'user', content: questionsPrompt(body.analysis) }] })
+      const data = await res.json()
+      await addUsage(identity, { tokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0) })
+      return json(extractJson((data.content || []).map((b: any) => b.text || '').join('')))
+    }
+
+    if (kind === 'resume') {
+      if ((await getUsage(identity)).tokens >= TOKENS_PER_DAY) return json({ detail: 'Daily free limit reached.', kind: 'tokens' }, 429)
+      const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: resumePrompt(body) }] })
+      const data = await res.json()
+      await addUsage(identity, { tokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0) })
+      return json(extractJson((data.content || []).map((b: any) => b.text || '').join('')))
+    }
+
+    if (kind === 'chat') {
+      if ((await getUsage(identity)).tokens >= TOKENS_PER_DAY) return json({ detail: 'Daily free interview-prep limit reached.', kind: 'tokens' }, 429)
+      const upstream = await callClaude({ max_tokens: 1024, system: body.system_prompt, messages: body.messages, stream: true })
+      let tokens = 0, buffer = ''
+      const encoder = new TextEncoder(), decoder = new TextDecoder()
+      const reader = upstream.body!.getReader()
+      const stream = new ReadableStream({
+        async pull(ctrl) {
+          const { done, value } = await reader.read()
+          if (done) { await addUsage(identity, { tokens: tokens || 500 }); ctrl.close(); return }
+          buffer += decoder.decode(value, { stream: true })
+          const lines = buffer.split('\n'); buffer = lines.pop()!
+          for (const line of lines) {
+            if (!line.startsWith('data: ')) continue
+            try {
+              const ev = JSON.parse(line.slice(6))
+              if (ev.type === 'content_block_delta' && ev.delta?.text) ctrl.enqueue(encoder.encode(ev.delta.text))
+              else if (ev.type === 'message_start') tokens += ev.message?.usage?.input_tokens || 0
+              else if (ev.type === 'message_delta') tokens += ev.usage?.output_tokens || 0
+            } catch { /* ignore */ }
+          }
+        },
+        cancel() { reader.cancel() },
+      })
+      return new Response(stream, { headers: { 'content-type': 'text/plain; charset=utf-8', ...cors } })
+    }
+
+    return json({ detail: 'Unknown kind' }, 400)
+  } catch (e) {
+    return json({ detail: (e as Error).message || 'Internal error' }, 500)
+  }
+})
