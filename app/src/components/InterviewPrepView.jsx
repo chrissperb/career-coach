@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
-import { Send, RefreshCw, ChevronRight, ChevronLeft, Copy, Check, Sparkles, HelpCircle, Pin, StickyNote, X, Mic, Video } from 'lucide-react'
+import { Send, RefreshCw, ChevronRight, ChevronLeft, Copy, Check, Sparkles, HelpCircle, Pin, StickyNote, X, Mic, Video, FileText } from 'lucide-react'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { chat, interviewQuestions, interviewSystemPrompt, QuotaError } from '../lib/api.js'
 import { useSettings } from '../settings.jsx'
@@ -7,6 +7,7 @@ import { getProvider } from '../lib/providers/index.js'
 import { useDictation, sttSupported } from '../hooks/useSpeech.js'
 import { useLang } from '../i18n.jsx'
 import InterviewMode from './InterviewMode.jsx'
+import ResumeBuilder from './ResumeBuilder.jsx'
 
 // ── Per-analysis interviewer questions: cache so each job/resume keeps its own set ──
 const questionsKey = id => `interviewer_questions_${id}`
@@ -376,6 +377,7 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings }
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [showInterviewMode, setShowInterviewMode] = useState(false)
+  const [showResumeBuilder, setShowResumeBuilder] = useState(false)
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
 
@@ -516,6 +518,17 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings }
             {t('Live Interview Mode')}
           </button>
 
+          {/* ATS Résumé Builder launcher (Pro) */}
+          <button
+            onClick={() => setShowResumeBuilder(true)}
+            disabled={!canCall}
+            className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 hover:to-amber-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm"
+          >
+            <FileText className="w-4 h-4 shrink-0" />
+            {t('ATS Résumé Builder')}
+            <span className="ml-auto text-[9px] uppercase tracking-wider bg-white/25 rounded px-1.5 py-0.5">Pro</span>
+          </button>
+
           {/* Question Cue Cards launcher */}
           <button
             onClick={() => setShowCueCards(true)}
@@ -554,6 +567,8 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings }
       <div className="flex-1 flex flex-col min-w-0 relative">
         {showInterviewMode ? (
           <InterviewMode analysis={analysis} onClose={() => setShowInterviewMode(false)} />
+        ) : showResumeBuilder ? (
+          <ResumeBuilder analysis={analysis} onClose={() => setShowResumeBuilder(false)} onOpenSettings={onOpenSettings} />
         ) : (
         <>
         {messages.length === 0 ? (

@@ -119,6 +119,36 @@ Return ONLY valid JSON: {"questions":[{"category":"<Success & Impact|Role & Envi
 Return ONLY the JSON.`
 }
 
+export function resumePrompt({ resumeText, jd, length = 1, candidateName, links = [] }) {
+  return `You are an expert resume writer and ATS-optimization specialist. Using the candidate's source material below, write a polished, ATS-friendly resume TAILORED to the target job: mirror the job's key terminology and prioritize the most relevant experience. Be truthful — use only facts present in the source; never invent employers, titles, dates, degrees, or certifications.
+
+CANDIDATE NAME: ${candidateName || '(infer from source)'}
+
+TARGET JOB DESCRIPTION:
+${jd || '(none provided — produce a strong, general version)'}
+
+CANDIDATE SOURCE MATERIAL (one or more resumes):
+${resumeText}
+${links.length ? `\nLINKS TO INCLUDE IN CONTACT: ${links.join(', ')}` : ''}
+
+Target length: ${length === 2
+    ? 'about two pages — fuller detail, 4-6 impact bullets for recent roles.'
+    : 'one page — concise, 3-4 bullets for recent roles, fewer for older ones.'}
+
+Return ONLY valid JSON matching EXACTLY this structure (no markdown):
+{
+  "name": "", "title": "<headline aligned to the target role>", "location": "", "email": "", "phone": "",
+  "links": [{"label": "LinkedIn", "url": ""}],
+  "summary": "<3-4 sentence professional summary tuned to the role>",
+  "skills": ["<concise skill or ATS keyword>"],
+  "achievements": ["<quantified achievement>"],
+  "experience": [{"company": "", "role": "", "dates": "", "location": "", "bullets": ["<action + result, metrics where supported>"]}],
+  "education": [{"school": "", "degree": "", "year": ""}],
+  "certifications": ["<credential>"]
+}
+Order experience newest first. Strong action verbs, quantified impact where the source supports it. Return ONLY the JSON.`
+}
+
 export function interviewSystemPrompt(analysis) {
   const { metadata, responsibilities, requiredQualifications, preferredQualifications } = analysis
   const respList = responsibilities.map(r => `- ${r.title}: ${r.description}`).join('\n')
@@ -250,6 +280,27 @@ export async function chat({ messages, systemPrompt, onChunk }) {
     return readTextStream(res, onChunk)
   }
   throw new Error('Add your API key in Settings to use Interview Prep.')
+}
+
+// ── Résumé builder (Pro) ───────────────────────────────────────────────────--
+
+export async function buildResume({ resumeText, jd, length, candidateName, links }) {
+  if (getActiveKey()) {
+    const text = await getProvider(getProviderId()).complete({
+      prompt: resumePrompt({ resumeText, jd, length, candidateName, links }),
+      maxTokens: 8192, key: getActiveKey(), model: getModel(),
+    })
+    return extractJson(text)
+  }
+  if (TRIAL_URL) {
+    const res = await fetch(TRIAL_URL, {
+      method: 'POST', headers: await trialHeaders(),
+      body: JSON.stringify({ kind: 'resume', resume_text: resumeText, jd, length, candidate_name: candidateName, links }),
+    })
+    if (!res.ok) throw await readError(res, 'Trial error')
+    return res.json()
+  }
+  throw new Error('Add your API key in Settings to build a résumé.')
 }
 
 // ── Usage (free-tier quota) ────────────────────────────────────────────────--

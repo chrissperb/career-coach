@@ -256,6 +256,37 @@ const PT = {
   'Add your API key': 'Adicione sua chave de API',
   'Choose a provider and add your key in Settings to run analyses.': 'Escolha um provedor e adicione sua chave em Configurações para fazer análises.',
   'Tap to change provider or key': 'Toque para mudar o provedor ou a chave',
+
+  // Résumé builder (Pro)
+  'ATS Résumé Builder': 'Gerador de Currículo ATS',
+  'Tailors a résumé to': 'Personaliza um currículo para',
+  'Source résumé': 'Currículo base',
+  'Paste your résumé, or upload up to 3 files below.': 'Cole seu currículo ou envie até 3 arquivos abaixo.',
+  'Could not read {file}.': 'Não foi possível ler {file}.',
+  'LinkedIn URL': 'URL do LinkedIn',
+  'Layout': 'Modelo',
+  'Designed': 'Estilizado',
+  'ATS-clean': 'ATS-limpo',
+  'Length': 'Tamanho',
+  '1 page': '1 página',
+  '2 pages': '2 páginas',
+  'Background color': 'Cor de fundo',
+  'Photo': 'Foto',
+  'No photo': 'Sem foto',
+  'Photo added': 'Foto adicionada',
+  'Add photo': 'Adicionar foto',
+  'Tip: photos & columns look great to recruiters but the ATS-clean layout parses best in application portals.':
+    'Dica: fotos e colunas impressionam recrutadores, mas o modelo ATS-limpo é melhor lido pelos portais de candidatura.',
+  'Add a résumé to use as the basis (paste or upload).': 'Adicione um currículo como base (cole ou envie).',
+  'Add your own API key in Settings for unlimited.': 'Adicione sua própria chave de API em Configurações para uso ilimitado.',
+  'Writing your résumé…': 'Escrevendo seu currículo…',
+  'Generate résumé': 'Gerar currículo',
+  'Preview': 'Pré-visualização',
+  'Download PDF': 'Baixar PDF',
+  'Choose your options and generate — your tailored résumé preview appears here, ready to download as a selectable-text PDF.':
+    'Escolha suas opções e gere — a prévia do seu currículo personalizado aparece aqui, pronta para baixar como PDF com texto selecionável.',
+  'Add your API key in Settings': 'Adicione sua chave de API em Configurações',
+  'Allow pop-ups to download the PDF.': 'Permita pop-ups para baixar o PDF.',
 }
 
 const DICTS = { en: {}, pt: PT }

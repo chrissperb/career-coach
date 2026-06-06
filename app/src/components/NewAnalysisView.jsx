@@ -1,38 +1,11 @@
 import { useState, useRef, useEffect } from 'react'
 import { FileText, User, Loader2, AlertCircle, Paperclip, Link2, X, Check, Sparkles, KeyRound } from 'lucide-react'
-import * as pdfjsLib from 'pdfjs-dist'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { analyze, getUsage, QuotaError } from '../lib/api.js'
+import { extractPDFText } from '../lib/pdf.js'
 import { useSettings } from '../settings.jsx'
 import { getProvider } from '../lib/providers/index.js'
 import { useLang } from '../i18n.jsx'
-
-// Point worker at local build to avoid version mismatch
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url,
-).href
-
-// ─── PDF text extraction ────────────────────────────────────────────────────
-
-async function extractPDFText(file) {
-  const arrayBuffer = await file.arrayBuffer()
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise
-  const pages = []
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i)
-    const content = await page.getTextContent()
-    const lineMap = new Map()
-    content.items.forEach(item => {
-      if (!('str' in item)) return
-      const y = Math.round(item.transform[5])
-      lineMap.set(y, (lineMap.get(y) || '') + item.str + ' ')
-    })
-    const sorted = [...lineMap.entries()].sort((a, b) => b[0] - a[0])
-    pages.push(sorted.map(([, t]) => t.trim()).join('\n'))
-  }
-  return { text: pages.join('\n\n'), pages: pdf.numPages }
-}
 
 // ─── URL → text extraction ──────────────────────────────────────────────────
 
@@ -292,6 +265,9 @@ export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings }) {
 
     try {
       const parsed = await analyze({ jd, resume, candidateName })
+      // Keep the source text so the résumé builder can reuse it (user's own data).
+      parsed.sourceResume = resume
+      parsed.sourceJD = jd
       setProgress(t('Parsing results…'))
       if (onTrial) getUsage().then(setUsage).catch(() => {})
       onAnalysisCreated(parsed)

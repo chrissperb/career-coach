@@ -107,6 +107,29 @@ Include at least one for each theme: "Success & Impact", "Role & Environment", "
 Return ONLY valid JSON: {"questions":[{"category":"<Success & Impact|Role & Environment|Team & Culture|Role-Specific>","question":"","why":""}]}`
 }
 
+function resumePrompt(b: any) {
+  const links = b.links || []
+  const length = b.length === 2
+    ? 'about two pages — fuller detail, 4-6 impact bullets for recent roles.'
+    : 'one page — concise, 3-4 bullets for recent roles, fewer for older ones.'
+  return `You are an expert resume writer and ATS-optimization specialist. Using the candidate's source material, write a polished, ATS-friendly resume TAILORED to the target job (mirror its key terminology, prioritize relevant experience). Use only facts present in the source; never invent employers, titles, dates, degrees, or certifications.
+
+CANDIDATE NAME: ${b.candidate_name || '(infer from source)'}
+
+TARGET JOB DESCRIPTION:
+${b.jd || '(none provided)'}
+
+CANDIDATE SOURCE MATERIAL:
+${b.resume_text}
+${links.length ? `\nLINKS TO INCLUDE: ${links.join(', ')}` : ''}
+
+Target length: ${length}
+
+Return ONLY valid JSON:
+{"name":"","title":"","location":"","email":"","phone":"","links":[{"label":"LinkedIn","url":""}],"summary":"","skills":[""],"achievements":[""],"experience":[{"company":"","role":"","dates":"","location":"","bullets":[""]}],"education":[{"school":"","degree":"","year":""}],"certifications":[""]}
+Order experience newest first. Return ONLY the JSON.`
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors })
   try {
@@ -136,6 +159,14 @@ Deno.serve(async (req) => {
     if (kind === 'questions') {
       if ((await getUsage(identity)).tokens >= TOKENS_PER_DAY) return json({ detail: 'Daily free interview-prep limit reached.', kind: 'tokens' }, 429)
       const res = await callClaude({ max_tokens: 1500, messages: [{ role: 'user', content: questionsPrompt(body.analysis) }] })
+      const data = await res.json()
+      await addUsage(identity, { tokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0) })
+      return json(extractJson((data.content || []).map((b: any) => b.text || '').join('')))
+    }
+
+    if (kind === 'resume') {
+      if ((await getUsage(identity)).tokens >= TOKENS_PER_DAY) return json({ detail: 'Daily free limit reached.', kind: 'tokens' }, 429)
+      const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: resumePrompt(body) }] })
       const data = await res.json()
       await addUsage(identity, { tokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0) })
       return json(extractJson((data.content || []).map((b: any) => b.text || '').join('')))

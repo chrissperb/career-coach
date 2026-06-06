@@ -7,6 +7,7 @@ import Tour, { TOUR_FLAG } from './components/Tour.jsx'
 import SettingsModal from './components/Settings.jsx'
 import { useLang } from './i18n.jsx'
 import { useAuth } from './auth.jsx'
+import { pullAnalyses, pushAnalysis } from './lib/analysesSync.js'
 import seedData from './data/seed_analysis.json'
 
 const STORAGE_KEY = 'career_coach_analyses'
@@ -57,6 +58,30 @@ export default function App() {
     try { if (!localStorage.getItem(TOUR_FLAG)) setShowTour(true) } catch {}
   }, [])
 
+  // Pro: on sign-in, merge cloud analyses with local (push local-only up).
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    ;(async () => {
+      const remote = await pullAnalyses()
+      if (cancelled) return
+      setAnalyses(prev => {
+        const byId = new Map(remote.map(a => [a.id, a]))
+        for (const a of prev) {
+          if (a.id === seedData.id) continue       // never sync the sample
+          if (!byId.has(a.id)) { byId.set(a.id, a); pushAnalysis(a) }
+        }
+        const merged = [...byId.values()]
+        const final = merged.length ? merged : [seedData]
+        saveAnalyses(final)
+        if (!final.some(a => a.id === activeAnalysisId)) setActiveAnalysisId(final[0]?.id)
+        return final
+      })
+    })()
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user])
+
   const activeAnalysis = analyses.find(a => a.id === activeAnalysisId) || analyses[0]
   const isSample = activeAnalysis?.id === seedData.id
 
@@ -64,6 +89,7 @@ export default function App() {
     const updated = analyses.map(a => a.id === updatedAnalysis.id ? updatedAnalysis : a)
     setAnalyses(updated)
     saveAnalyses(updated)
+    if (user && updatedAnalysis.id !== seedData.id) pushAnalysis(updatedAnalysis)
   }
 
   function addAnalysis(newAnalysis) {
@@ -72,6 +98,7 @@ export default function App() {
     setActiveAnalysisId(newAnalysis.id)
     saveAnalyses(updated)
     setActiveTab('analysis')
+    if (user) pushAnalysis(newAnalysis)
   }
 
   const tabs = [
