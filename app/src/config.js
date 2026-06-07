@@ -19,5 +19,9 @@ export const TRIAL_URL = FN_URL ? `${FN_URL}/trial` : ''
 export const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID || ''
 export const PRO_PRICE_USD = 5
 
+// Flip to 'true' (build var) once Stripe/PayPal are wired. Until then the Upgrade
+// modal shows only the free unlock, no broken pay buttons.
+export const PAYMENTS_ENABLED = import.meta.env.VITE_PAYMENTS_ENABLED === 'true'
+
 // Free-tier limits — mirrored in the Edge Function, shown in the UI for transparency.
 export const FREE_ANALYSES_PER_DAY = 3

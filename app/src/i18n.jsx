@@ -317,6 +317,7 @@ const PT = {
   'Secure checkout via Stripe & PayPal.': 'Pagamento seguro via Stripe e PayPal.',
   'Free trial on me': 'Teste grátis por minha conta',
   'You’ll sign in first.': 'Você fará login primeiro.',
+  'Free for everyone during launch — card & PayPal coming soon.': 'Grátis para todos durante o lançamento — cartão e PayPal em breve.',
   'PayPal error — please try again.': 'Erro no PayPal — tente novamente.',
   'Could not load PayPal.': 'Não foi possível carregar o PayPal.',
   'Recruiter Mode — working on behalf of': 'Modo Recrutador — atuando em nome de',

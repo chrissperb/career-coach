@@ -3,7 +3,7 @@ import { X, Loader2, Check, CreditCard, Sparkles } from 'lucide-react'
 import { useAuth } from '../auth.jsx'
 import { usePro } from '../pro.jsx'
 import { useLang } from '../i18n.jsx'
-import { FN_URL, PAYPAL_CLIENT_ID, PRO_PRICE_USD } from '../config.js'
+import { FN_URL, PAYPAL_CLIENT_ID, PRO_PRICE_USD, PAYMENTS_ENABLED } from '../config.js'
 import { getAccessToken } from '../lib/supabase.js'
 
 let paypalPromise = null
@@ -62,9 +62,9 @@ export default function Upgrade({ onClose }) {
     } catch (e) { setError(e.message); setBusy(false) }
   }
 
-  // Render PayPal buttons when signed in.
+  // Render PayPal buttons when signed in (and payments are enabled).
   useEffect(() => {
-    if (!user || done || !PAYPAL_CLIENT_ID || !ppRef.current) return
+    if (!PAYMENTS_ENABLED || !user || done || !PAYPAL_CLIENT_ID || !ppRef.current) return
     let mounted = true
     loadPayPal().then(paypal => {
       if (!mounted || !ppRef.current) return
@@ -132,18 +132,24 @@ export default function Upgrade({ onClose }) {
             </div>
 
             <div className="space-y-2.5">
-              <button onClick={stripeCheckout} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg font-semibold text-sm disabled:opacity-50" style={{ background: '#92400e', color: '#fef9ec' }}>
-                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />} {t('Pay by card / PIX')}
-              </button>
-
               {/* Launch promo — free unlock, for now */}
-              <button onClick={freeTrial} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg font-semibold text-sm disabled:opacity-50" style={{ background: 'var(--bg-input)', color: 'var(--text-primary)', border: '1px dashed var(--border-input)' }}>
-                🎁 {t('Free trial on me')}
+              <button onClick={freeTrial} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg font-semibold text-sm disabled:opacity-50" style={{ background: '#92400e', color: '#fef9ec' }}>
+                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : '🎁'} {t('Free trial on me')}
               </button>
 
-              {user && PAYPAL_CLIENT_ID && <div ref={ppRef} />}
+              {PAYMENTS_ENABLED && (
+                <>
+                  <button onClick={stripeCheckout} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg font-semibold text-sm disabled:opacity-50" style={{ background: 'var(--bg-input)', color: 'var(--text-primary)', border: '1px solid var(--border-input)' }}>
+                    <CreditCard className="w-4 h-4" /> {t('Pay by card / PIX')}
+                  </button>
+                  {user && PAYPAL_CLIENT_ID && <div ref={ppRef} />}
+                </>
+              )}
+
               <p className="text-[11px] text-center" style={{ color: 'var(--text-muted)' }}>
-                {user ? t('Secure checkout via Stripe & PayPal.') : t('You’ll sign in first.')}
+                {PAYMENTS_ENABLED
+                  ? (user ? t('Secure checkout via Stripe & PayPal.') : t('You’ll sign in first.'))
+                  : t('Free for everyone during launch — card & PayPal coming soon.')}
               </p>
             </div>
             {error && <p className="text-xs mt-3 text-center" style={{ color: '#b91c1c' }}>{error}</p>}
