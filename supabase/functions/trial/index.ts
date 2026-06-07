@@ -130,6 +130,21 @@ Return ONLY valid JSON:
 Order experience newest first. Return ONLY the JSON.`
 }
 
+function websitePrompt(b: any) {
+  const links = b.links || []
+  return `You are an expert personal-brand web copywriter. From the candidate's material, write content for a one-page personal website${b.jd ? ', aligned to the target role' : ''}. Use only facts from the source.
+
+CANDIDATE NAME: ${b.candidate_name || '(infer)'}
+${b.jd ? `TARGET ROLE:\n${b.jd}\n` : ''}
+SOURCE:
+${b.resume_text}
+${links.length ? `\nLINKS: ${links.join(', ')}` : ''}
+
+Return ONLY valid JSON:
+{"name":"","headline":"","tagline":"","about":"","highlights":[""],"experience":[{"company":"","role":"","dates":"","summary":""}],"projects":[{"name":"","blurb":""}],"skills":[""],"education":[{"school":"","degree":"","year":""}],"contact":{"email":"","location":""},"links":[{"label":"","url":""}]}
+Return ONLY the JSON.`
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors })
   try {
@@ -167,6 +182,14 @@ Deno.serve(async (req) => {
     if (kind === 'resume') {
       if ((await getUsage(identity)).tokens >= TOKENS_PER_DAY) return json({ detail: 'Daily free limit reached.', kind: 'tokens' }, 429)
       const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: resumePrompt(body) }] })
+      const data = await res.json()
+      await addUsage(identity, { tokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0) })
+      return json(extractJson((data.content || []).map((b: any) => b.text || '').join('')))
+    }
+
+    if (kind === 'website') {
+      if ((await getUsage(identity)).tokens >= TOKENS_PER_DAY) return json({ detail: 'Daily free limit reached.', kind: 'tokens' }, 429)
+      const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: websitePrompt(body) }] })
       const data = await res.json()
       await addUsage(identity, { tokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0) })
       return json(extractJson((data.content || []).map((b: any) => b.text || '').join('')))

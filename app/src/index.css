@@ -125,6 +125,14 @@
 .carousel-card-in { animation: cardIn 0.22s ease; }
 @keyframes cardIn { from { opacity: 0.35; } }
 
+/* Rolodex card flip (interview tracker) */
+.rolodex-flip { animation: rolodexFlip 0.4s ease; transform-origin: top center; backface-visibility: hidden; }
+@keyframes rolodexFlip {
+  0%   { transform: rotateX(-85deg); opacity: 0; }
+  60%  { transform: rotateX(10deg);  opacity: 1; }
+  100% { transform: rotateX(0deg);   opacity: 1; }
+}
+
 /* Language flag flip on switch */
 .flag-flip { animation: flagFlip 0.45s ease; transform-style: preserve-3d; }
 @keyframes flagFlip {

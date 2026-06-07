@@ -149,6 +149,30 @@ Return ONLY valid JSON matching EXACTLY this structure (no markdown):
 Order experience newest first. Strong action verbs, quantified impact where the source supports it. Return ONLY the JSON.`
 }
 
+export function websitePrompt({ resumeText, jd, candidateName, links = [] }) {
+  return `You are an expert personal-brand web copywriter. From the candidate's material, write content for a polished one-page personal website${jd ? ', aligned to the target role below' : ''}. Be truthful — use only facts from the source; do not invent.
+
+CANDIDATE NAME: ${candidateName || '(infer from source)'}
+${jd ? `TARGET ROLE:\n${jd}\n` : ''}
+SOURCE MATERIAL:
+${resumeText}
+${links.length ? `\nLINKS: ${links.join(', ')}` : ''}
+
+Return ONLY valid JSON matching EXACTLY:
+{
+  "name": "", "headline": "<role / value headline>", "tagline": "<one punchy line>",
+  "about": "<2-4 sentence first-person bio>",
+  "highlights": ["<quantified impact>"],
+  "experience": [{"company": "", "role": "", "dates": "", "summary": "<1-2 lines>"}],
+  "projects": [{"name": "", "blurb": ""}],
+  "skills": ["<skill>"],
+  "education": [{"school": "", "degree": "", "year": ""}],
+  "contact": {"email": "", "location": ""},
+  "links": [{"label": "", "url": ""}]
+}
+Return ONLY the JSON.`
+}
+
 export function interviewSystemPrompt(analysis) {
   const { metadata, responsibilities, requiredQualifications, preferredQualifications } = analysis
   const respList = responsibilities.map(r => `- ${r.title}: ${r.description}`).join('\n')
@@ -301,6 +325,27 @@ export async function buildResume({ resumeText, jd, length, candidateName, links
     return res.json()
   }
   throw new Error('Add your API key in Settings to build a résumé.')
+}
+
+// ── Website builder (Pro) ──────────────────────────────────────────────────--
+
+export async function buildWebsite({ resumeText, jd, candidateName, links }) {
+  if (getActiveKey()) {
+    const text = await getProvider(getProviderId()).complete({
+      prompt: websitePrompt({ resumeText, jd, candidateName, links }),
+      maxTokens: 8192, key: getActiveKey(), model: getModel(),
+    })
+    return extractJson(text)
+  }
+  if (TRIAL_URL) {
+    const res = await fetch(TRIAL_URL, {
+      method: 'POST', headers: await trialHeaders(),
+      body: JSON.stringify({ kind: 'website', resume_text: resumeText, jd, candidate_name: candidateName, links }),
+    })
+    if (!res.ok) throw await readError(res, 'Trial error')
+    return res.json()
+  }
+  throw new Error('Add your API key in Settings to build a website.')
 }
 
 // ── Usage (free-tier quota) ────────────────────────────────────────────────--

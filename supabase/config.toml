@@ -4,3 +4,7 @@ project_id = "career-coach"
 # It decodes the optional user token itself to key the limit per account.
 [functions.trial]
 verify_jwt = false
+
+# Stripe signs its own requests — no Supabase JWT.
+[functions.stripe-webhook]
+verify_jwt = false
