@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { X, ChevronLeft, ChevronRight, Trash2, Clock, Calendar, MessageSquare, Video } from 'lucide-react'
 import { loadInterviews, syncInterviews, removeInterview } from '../lib/interviews.js'
 import { useLang } from '../i18n.jsx'
@@ -7,13 +7,27 @@ const fmtDate = ms => new Date(ms).toLocaleDateString(undefined, { year: 'numeri
 const fmtDur = s => `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`
 const initials = n => (n || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
 
-function Logo({ company, logo }) {
-  const [failed, setFailed] = useState(!logo)
+// Try real logos before falling back to initials: Clearbit (full + first word),
+// then Google favicons (which resolve for almost any domain).
+function logoCandidates(company) {
+  const words = (company || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/).filter(Boolean)
+  if (!words.length) return []
+  const domains = [...new Set([words.join(''), words[0]])].map(d => `${d}.com`)
+  return [
+    ...domains.map(d => `https://logo.clearbit.com/${d}`),
+    ...domains.map(d => `https://www.google.com/s2/favicons?domain=${d}&sz=128`),
+  ]
+}
+
+function Logo({ company }) {
+  const cands = useMemo(() => logoCandidates(company), [company])
+  const [idx, setIdx] = useState(0)
+  const url = cands[idx]
   return (
-    <div className="w-10 h-10 rounded-lg overflow-hidden flex items-center justify-center shrink-0 text-sm font-bold text-white"
+    <div className="w-11 h-11 rounded-lg overflow-hidden flex items-center justify-center shrink-0 text-sm font-bold text-white"
       style={{ background: 'linear-gradient(135deg,#6366f1,#0ea5e9)' }}>
-      {!failed
-        ? <img src={logo} alt="" className="w-full h-full object-contain bg-white" onError={() => setFailed(true)} />
+      {url
+        ? <img src={url} alt="" className="w-full h-full object-contain bg-white" onError={() => setIdx(i => i + 1)} />
         : <span>{initials(company)}</span>}
     </div>
   )
@@ -53,40 +67,37 @@ export default function InterviewRolodex({ onClose }) {
             <p className="text-sm">{t('No saved interviews yet. In Live Interview Mode, tap “Pin” to save a session here — with the date, length, company, and a snapshot from your camera.')}</p>
           </div>
         ) : (
-          <div className="flex items-center gap-3 w-full max-w-2xl">
+          <div className="flex items-center gap-3 w-full max-w-3xl">
             <button onClick={() => go(-1)} className="shrink-0 w-9 h-9 rounded-full bg-surface-800 border border-slate-700/60 text-slate-400 hover:text-slate-100 flex items-center justify-center"><ChevronLeft className="w-5 h-5" /></button>
 
-            <div className="flex-1 min-w-0">
-              {/* Rolodex card */}
-              <div className="rounded-2xl overflow-hidden border border-slate-700/60 bg-surface-800 shadow-2xl">
-                <div className="relative aspect-video bg-surface-900 flex items-center justify-center">
-                  {cur.snapshot
-                    ? <img src={cur.snapshot} alt="" className="w-full h-full object-cover" />
-                    : <Video className="w-12 h-12 text-slate-600" />}
-                  <div className="absolute top-3 left-3 flex items-center gap-2 bg-black/45 rounded-lg px-2 py-1.5 backdrop-blur-sm">
-                    <Logo company={cur.company} logo={cur.logo} />
-                    <div className="text-white">
-                      <div className="text-sm font-semibold leading-tight">{cur.company || t('Interview')}</div>
-                      <div className="text-[11px] opacity-80">{cur.jobTitle}</div>
-                    </div>
+            {/* Stack-of-cards: faux backs peek behind the active (flipping) card */}
+            <div className="flex-1 min-w-0 relative" style={{ perspective: '1500px', minHeight: '252px' }}>
+              <div className="absolute left-3 right-3 top-3 bottom-0 rounded-2xl bg-surface-800 border border-slate-700/40" style={{ transform: 'translateY(12px) scale(.95)', opacity: 0.45 }} />
+              <div className="absolute left-1.5 right-1.5 top-1.5 bottom-0 rounded-2xl bg-surface-800 border border-slate-700/50" style={{ transform: 'translateY(6px) scale(.975)', opacity: 0.7 }} />
+
+            {/* Rolodex card — photo left, details right, flips on browse */}
+            <div key={i} className="rolodex-flip relative flex rounded-2xl overflow-hidden border border-slate-700/60 bg-surface-800 shadow-2xl" style={{ minHeight: '240px' }}>
+              <div className="w-2/5 shrink-0 bg-surface-900 flex items-center justify-center overflow-hidden">
+                {cur.snapshot
+                  ? <img src={cur.snapshot} alt="" className="w-full h-full object-cover" />
+                  : <Video className="w-12 h-12 text-slate-600" />}
+              </div>
+              <div className="flex-1 min-w-0 p-4 flex flex-col">
+                <div className="flex items-center gap-2.5">
+                  <Logo company={cur.company} />
+                  <div className="min-w-0">
+                    <div className="text-base font-semibold text-slate-100 leading-tight truncate">{cur.company || t('Interview')}</div>
+                    <div className="text-xs text-slate-400 truncate">{cur.jobTitle}</div>
                   </div>
                 </div>
-                <div className="p-4 flex items-center justify-between text-slate-300">
-                  <div className="flex items-center gap-4 text-xs">
-                    <span className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> {fmtDate(cur.date)}</span>
-                    <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {fmtDur(cur.durationSec || 0)}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {cur.transcript?.length > 0 && (
-                      <button onClick={() => setShowTranscript(v => !v)} className="text-xs text-indigo-300 hover:text-indigo-200 inline-flex items-center gap-1.5">
-                        <MessageSquare className="w-3.5 h-3.5" /> {showTranscript ? t('Hide transcript') : t('View transcript')}
-                      </button>
-                    )}
-                    <button onClick={del} aria-label={t('Delete')} className="text-slate-500 hover:text-rose-400"><Trash2 className="w-4 h-4" /></button>
-                  </div>
+                <div className="flex items-center gap-4 text-xs text-slate-400 mt-3">
+                  <span className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> {fmtDate(cur.date)}</span>
+                  <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {fmtDur(cur.durationSec || 0)}</span>
                 </div>
-                {showTranscript && (
-                  <div className="max-h-64 overflow-y-auto px-4 pb-4 space-y-2 border-t border-slate-700/50 pt-3">
+                {cur.candidateName && <div className="text-xs text-slate-500 mt-1">{cur.candidateName}</div>}
+
+                {showTranscript ? (
+                  <div className="flex-1 overflow-y-auto mt-3 space-y-2 border-t border-slate-700/50 pt-3 pr-1">
                     {cur.transcript.map((mtxt, k) => (
                       <div key={k} className="text-xs">
                         <span className="font-semibold" style={{ color: mtxt.role === 'user' ? '#818cf8' : '#94a3b8' }}>{mtxt.role === 'user' ? t('You') : t('Interviewer')}: </span>
@@ -94,8 +105,18 @@ export default function InterviewRolodex({ onClose }) {
                       </div>
                     ))}
                   </div>
-                )}
+                ) : <div className="flex-1" />}
+
+                <div className="flex items-center justify-between mt-3">
+                  {cur.transcript?.length > 0 ? (
+                    <button onClick={() => setShowTranscript(v => !v)} className="text-xs text-indigo-300 hover:text-indigo-200 inline-flex items-center gap-1.5">
+                      <MessageSquare className="w-3.5 h-3.5" /> {showTranscript ? t('Hide transcript') : t('View transcript')}
+                    </button>
+                  ) : <span />}
+                  <button onClick={del} aria-label={t('Delete')} className="text-slate-500 hover:text-rose-400"><Trash2 className="w-4 h-4" /></button>
+                </div>
               </div>
+            </div>
             </div>
 
             <button onClick={() => go(1)} className="shrink-0 w-9 h-9 rounded-full bg-surface-800 border border-slate-700/60 text-slate-400 hover:text-slate-100 flex items-center justify-center"><ChevronRight className="w-5 h-5" /></button>

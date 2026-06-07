@@ -91,7 +91,10 @@ export default function InterviewMode({ analysis, onClose }) {
     initCam()
     return () => {
       cancelled = true
-      streamRef.current?.getTracks().forEach(t => t.stop())
+      // Fully release camera + mic when leaving — the browser tab indicator must clear.
+      try { streamRef.current?.getTracks().forEach(t => t.stop()) } catch {}
+      streamRef.current = null
+      if (videoRef.current) videoRef.current.srcObject = null
       speaker.cancel()
       dictation.stop()
     }

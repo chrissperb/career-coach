@@ -315,6 +315,8 @@ const PT = {
   'Sign in to upgrade': 'Entre para fazer upgrade',
   'Pay by card / PIX': 'Pagar com cartão / PIX',
   'Secure checkout via Stripe & PayPal.': 'Pagamento seguro via Stripe e PayPal.',
+  'Free trial on me': 'Teste grátis por minha conta',
+  'You’ll sign in first.': 'Você fará login primeiro.',
   'PayPal error — please try again.': 'Erro no PayPal — tente novamente.',
   'Could not load PayPal.': 'Não foi possível carregar o PayPal.',
   'Recruiter Mode — working on behalf of': 'Modo Recrutador — atuando em nome de',

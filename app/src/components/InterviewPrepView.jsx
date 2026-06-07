@@ -380,10 +380,9 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [showInterviewMode, setShowInterviewMode] = useState(false)
-  const [showResumeBuilder, setShowResumeBuilder] = useState(false)
-  const [showWebsite, setShowWebsite] = useState(false)
-  const [showRecruiter, setShowRecruiter] = useState(false)
+  // Single in-content panel (mutually exclusive) — switching unmounts the previous
+  // one, so Live Interview Mode releases its camera/mic when you leave it.
+  const [panel, setPanel] = useState(null) // null | 'interview' | 'resume' | 'website' | 'recruiter'
   const [showRolodex, setShowRolodex] = useState(false)
   const gate = proAction || ((fn) => fn())
   const interviewCount = loadInterviews().length
@@ -529,20 +528,28 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
             )}
           </button>
 
-          {/* Live Interview Mode launcher */}
+          {/* Live Interview Mode launcher — the 🗂 badge opens the pinned-interview rolodex */}
           <button
-            onClick={() => setShowInterviewMode(true)}
+            onClick={() => setPanel('interview')}
             disabled={!canCall}
             data-tour="interview-mode"
             className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm"
           >
             <Video className="w-4 h-4 shrink-0" />
             {t('Live Interview Mode')}
+            {interviewCount > 0 && (
+              <span
+                role="button"
+                title={t('Browse your pinned interviews')}
+                onClick={e => { e.stopPropagation(); setShowRolodex(true) }}
+                className="ml-auto text-[10px] bg-white/25 hover:bg-white/40 rounded-full px-1.5 py-0.5 shrink-0 cursor-pointer transition-colors"
+              >{interviewCount} 🗂</span>
+            )}
           </button>
 
           {/* Résumé Builder launcher (Pro) */}
           <button
-            onClick={() => gate(() => setShowResumeBuilder(true))}
+            onClick={() => gate(() => setPanel('resume'))}
             disabled={!canCall}
             className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 hover:to-amber-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm"
           >
@@ -553,33 +560,13 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
 
           {/* Website Builder launcher (Pro) */}
           <button
-            onClick={() => gate(() => setShowWebsite(true))}
+            onClick={() => gate(() => setPanel('website'))}
             disabled={!canCall}
             className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-600 hover:to-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm"
           >
             <Globe className="w-4 h-4 shrink-0" />
             {t('Website Builder')}
             <span className="ml-auto text-[9px] uppercase tracking-wider bg-white/25 rounded px-1.5 py-0.5">Pro</span>
-          </button>
-
-          {/* Recruiter Mode launcher (Pro) */}
-          <button
-            onClick={() => gate(() => setShowRecruiter(true))}
-            className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-blue-800 to-blue-600 hover:from-blue-700 hover:to-blue-500 transition-all flex items-center gap-2 shadow-sm"
-          >
-            <Users className="w-4 h-4 shrink-0" />
-            {t('Recruiter Mode')}
-            <span className="ml-auto text-[9px] uppercase tracking-wider bg-white/25 rounded px-1.5 py-0.5">Pro</span>
-          </button>
-
-          {/* Interview Tracker launcher (free) */}
-          <button
-            onClick={() => setShowRolodex(true)}
-            className="w-full text-left px-3 py-2.5 mb-3 rounded-lg text-xs font-medium text-slate-200 bg-surface-800 hover:bg-surface-700 border border-slate-700/50 hover:border-indigo-500/40 transition-colors flex items-center gap-2"
-          >
-            <Video className="w-4 h-4 text-indigo-400 shrink-0" />
-            {t('Interview Tracker')}
-            {interviewCount > 0 && <span className="ml-auto text-[10px] text-indigo-200 bg-indigo-500/20 rounded-full px-1.5 py-0.5 shrink-0">{interviewCount}</span>}
           </button>
 
           <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 mt-1 px-1">{t('Quick Start')}</p>
@@ -596,7 +583,16 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
           ))}
         </div>
 
-        <div className="p-3 border-t border-slate-700/50">
+        <div className="p-3 border-t border-slate-700/50 space-y-2">
+          {/* Recruiter Mode launcher (Pro) — bottom of the menu */}
+          <button
+            onClick={() => gate(() => setPanel('recruiter'))}
+            className="w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-blue-800 to-blue-600 hover:from-blue-700 hover:to-blue-500 transition-all flex items-center gap-2 shadow-sm"
+          >
+            <Users className="w-4 h-4 shrink-0" />
+            {t('Recruiter Mode')}
+            <span className="ml-auto text-[9px] uppercase tracking-wider bg-white/25 rounded px-1.5 py-0.5">Pro</span>
+          </button>
           <button onClick={reset} className="w-full flex items-center justify-center gap-2 text-xs text-slate-500 hover:text-slate-300 transition-colors py-2">
             <RefreshCw className="w-3.5 h-3.5" /> {t('New Session')}
           </button>
@@ -605,14 +601,14 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
 
       {/* Chat / Live Interview (rendered in-place to keep the site chrome) */}
       <div className="flex-1 flex flex-col min-w-0 relative">
-        {showInterviewMode ? (
-          <InterviewMode analysis={analysis} onClose={() => setShowInterviewMode(false)} />
-        ) : showResumeBuilder ? (
-          <ResumeBuilder analysis={analysis} onClose={() => setShowResumeBuilder(false)} onOpenSettings={onOpenSettings} />
-        ) : showWebsite ? (
-          <WebsiteBuilder analysis={analysis} onClose={() => setShowWebsite(false)} onOpenSettings={onOpenSettings} />
-        ) : showRecruiter ? (
-          <RecruiterMode analyses={analyses} onClose={() => setShowRecruiter(false)} onPick={(id, candidate) => { setShowRecruiter(false); onRecruiterPick?.(id, candidate) }} />
+        {panel === 'interview' ? (
+          <InterviewMode analysis={analysis} onClose={() => setPanel(null)} />
+        ) : panel === 'resume' ? (
+          <ResumeBuilder analysis={analysis} onClose={() => setPanel(null)} onOpenSettings={onOpenSettings} />
+        ) : panel === 'website' ? (
+          <WebsiteBuilder analysis={analysis} onClose={() => setPanel(null)} onOpenSettings={onOpenSettings} />
+        ) : panel === 'recruiter' ? (
+          <RecruiterMode analyses={analyses} onClose={() => setPanel(null)} onPick={(id, candidate) => { setPanel(null); onRecruiterPick?.(id, candidate) }} />
         ) : (
         <>
         {messages.length === 0 ? (

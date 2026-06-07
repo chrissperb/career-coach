@@ -33,7 +33,21 @@ export default function Upgrade({ onClose }) {
   const [done, setDone] = useState(false)
   const ppRef = useRef(null)
 
+  async function freeTrial() {
+    if (!user) { signInWithGoogle?.(); return }
+    setBusy(true); setError('')
+    try {
+      const token = await getAccessToken()
+      const res = await fetch(`${FN_URL}/grant-pro`, { method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` } })
+      const data = await res.json()
+      if (!res.ok || !data.pro) throw new Error(data.error || 'Could not start trial')
+      await refreshPro()
+      setDone(true)
+    } catch (e) { setError(e.message) } finally { setBusy(false) }
+  }
+
   async function stripeCheckout() {
+    if (!user) { signInWithGoogle?.(); return }
     setBusy(true); setError('')
     try {
       const token = await getAccessToken()
@@ -117,19 +131,21 @@ export default function Upgrade({ onClose }) {
               <span className="text-sm ml-1" style={{ color: 'var(--text-muted)' }}>{t('once · lifetime')}</span>
             </div>
 
-            {!user ? (
-              <button onClick={signInWithGoogle} className="w-full py-2.5 rounded-lg font-semibold text-sm" style={{ background: '#92400e', color: '#fef9ec' }}>
-                {t('Sign in to upgrade')}
+            <div className="space-y-2.5">
+              <button onClick={stripeCheckout} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg font-semibold text-sm disabled:opacity-50" style={{ background: '#92400e', color: '#fef9ec' }}>
+                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />} {t('Pay by card / PIX')}
               </button>
-            ) : (
-              <div className="space-y-2.5">
-                <button onClick={stripeCheckout} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg font-semibold text-sm disabled:opacity-50" style={{ background: '#92400e', color: '#fef9ec' }}>
-                  {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />} {t('Pay by card / PIX')}
-                </button>
-                {PAYPAL_CLIENT_ID && <div ref={ppRef} />}
-                <p className="text-[11px] text-center" style={{ color: 'var(--text-muted)' }}>{t('Secure checkout via Stripe & PayPal.')}</p>
-              </div>
-            )}
+
+              {/* Launch promo — free unlock, for now */}
+              <button onClick={freeTrial} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg font-semibold text-sm disabled:opacity-50" style={{ background: 'var(--bg-input)', color: 'var(--text-primary)', border: '1px dashed var(--border-input)' }}>
+                🎁 {t('Free trial on me')}
+              </button>
+
+              {user && PAYPAL_CLIENT_ID && <div ref={ppRef} />}
+              <p className="text-[11px] text-center" style={{ color: 'var(--text-muted)' }}>
+                {user ? t('Secure checkout via Stripe & PayPal.') : t('You’ll sign in first.')}
+              </p>
+            </div>
             {error && <p className="text-xs mt-3 text-center" style={{ color: '#b91c1c' }}>{error}</p>}
           </>
         )}
