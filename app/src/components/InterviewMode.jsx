@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { X, Mic, MicOff, SkipForward, RotateCcw, Send, Video, VideoOff, Loader2, PhoneOff, Play, Gauge } from 'lucide-react'
+import { X, Mic, MicOff, SkipForward, RotateCcw, Send, Video, VideoOff, Loader2, PhoneOff, Play, Gauge, Bookmark, BookmarkCheck } from 'lucide-react'
 import { chat, interviewSystemPrompt, QuotaError } from '../lib/api.js'
 import { useDictation, useSpeaker, sttSupported } from '../hooks/useSpeech.js'
+import { saveInterview, companyLogo } from '../lib/interviews.js'
 import { useLang } from '../i18n.jsx'
 
 // A small simulated panel — names/roles are generic so it fits any role.
@@ -59,6 +60,8 @@ export default function InterviewMode({ analysis, onClose }) {
   const [camError, setCamError] = useState('')
   const [error, setError] = useState('')
   const [rate, setRate] = useState(1.25) // TTS playback speed
+  const [saved, setSaved] = useState(false)
+  const startRef = useRef(null)
 
   const SPEEDS = [1, 1.25, 1.5, 1.75]
   const cycleSpeed = () => setRate(r => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length] ?? 1.25)
@@ -132,8 +135,39 @@ export default function InterviewMode({ analysis, onClose }) {
   }, [messages, analysis, speaker, dictation, rate])
 
   function begin() {
+    startRef.current = Date.now()
     setActiveSpeaker(0)
     askTurn("Hi, I'm ready to begin. Please briefly set the scene for this interview and ask me your first question.")
+  }
+
+  // Grab a downscaled frame from the self-view for the tracker rolodex.
+  function snapshot() {
+    const v = videoRef.current
+    if (!v || !camOn || !v.videoWidth) return null
+    try {
+      const w = 320, h = Math.round((v.videoHeight / v.videoWidth) * w) || 240
+      const c = document.createElement('canvas'); c.width = w; c.height = h
+      const ctx = c.getContext('2d')
+      ctx.translate(w, 0); ctx.scale(-1, 1) // mirror to match the Loom view
+      ctx.drawImage(v, 0, 0, w, h)
+      return c.toDataURL('image/jpeg', 0.6)
+    } catch { return null }
+  }
+
+  async function saveToTracker() {
+    if (phase === 'setup') return
+    const m = analysis.metadata || {}
+    const rec = {
+      id: `iv_${Date.now()}`,
+      date: Date.now(),
+      durationSec: startRef.current ? Math.round((Date.now() - startRef.current) / 1000) : 0,
+      company: m.company || '', jobTitle: m.jobTitle || '', candidateName: m.candidateName || '',
+      logo: companyLogo(m.company), snapshot: snapshot(),
+      transcript: messages.map(x => ({ role: x.role, content: x.content })),
+    }
+    await saveInterview(rec)
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2500)
   }
 
   function submitAnswer() {
@@ -172,6 +206,15 @@ export default function InterviewMode({ analysis, onClose }) {
           <span className="text-sm font-semibold">{t('Live Interview')} · {analysis.metadata.jobTitle}</span>
         </div>
         <div className="flex items-center gap-2">
+          {phase !== 'setup' && (
+            <button
+              onClick={saveToTracker}
+              title={t('Pin this interview to your tracker')}
+              className={`h-9 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors ${saved ? 'bg-emerald-600 text-white' : 'bg-white/10 hover:bg-white/20 text-slate-200'}`}
+            >
+              {saved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />} {saved ? t('Pinned') : t('Pin')}
+            </button>
+          )}
           {speaker.supported && (
             <button
               onClick={cycleSpeed}

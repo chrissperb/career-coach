@@ -302,6 +302,54 @@ const PT = {
   'Sign in': 'Entrar',
   'Synced to your account': 'Sincronizado na sua conta',
   'Sign in to sync across devices': 'Entre para sincronizar entre dispositivos',
+
+  // Paywall / Upgrade
+  'Résumé Builder': 'Gerador de Currículo',
+  'Website Builder': 'Gerador de Site',
+  'Recruiter Mode': 'Modo Recrutador',
+  "You're Pro! 🎉": 'Você é Pro! 🎉',
+  'Everything is unlocked, forever.': 'Tudo desbloqueado, para sempre.',
+  'Let’s go': 'Vamos lá',
+  'One payment, yours forever. Unlock:': 'Um pagamento, seu para sempre. Desbloqueie:',
+  'once · lifetime': 'uma vez · vitalício',
+  'Sign in to upgrade': 'Entre para fazer upgrade',
+  'Pay by card / PIX': 'Pagar com cartão / PIX',
+  'Secure checkout via Stripe & PayPal.': 'Pagamento seguro via Stripe e PayPal.',
+  'PayPal error — please try again.': 'Erro no PayPal — tente novamente.',
+  'Could not load PayPal.': 'Não foi possível carregar o PayPal.',
+  'Recruiter Mode — working on behalf of': 'Modo Recrutador — atuando em nome de',
+  'Exit recruiter mode': 'Sair do modo recrutador',
+
+  // Website builder
+  'Style': 'Estilo',
+  'Building your site…': 'Construindo seu site…',
+  'Generate website': 'Gerar site',
+  'Draft preview — generate to create your site': 'Prévia de rascunho — gere para criar seu site',
+  'Download .html': 'Baixar .html',
+
+  // Interview tracker
+  'Pin this interview to your tracker': 'Fixar esta entrevista no seu rastreador',
+  'Pin': 'Fixar',
+  'Interview Tracker': 'Rastreador de Entrevistas',
+  'No saved interviews yet. In Live Interview Mode, tap “Pin” to save a session here — with the date, length, company, and a snapshot from your camera.':
+    'Nenhuma entrevista salva ainda. No Modo Entrevista ao Vivo, toque em "Fixar" para salvar uma sessão aqui — com data, duração, empresa e uma foto da sua câmera.',
+  'Interview': 'Entrevista',
+  'Hide transcript': 'Ocultar transcrição',
+  'View transcript': 'Ver transcrição',
+  'Delete': 'Excluir',
+  'You': 'Você',
+  'Interviewer': 'Entrevistador',
+
+  // Recruiter mode
+  'Pick a candidate to work on their behalf, then choose a role to open their analysis, interview prep, and résumé tools.':
+    'Escolha um candidato para atuar em seu nome e depois selecione uma vaga para abrir a análise, a preparação de entrevista e as ferramentas de currículo.',
+  'Candidates': 'Candidatos',
+  'role': 'vaga',
+  'roles': 'vagas',
+  'best': 'melhor',
+  'Roles for {name}': 'Vagas de {name}',
+  'All roles': 'Todas as vagas',
+  'No analyses yet — create some in + New Analysis.': 'Nenhuma análise ainda — crie algumas em + Nova Análise.',
 }
 
 const DICTS = { en: {}, pt: PT }

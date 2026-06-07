@@ -5,8 +5,10 @@ import InterviewPrepView from './components/InterviewPrepView.jsx'
 import NewAnalysisView from './components/NewAnalysisView.jsx'
 import Tour, { TOUR_FLAG } from './components/Tour.jsx'
 import SettingsModal from './components/Settings.jsx'
+import Upgrade from './components/Upgrade.jsx'
 import { useLang } from './i18n.jsx'
 import { useAuth } from './auth.jsx'
+import { usePro } from './pro.jsx'
 import { pullAnalyses, pushAnalysis } from './lib/analysesSync.js'
 import seedData from './data/seed_analysis.json'
 
@@ -45,8 +47,31 @@ export default function App() {
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true')
   const [showTour, setShowTour] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [showUpgrade, setShowUpgrade] = useState(false)
+  const [recruiterCandidate, setRecruiterCandidate] = useState(null)
   const { lang, setLang, t } = useLang()
   const { user, enabled: authEnabled, signInWithGoogle } = useAuth()
+  const { isPro, refreshPro } = usePro()
+
+  // Gate a Pro action: sign in → upgrade → run.
+  function proAction(action) {
+    if (!user) { signInWithGoogle?.(); return }
+    if (!isPro) { setShowUpgrade(true); return }
+    action()
+  }
+
+  // Returning from Stripe Checkout (?paid=1): poll for the entitlement, then clean the URL.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('paid') == null) return
+    if (params.get('paid') === '1') {
+      setShowUpgrade(true)
+      let tries = 0
+      const iv = setInterval(async () => { tries++; const pro = await refreshPro(); if (pro || tries > 6) clearInterval(iv) }, 1500)
+    }
+    const url = new URL(window.location.href); url.searchParams.delete('paid'); window.history.replaceState({}, '', url)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode)
@@ -217,9 +242,20 @@ export default function App() {
           >
             {authEnabled && user ? <UserIcon className="w-4 h-4" /> : <SettingsIcon className="w-4 h-4" />}
             {authEnabled && user && <span className="text-xs max-w-[80px] truncate">{user.email?.split('@')[0]}</span>}
+            {isPro && <span className="text-[9px] font-bold uppercase tracking-wider px-1 py-0.5 rounded" style={{ background: '#fbbf24', color: '#2c1f14' }}>Pro</span>}
           </button>
         </div>
       </header>
+
+      {recruiterCandidate && (
+        <div className="px-6 py-2 flex items-center justify-between text-sm" style={{ background: '#1e3a8a', color: '#dbeafe' }}>
+          <span className="flex items-center gap-2">
+            <UserIcon className="w-4 h-4" /> {t('Recruiter Mode — working on behalf of')} <strong>{recruiterCandidate}</strong>
+            {activeAnalysis && <span className="opacity-80">· {activeAnalysis.metadata?.jobTitle} · {Math.round(((activeAnalysis.responsibilities||[]).concat(activeAnalysis.requiredQualifications||[],activeAnalysis.preferredQualifications||[]).reduce((a,i)=>a+(i.userMatchScore??i.matchScore),0) / Math.max(1,((activeAnalysis.responsibilities||[]).length+(activeAnalysis.requiredQualifications||[]).length+(activeAnalysis.preferredQualifications||[]).length)*5))*100)}% {t('match')}</span>}
+          </span>
+          <button onClick={() => setRecruiterCandidate(null)} className="text-xs underline hover:opacity-80">{t('Exit recruiter mode')}</button>
+        </div>
+      )}
 
       <main className="flex-1">
         {activeTab === 'analysis' && activeAnalysis && (
@@ -231,7 +267,14 @@ export default function App() {
           />
         )}
         {activeTab === 'interview' && activeAnalysis && (
-          <InterviewPrepView analysis={activeAnalysis} isSample={isSample} onOpenSettings={() => setShowSettings(true)} />
+          <InterviewPrepView
+            analysis={activeAnalysis}
+            isSample={isSample}
+            onOpenSettings={() => setShowSettings(true)}
+            proAction={proAction}
+            analyses={analyses}
+            onRecruiterPick={(id, candidate) => { setActiveAnalysisId(id); setRecruiterCandidate(candidate); setActiveTab('analysis') }}
+          />
         )}
         {activeTab === 'new' && (
           <NewAnalysisView onAnalysisCreated={addAnalysis} onOpenSettings={() => setShowSettings(true)} />
@@ -247,6 +290,7 @@ export default function App() {
       )}
 
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
+      {showUpgrade && <Upgrade onClose={() => setShowUpgrade(false)} />}
     </div>
   )
 }
