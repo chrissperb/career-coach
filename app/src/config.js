@@ -24,4 +24,4 @@ export const PRO_PRICE_USD = 5
 export const PAYMENTS_ENABLED = import.meta.env.VITE_PAYMENTS_ENABLED === 'true'
 
 // Free-tier limits — mirrored in the Edge Function, shown in the UI for transparency.
-export const FREE_ANALYSES_PER_DAY = 3
+export const FREE_ANALYSES_PER_DAY = 5

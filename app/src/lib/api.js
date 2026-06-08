@@ -90,7 +90,7 @@ Produce a JSON object matching EXACTLY this structure (no markdown, just raw JSO
 }
 
 Scoring: 5=exceptional, 4=strong, 3=partial, 2=limited, 1=gap.
-Include 2-3 specific resume examples and 2-3 interview tips per item.
+Include 1-2 concise resume examples and 1-2 interview tips per item. Cover only the most important items: up to 7 responsibilities, 6 required, 4 preferred.
 Return ONLY the JSON.`
 }
 

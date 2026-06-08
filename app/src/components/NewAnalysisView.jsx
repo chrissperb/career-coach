@@ -33,27 +33,39 @@ async function fetchURLText(url) {
     return data.text
   }
 
-  // Production (GitHub Pages): client-side CORS proxy fallback
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 18000)
+  // Production (GitHub Pages): reader proxies. Jina reads HTML *and* PDFs and is
+  // CORS-friendly; allorigins is the fallback for HTML pages.
+  const withTimeout = (p, ms) => {
+    const c = new AbortController()
+    const timer = setTimeout(() => c.abort(), ms)
+    return { signal: c.signal, done: () => clearTimeout(timer) }
+  }
+
+  // 1) r.jina.ai — returns clean text (and extracts PDFs)
   try {
-    const res = await fetch(
-      `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
-      { signal: controller.signal },
-    )
+    const w = withTimeout(null, 25000)
+    const res = await fetch(`https://r.jina.ai/${url}`, { signal: w.signal })
+    w.done()
+    if (res.ok) {
+      const text = (await res.text()).trim()
+      if (text.length >= 80) return text
+    }
+  } catch { /* fall through */ }
+
+  // 2) allorigins fallback (HTML only)
+  const w = withTimeout(null, 18000)
+  try {
+    const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`, { signal: w.signal })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const { contents } = await res.json()
-    if (!contents) throw new Error('Empty response from proxy')
-    const text = htmlToText(contents)
-    if (text.length < 80) throw new Error('Very little text found — the page may require login or block scrapers.')
+    const text = htmlToText(contents || '')
+    if (text.length < 80) throw new Error('Very little text found — the page may need a login, or block scrapers. Try uploading a PDF or pasting the text.')
     return text
   } catch (err) {
-    if (err.name === 'AbortError') {
-      throw new Error('Request timed out — the page took too long to respond. Try pasting the text directly instead.')
-    }
-    throw err
+    if (err.name === 'AbortError') throw new Error('The page took too long to respond — try uploading a PDF or pasting the text instead.')
+    throw new Error(err.message || 'Could not fetch that URL — try uploading a PDF or pasting the text instead.')
   } finally {
-    clearTimeout(timer)
+    w.done()
   }
 }
 
