@@ -54,10 +54,9 @@ export default function App() {
   const { user, enabled: authEnabled, signInWithGoogle } = useAuth()
   const { isPro, refreshPro } = usePro()
 
-  // Gate a Pro action: anyone without Pro (signed in or not) sees the Upgrade
-  // modal first — it explains the value and signs them in only when they act.
+  // Paywall tabled for now: Pro menu items just open their environment. Sign-in
+  // sync stays intact. (Re-enable the gate later by restoring the isPro check.)
   function proAction(action) {
-    if (!isPro) { setShowUpgrade(true); return }
     action()
   }
 
