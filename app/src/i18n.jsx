@@ -323,6 +323,14 @@ const PT = {
   'Recruiter Mode — working on behalf of': 'Modo Recrutador — atuando em nome de',
   'Exit recruiter mode': 'Sair do modo recrutador',
 
+  // Role prompt (onboarding funnel)
+  'Welcome! Quick question': 'Bem-vindo! Uma pergunta rápida',
+  'What brings you to Career Coach?': 'O que te traz ao Career Coach?',
+  "I'm hiring for a team": 'Estou contratando para uma equipe',
+  'Screen candidates against your open roles': 'Avalie candidatos para suas vagas abertas',
+  "I'm job-seeking": 'Estou buscando emprego',
+  'Prep for your own applications': 'Prepare-se para suas próprias candidaturas',
+
   // Website builder
   'Style': 'Estilo',
   'Building your site…': 'Construindo seu site…',

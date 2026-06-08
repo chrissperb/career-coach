@@ -6,6 +6,7 @@ import NewAnalysisView from './components/NewAnalysisView.jsx'
 import Tour, { TOUR_FLAG } from './components/Tour.jsx'
 import SettingsModal from './components/Settings.jsx'
 import Upgrade from './components/Upgrade.jsx'
+import RolePrompt from './components/RolePrompt.jsx'
 import { useLang } from './i18n.jsx'
 import { useAuth } from './auth.jsx'
 import { usePro } from './pro.jsx'
@@ -291,6 +292,7 @@ export default function App() {
 
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
       {showUpgrade && <Upgrade onClose={() => setShowUpgrade(false)} />}
+      {authEnabled && <RolePrompt active={!showTour && !showSettings && !showUpgrade} />}
     </div>
   )
 }
