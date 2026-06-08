@@ -6,6 +6,7 @@ import NewAnalysisView from './components/NewAnalysisView.jsx'
 import Tour, { TOUR_FLAG } from './components/Tour.jsx'
 import SettingsModal from './components/Settings.jsx'
 import Upgrade from './components/Upgrade.jsx'
+import RolePrompt from './components/RolePrompt.jsx'
 import { useLang } from './i18n.jsx'
 import { useAuth } from './auth.jsx'
 import { usePro } from './pro.jsx'
@@ -53,10 +54,9 @@ export default function App() {
   const { user, enabled: authEnabled, signInWithGoogle } = useAuth()
   const { isPro, refreshPro } = usePro()
 
-  // Gate a Pro action: anyone without Pro (signed in or not) sees the Upgrade
-  // modal first — it explains the value and signs them in only when they act.
+  // Paywall tabled for now: Pro menu items just open their environment. Sign-in
+  // sync stays intact. (Re-enable the gate later by restoring the isPro check.)
   function proAction(action) {
-    if (!isPro) { setShowUpgrade(true); return }
     action()
   }
 
@@ -291,6 +291,7 @@ export default function App() {
 
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
       {showUpgrade && <Upgrade onClose={() => setShowUpgrade(false)} />}
+      {authEnabled && <RolePrompt active={!showTour && !showSettings && !showUpgrade} />}
     </div>
   )
 }

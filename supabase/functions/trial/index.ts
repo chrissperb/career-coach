@@ -4,8 +4,10 @@
 // when present, is decoded here to key the limit per account.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
-const MODEL = 'claude-sonnet-4-6'
-const ANALYSES_PER_DAY = Number(Deno.env.get('TRIAL_ANALYSES_PER_DAY') ?? '3')
+// Free trial uses Haiku — fast + cheap so it never times out. BYO-key users get
+// their own (deeper) model via the browser, untouched by this.
+const MODEL = 'claude-haiku-4-5-20251001'
+const ANALYSES_PER_DAY = Number(Deno.env.get('TRIAL_ANALYSES_PER_DAY') ?? '5')
 const TOKENS_PER_DAY = Number(Deno.env.get('TRIAL_TOKENS_PER_DAY') ?? '30000')
 const ANTHROPIC_KEY = Deno.env.get('TRIAL_ANTHROPIC_KEY')!
 const SALT = Deno.env.get('TRIAL_SALT') ?? 'career-coach-v3'
@@ -92,7 +94,7 @@ Produce a JSON object matching EXACTLY this structure (no markdown, just raw JSO
   "preferredQualifications": [ "<same shape, id pq<n>" ]
 }
 
-Scoring: 5=exceptional, 4=strong, 3=partial, 2=limited, 1=gap. 2-3 resume examples and 2-3 interview tips per item. Return ONLY the JSON.`
+Scoring: 5=exceptional, 4=strong, 3=partial, 2=limited, 1=gap. 1-2 concise resume examples and 1-2 short interview tips per item. Cover only the most important items: up to 7 responsibilities, 6 required, 4 preferred. Return ONLY the JSON.`
 }
 function questionsPrompt(a: any) {
   const m = a.metadata, resp = (a.responsibilities || []).slice(0, 12).map((r: any) => `- ${r.title}`).join('\n')
