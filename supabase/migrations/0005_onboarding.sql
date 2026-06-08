@@ -73,3 +73,8 @@ select
 from public.recruiter_signups r
 join auth.users u            on u.id = r.user_id
 left join public.pro_users p on p.user_id = r.user_id;
+
+-- Run as the caller (not the view owner) so RLS on the base tables applies and the
+-- view is NOT readable via the public anon key. The agent uses the service role,
+-- which bypasses RLS and still sees everyone.
+alter view public.onboarding_state set (security_invoker = on);
