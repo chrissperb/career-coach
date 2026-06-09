@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Moon, Sun, HelpCircle, Settings as SettingsIcon, User as UserIcon, Cloud, CloudOff } from 'lucide-react'
+import { Moon, Sun, HelpCircle, Settings as SettingsIcon, User as UserIcon, Cloud, CloudOff, Sparkles } from 'lucide-react'
 import AnalysisView from './components/AnalysisView.jsx'
 import InterviewPrepView from './components/InterviewPrepView.jsx'
 import ProView from './components/ProView.jsx'
@@ -130,8 +130,8 @@ export default function App() {
   const tabs = [
     { id: 'analysis', label: 'Analysis' },
     { id: 'interview', label: 'Interview Prep' },
-    { id: 'pro', label: 'Pro' },
     { id: 'new', label: '+ New Analysis' },
+    { id: 'pro', label: 'Pro' },
   ]
 
   return (
@@ -163,12 +163,13 @@ export default function App() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               data-tour={tab.id === 'new' ? 'tab-new' : undefined}
-              className="px-4 py-1.5 rounded-md text-sm font-medium transition-all"
+              className="px-4 py-1.5 rounded-md text-sm font-medium transition-all flex items-center gap-1.5"
               style={activeTab === tab.id
                 ? { background: '#fbbf24', color: '#2c1f14' }
-                : { color: 'var(--text-header-muted)' }
+                : { color: tab.id === 'pro' ? '#fbbf24' : 'var(--text-header-muted)' }
               }
             >
+              {tab.id === 'pro' && <Sparkles className="w-3.5 h-3.5" style={{ fill: 'currentColor' }} />}
               {t(tab.label)}
             </button>
           ))}
