@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { FileText, User, Loader2, AlertCircle, Paperclip, Link2, X, Check, Sparkles, KeyRound } from 'lucide-react'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
-import { analyze, getUsage, QuotaError } from '../lib/api.js'
+import { analyze, QuotaError } from '../lib/api.js'
 import { extractPDFText } from '../lib/pdf.js'
 import { useSettings } from '../settings.jsx'
 import { useAuth } from '../auth.jsx'
@@ -256,17 +256,12 @@ export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings }) {
   const [jd, setJd] = useState('')
   const [resume, setResume] = useState('')
   const [candidateName, setCandidateName] = useState('')
-  const [usage, setUsage] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
 
-  // Free-tier quota (only meaningful when running on the trial proxy).
+  // Running on the operator's shared key (no own key, in production).
   const onTrial = !IS_LOCAL && !hasKey && !!TRIAL_URL
-  useEffect(() => {
-    if (onTrial) getUsage().then(setUsage).catch(() => {})
-    else setUsage(null)
-  }, [onTrial])
 
   async function runAnalysis() {
     if (!jd.trim() || !resume.trim()) {
@@ -283,7 +278,6 @@ export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings }) {
       parsed.sourceResume = resume
       parsed.sourceJD = jd
       setProgress(t('Parsing results…'))
-      if (onTrial) getUsage().then(setUsage).catch(() => {})
       onAnalysisCreated(parsed)
     } catch (err) {
       if (err instanceof QuotaError) {
@@ -360,19 +354,13 @@ export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings }) {
           <div style={paperCard} className="p-4">
             <div className="flex items-center gap-2 mb-1">
               <Sparkles className="w-4 h-4" style={{ color: '#92400e' }} />
-              <span className="font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-primary)' }}>{t('Free tier')}</span>
-              {usage && (
-                <span className="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full"
-                  style={{ background: usage.analyses.remaining > 0 ? '#dcfce7' : '#fee2e2', color: usage.analyses.remaining > 0 ? '#166534' : '#991b1b' }}>
-                  {t('{n} of {limit} left today', { n: usage.analyses.remaining, limit: usage.analyses.limit })}
-                </span>
-              )}
+              <span className="font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-primary)' }}>{t('Free to try')}</span>
             </div>
             <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
-              {t('Run up to {n} analyses a day for free.', { n: usage?.analyses.limit ?? 3 })}
+              {t('Running on our shared AI — no setup needed.')}
             </p>
             <button onClick={onOpenSettings} className="text-xs mt-2 inline-flex items-center gap-1 font-medium" style={{ color: '#92400e' }}>
-              <KeyRound className="w-3 h-3" /> {t('Use your own API key for unlimited')}
+              <KeyRound className="w-3 h-3" /> {t('Use your own API key & model')}
             </button>
           </div>
         ) : (

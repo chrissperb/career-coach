@@ -166,7 +166,6 @@ Deno.serve(async (req) => {
     const kind = body.kind
 
     if (kind === 'analyze') {
-      if ((await getUsage(identity)).analyses >= ANALYSES_PER_DAY) return json({ detail: `You've used your ${ANALYSES_PER_DAY} free analyses for today.`, kind: 'analyses' }, 429)
       const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: analysisPrompt(body.job_description, body.resume_text, body.candidate_name) }] })
       const data = await res.json()
       await addUsage(identity, { analyses: 1 })
@@ -174,7 +173,6 @@ Deno.serve(async (req) => {
     }
 
     if (kind === 'questions') {
-      if ((await getUsage(identity)).tokens >= TOKENS_PER_DAY) return json({ detail: 'Daily free interview-prep limit reached.', kind: 'tokens' }, 429)
       const res = await callClaude({ max_tokens: 1500, messages: [{ role: 'user', content: questionsPrompt(body.analysis) }] })
       const data = await res.json()
       await addUsage(identity, { tokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0) })
@@ -182,7 +180,6 @@ Deno.serve(async (req) => {
     }
 
     if (kind === 'resume') {
-      if ((await getUsage(identity)).tokens >= TOKENS_PER_DAY) return json({ detail: 'Daily free limit reached.', kind: 'tokens' }, 429)
       const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: resumePrompt(body) }] })
       const data = await res.json()
       await addUsage(identity, { tokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0) })
@@ -190,7 +187,6 @@ Deno.serve(async (req) => {
     }
 
     if (kind === 'website') {
-      if ((await getUsage(identity)).tokens >= TOKENS_PER_DAY) return json({ detail: 'Daily free limit reached.', kind: 'tokens' }, 429)
       const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: websitePrompt(body) }] })
       const data = await res.json()
       await addUsage(identity, { tokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0) })
@@ -198,7 +194,6 @@ Deno.serve(async (req) => {
     }
 
     if (kind === 'chat') {
-      if ((await getUsage(identity)).tokens >= TOKENS_PER_DAY) return json({ detail: 'Daily free interview-prep limit reached.', kind: 'tokens' }, 429)
       const upstream = await callClaude({ max_tokens: 1024, system: body.system_prompt, messages: body.messages, stream: true })
       let tokens = 0, buffer = ''
       const encoder = new TextEncoder(), decoder = new TextDecoder()

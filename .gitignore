@@ -31,3 +31,6 @@ Thumbs.db
 # Logs
 *.log
 npm-debug.log*
+
+# Internal business strategy — keep OUT of the public repo
+BUSINESS.md
