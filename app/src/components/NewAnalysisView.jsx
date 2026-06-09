@@ -155,8 +155,9 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
   return (
     <div style={paperCard} className="p-5 flex flex-col gap-3">
 
-      {/* Label row */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+      {/* Label row — title on top, action buttons on their own line below
+          (consistent across Job Description & Résumé regardless of button count) */}
+      <div className="flex flex-col gap-2">
         <label
           className="flex items-center gap-1.5 font-bold"
           style={{ fontFamily: 'Caveat, cursive', fontSize: '18px', color: 'var(--text-primary)' }}
