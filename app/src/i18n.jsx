@@ -311,6 +311,26 @@ const PT = {
   'Open the original job posting': 'Abrir a vaga original',
   'View posting': 'Ver vaga',
 
+  // Résumé library
+  'Saved': 'Salvos',
+  'Saved!': 'Salvo!',
+  'Load a résumé you saved earlier': 'Carregar um currículo que você salvou antes',
+  'Save this résumé for reuse': 'Salvar este currículo para reutilizar',
+  'No saved résumés yet. Upload or fetch one and it’s kept here for next time.':
+    'Nenhum currículo salvo ainda. Envie ou busque um e ele fica guardado aqui para a próxima vez.',
+  '✓ Loaded “{name}”': '✓ Carregado “{name}”',
+  'Uploaded': 'Enviado',
+  'From URL': 'Da URL',
+  'Built': 'Gerado',
+  'Pasted': 'Colado',
+  'Résumé from URL': 'Currículo da URL',
+  'Résumé': 'Currículo',
+  '{name}’s résumé': 'Currículo de {name}',
+  'Pasted résumé': 'Currículo colado',
+  'Tailored — {title}': 'Personalizado — {title}',
+  'Saved to your résumés': 'Salvo nos seus currículos',
+  'résumé': 'currículo',
+
   // Pro tab
   'Pro Tools': 'Ferramentas Pro',
   'Premium tools to take your application further. Pick one to get started.':

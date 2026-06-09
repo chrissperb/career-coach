@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { FileText, User, Loader2, AlertCircle, Paperclip, Link2, X, Check, Sparkles, KeyRound } from 'lucide-react'
+import { FileText, User, Loader2, AlertCircle, Paperclip, Link2, X, Check, Sparkles, KeyRound, FolderOpen, Trash2, Save } from 'lucide-react'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { analyze, QuotaError } from '../lib/api.js'
 import { extractPDFText } from '../lib/pdf.js'
@@ -7,6 +7,10 @@ import { useSettings } from '../settings.jsx'
 import { useAuth } from '../auth.jsx'
 import { getProvider } from '../lib/providers/index.js'
 import { useLang } from '../i18n.jsx'
+import { loadResumes, saveResume, removeResume, syncResumes } from '../lib/resumes.js'
+
+const SOURCE_LABEL = { upload: 'Uploaded', url: 'From URL', builder: 'Built', paste: 'Pasted' }
+const fmtResumeDate = ms => { try { return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) } catch { return '' } }
 
 // ─── URL → text extraction ──────────────────────────────────────────────────
 
@@ -88,11 +92,13 @@ const inkInput = {
 
 // ─── Reusable InputSection ───────────────────────────────────────────────────
 
-function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 14, onSourceUrl }) {
+function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 14, onSourceUrl, onIngest, savedItems, onPickSaved, onDeleteSaved, onSaveCurrent }) {
   const { t } = useLang()
   const [urlVisible, setUrlVisible] = useState(false)
   const [urlValue, setUrlValue] = useState('')
   const [status, setStatus] = useState(null) // null | { type, msg }
+  const [savedOpen, setSavedOpen] = useState(false)
+  const [justSaved, setJustSaved] = useState(false)
   const fileRef = useRef(null)
 
   async function handlePDF(e) {
@@ -104,6 +110,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
       const { text, pages } = await extractPDFText(file)
       if (!text.trim()) throw new Error(t('No readable text found — the PDF may be a scanned image.'))
       onChange(text)
+      onIngest?.({ text, source: 'upload', name: file.name })
       setStatus({ type: 'ok', msg: t('✓ Extracted from PDF ({pages} pages, {chars} chars)', { pages, chars: text.length.toLocaleString() }) })
     } catch (err) {
       setStatus({ type: 'err', msg: err.message })
@@ -118,11 +125,18 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
       const text = await fetchURLText(url)
       onChange(text)
       onSourceUrl?.(url)
+      onIngest?.({ text, source: 'url', url })
       setUrlVisible(false)
       setStatus({ type: 'ok', msg: t('✓ Fetched from URL ({chars} chars)', { chars: text.length.toLocaleString() }) })
     } catch (err) {
       setStatus({ type: 'err', msg: err.message })
     }
+  }
+
+  function handleSaveCurrent() {
+    onSaveCurrent?.()
+    setJustSaved(true)
+    setTimeout(() => setJustSaved(false), 1800)
   }
 
   const statusColor = status?.type === 'ok' ? '#15803d' : status?.type === 'err' ? '#b91c1c' : '#92400e'
@@ -141,6 +155,67 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
         </label>
 
         <div className="flex items-center gap-1.5">
+          {/* Saved résumés picker (résumé field only) */}
+          {savedItems && (
+            <div className="relative">
+              <button
+                onClick={() => setSavedOpen(o => !o)}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-all hover:opacity-80"
+                style={{ background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' }}
+                title={t('Load a résumé you saved earlier')}
+              >
+                <FolderOpen className="w-3 h-3" />
+                {t('Saved')}{savedItems.length > 0 ? ` (${savedItems.length})` : ''}
+              </button>
+
+              {savedOpen && (
+                <>
+                  <div className="fixed inset-0 z-20" onClick={() => setSavedOpen(false)} />
+                  <div
+                    className="absolute right-0 mt-1 w-72 max-h-80 overflow-y-auto rounded-lg shadow-xl z-30 p-1.5"
+                    style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)' }}
+                  >
+                    {savedItems.length === 0 ? (
+                      <p className="text-xs px-2 py-3 text-center" style={{ color: 'var(--text-muted)' }}>
+                        {t('No saved résumés yet. Upload or fetch one and it’s kept here for next time.')}
+                      </p>
+                    ) : (
+                      savedItems.map(r => (
+                        <div key={r.id} className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-black/5 dark:hover:bg-white/5">
+                          <button
+                            onClick={() => { onPickSaved?.(r); setSavedOpen(false); setStatus({ type: 'ok', msg: t('✓ Loaded “{name}”', { name: r.name }) }) }}
+                            className="flex-1 min-w-0 text-left"
+                          >
+                            <span className="block text-xs font-medium truncate" style={{ color: 'var(--text-primary)' }}>{r.name}</span>
+                            <span className="block text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                              {t(SOURCE_LABEL[r.source] || 'Saved')} · {fmtResumeDate(r.date)} · {(r.text?.length || 0).toLocaleString()} {t('chars')}
+                            </span>
+                          </button>
+                          <button onClick={() => onDeleteSaved?.(r.id)} title={t('Delete')} className="shrink-0 opacity-50 hover:opacity-100" style={{ color: '#b91c1c' }}>
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Save current text to library (résumé field only) */}
+          {savedItems && value.trim() && (
+            <button
+              onClick={handleSaveCurrent}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-all hover:opacity-80"
+              style={{ background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' }}
+              title={t('Save this résumé for reuse')}
+            >
+              {justSaved ? <Check className="w-3 h-3" /> : <Save className="w-3 h-3" />}
+              {justSaved ? t('Saved!') : t('Save')}
+            </button>
+          )}
+
           {/* PDF button */}
           <button
             onClick={() => { setUrlVisible(false); fileRef.current?.click() }}
@@ -261,9 +336,26 @@ export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
+  const [library, setLibrary] = useState(() => loadResumes())
 
   // Running on the operator's shared key (no own key, in production).
   const onTrial = !IS_LOCAL && !hasKey && !!TRIAL_URL
+
+  // Pull the résumé library (and push local-only ones up) on mount / sign-in.
+  useEffect(() => { syncResumes().then(setLibrary).catch(() => {}) }, [user])
+
+  // Keep a résumé the user provided so it can be re-applied later.
+  async function ingestResume({ text, source, name, url }) {
+    if (!text?.trim()) return
+    const niceName = name?.replace(/\.(pdf|txt)$/i, '') ||
+      (source === 'url' ? (url || t('Résumé from URL')) : t('Résumé'))
+    setLibrary(await saveResume({ id: `rsm_${Date.now()}`, name: niceName, text, source, url: url || '', date: Date.now() }))
+  }
+  async function saveCurrentResume() {
+    if (!resume.trim()) return
+    setLibrary(await saveResume({ id: `rsm_${Date.now()}`, name: candidateName ? t('{name}’s résumé', { name: candidateName }) : t('Pasted résumé'), text: resume, source: 'paste', date: Date.now() }))
+  }
+  async function deleteSavedResume(id) { setLibrary(await removeResume(id)) }
 
   async function runAnalysis() {
     if (!jd.trim() || !resume.trim()) {
@@ -413,8 +505,13 @@ Or use the buttons above to upload a PDF or fetch from a URL (e.g. a careers pag
           icon={User}
           value={resume}
           onChange={setResume}
+          onIngest={ingestResume}
+          savedItems={library}
+          onPickSaved={r => setResume(r.text)}
+          onDeleteSaved={deleteSavedResume}
+          onSaveCurrent={saveCurrentResume}
           placeholder="Paste your resume text — work history, skills, certifications, achievements…
-Or upload your resume PDF using the button above."
+Or upload your resume PDF, fetch from a URL, or load one you saved earlier."
         />
       </div>
 

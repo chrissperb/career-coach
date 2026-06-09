@@ -1,6 +1,7 @@
 import { useState, useRef, useMemo } from 'react'
-import { X, Upload, Loader2, Download, Sparkles, FileText, AlertCircle, Image as ImageIcon } from 'lucide-react'
+import { X, Upload, Loader2, Download, Sparkles, FileText, AlertCircle, Image as ImageIcon, Check } from 'lucide-react'
 import { buildResume, QuotaError } from '../lib/api.js'
+import { saveResume, resumeToText } from '../lib/resumes.js'
 import { extractPDFText } from '../lib/pdf.js'
 import { useSettings } from '../settings.jsx'
 import { useLang } from '../i18n.jsx'
@@ -82,6 +83,7 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
   const [length, setLength] = useState(2)
   const [loading, setLoading] = useState(false)
   const [resume, setResume] = useState(null)
+  const [savedToLibrary, setSavedToLibrary] = useState(false)
   const [error, setError] = useState('')
   const fileRef = useRef(null)
   const photoRef = useRef(null)
@@ -118,6 +120,19 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
       const links = linkedin.trim() ? [linkedin.trim()] : []
       const result = await buildResume({ resumeText, jd, length, candidateName: analysis.metadata?.candidateName, links })
       setResume(result)
+      // Keep the built résumé in the user's library so it can be re-applied to
+      // other roles. Stable id per analysis → regenerating updates the same entry.
+      try {
+        const m = analysis.metadata || {}
+        await saveResume({
+          id: `rsm_built_${analysis.id}`,
+          name: t('Tailored — {title}', { title: m.jobTitle || t('résumé') }) + (m.company ? ` · ${m.company}` : ''),
+          text: resumeToText(result),
+          source: 'builder',
+          date: Date.now(),
+        })
+        setSavedToLibrary(true)
+      } catch {}
     } catch (err) {
       setError(err instanceof QuotaError ? `${err.message} ${t('Add your own API key in Settings for unlimited.')}` : err.message)
       if (err instanceof QuotaError) onOpenSettings?.()
@@ -256,8 +271,13 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
         {/* Preview */}
         <div className="overflow-y-auto p-5 flex flex-col" style={{ background: 'var(--bg-page-dot)' }}>
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+            <span className="text-xs flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
               {resume ? t('Preview') : t('Draft preview — generate to create your résumé')}
+              {resume && savedToLibrary && (
+                <span className="inline-flex items-center gap-1 text-[11px]" style={{ color: '#15803d' }}>
+                  <Check className="w-3 h-3" /> {t('Saved to your résumés')}
+                </span>
+              )}
             </span>
             {resume && (
               <button onClick={download} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold" style={{ background: '#15803d', color: '#fff' }}>
