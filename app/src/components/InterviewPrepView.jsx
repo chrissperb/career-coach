@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
-import { Send, RefreshCw, ChevronRight, ChevronLeft, Copy, Check, Sparkles, HelpCircle, Pin, StickyNote, X, Mic, Video, FileText, Globe, Users } from 'lucide-react'
+import { Send, RefreshCw, ChevronRight, ChevronLeft, Copy, Check, Sparkles, HelpCircle, Pin, StickyNote, X, Mic, Video } from 'lucide-react'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { chat, interviewQuestions, interviewSystemPrompt, QuotaError } from '../lib/api.js'
 import { useSettings } from '../settings.jsx'
@@ -7,9 +7,6 @@ import { getProvider } from '../lib/providers/index.js'
 import { useDictation, sttSupported } from '../hooks/useSpeech.js'
 import { useLang } from '../i18n.jsx'
 import InterviewMode from './InterviewMode.jsx'
-import ResumeBuilder from './ResumeBuilder.jsx'
-import WebsiteBuilder from './WebsiteBuilder.jsx'
-import RecruiterMode from './RecruiterMode.jsx'
 import InterviewRolodex from './InterviewRolodex.jsx'
 import { loadInterviews } from '../lib/interviews.js'
 
@@ -374,17 +371,16 @@ function Message({ msg }) {
   )
 }
 
-export default function InterviewPrepView({ analysis, isSample, onOpenSettings, proAction, analyses = [], onRecruiterPick }) {
+export default function InterviewPrepView({ analysis, isSample, onOpenSettings }) {
   const { t } = useLang()
   const { provider, hasKey } = useSettings()
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  // Single in-content panel (mutually exclusive) — switching unmounts the previous
-  // one, so Live Interview Mode releases its camera/mic when you leave it.
-  const [panel, setPanel] = useState(null) // null | 'interview' | 'resume' | 'website' | 'recruiter'
+  // Single in-content panel (mutually exclusive) — switching unmounts Live Interview
+  // Mode so it releases its camera/mic when you leave it.
+  const [panel, setPanel] = useState(null) // null | 'interview'
   const [showRolodex, setShowRolodex] = useState(false)
-  const gate = proAction || ((fn) => fn())
   const interviewCount = loadInterviews().length
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
@@ -547,28 +543,6 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
             )}
           </button>
 
-          {/* Résumé Builder launcher (Pro) */}
-          <button
-            onClick={() => gate(() => setPanel('resume'))}
-            disabled={!canCall}
-            className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 hover:to-amber-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm"
-          >
-            <FileText className="w-4 h-4 shrink-0" />
-            {t('Resume Builder')}
-            <span className="ml-auto text-[9px] uppercase tracking-wider bg-white/25 rounded px-1.5 py-0.5">Pro</span>
-          </button>
-
-          {/* Website Builder launcher (Pro) */}
-          <button
-            onClick={() => gate(() => setPanel('website'))}
-            disabled={!canCall}
-            className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-600 hover:to-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm"
-          >
-            <Globe className="w-4 h-4 shrink-0" />
-            {t('Website Builder')}
-            <span className="ml-auto text-[9px] uppercase tracking-wider bg-white/25 rounded px-1.5 py-0.5">Pro</span>
-          </button>
-
           <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 mt-1 px-1">{t('Quick Start')}</p>
           {STARTER_PROMPTS.map(s => (
             <button
@@ -583,16 +557,7 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
           ))}
         </div>
 
-        <div className="p-3 border-t border-slate-700/50 space-y-2">
-          {/* Recruiter Mode launcher (Pro) — bottom of the menu */}
-          <button
-            onClick={() => gate(() => setPanel('recruiter'))}
-            className="w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-blue-800 to-blue-600 hover:from-blue-700 hover:to-blue-500 transition-all flex items-center gap-2 shadow-sm"
-          >
-            <Users className="w-4 h-4 shrink-0" />
-            {t('Recruiter Mode')}
-            <span className="ml-auto text-[9px] uppercase tracking-wider bg-white/25 rounded px-1.5 py-0.5">Pro</span>
-          </button>
+        <div className="p-3 border-t border-slate-700/50">
           <button onClick={reset} className="w-full flex items-center justify-center gap-2 text-xs text-slate-500 hover:text-slate-300 transition-colors py-2">
             <RefreshCw className="w-3.5 h-3.5" /> {t('New Session')}
           </button>
@@ -603,12 +568,6 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
       <div className="flex-1 flex flex-col min-w-0 relative">
         {panel === 'interview' ? (
           <InterviewMode analysis={analysis} onClose={() => setPanel(null)} />
-        ) : panel === 'resume' ? (
-          <ResumeBuilder analysis={analysis} onClose={() => setPanel(null)} onOpenSettings={onOpenSettings} />
-        ) : panel === 'website' ? (
-          <WebsiteBuilder analysis={analysis} onClose={() => setPanel(null)} onOpenSettings={onOpenSettings} />
-        ) : panel === 'recruiter' ? (
-          <RecruiterMode analyses={analyses} onClose={() => setPanel(null)} onPick={(id, candidate) => { setPanel(null); onRecruiterPick?.(id, candidate) }} />
         ) : (
         <>
         {messages.length === 0 ? (

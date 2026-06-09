@@ -7,6 +7,7 @@ const PT = {
   // Header / nav
   'Analysis': 'Análise',
   'Interview Prep': 'Preparação para Entrevista',
+  'Pro': 'Pro',
   '+ New Analysis': '+ Nova Análise',
   'Take a tour': 'Fazer um tour',
   'Switch to light mode': 'Mudar para o modo claro',
@@ -16,8 +17,8 @@ const PT = {
 
   // Tour
   'Welcome to Career Coach': 'Bem-vindo ao Career Coach',
-  'Three areas: your match Analysis, Interview Prep, and starting a New Analysis. Let me show you around.':
-    'Três áreas: sua Análise de compatibilidade, a Preparação para Entrevista e iniciar uma Nova Análise. Vou te mostrar como funciona.',
+  'Your match Analysis, Interview Prep, Pro tools, and starting a New Analysis. Let me show you around.':
+    'Sua Análise de compatibilidade, a Preparação para Entrevista, as ferramentas Pro e iniciar uma Nova Análise. Vou te mostrar como funciona.',
   'Your match score': 'Sua pontuação de compatibilidade',
   'An at-a-glance score of how well the candidate fits this role, based on every responsibility and qualification.':
     'Uma pontuação rápida de quão bem o candidato se encaixa na vaga, com base em cada responsabilidade e qualificação.',
@@ -305,6 +306,20 @@ const PT = {
   'Sign in': 'Entrar',
   'Synced to your account': 'Sincronizado na sua conta',
   'Sign in to sync across devices': 'Entre para sincronizar entre dispositivos',
+
+  // Pro tab
+  'Pro Tools': 'Ferramentas Pro',
+  'Premium tools to take your application further. Pick one to get started.':
+    'Ferramentas premium para levar sua candidatura adiante. Escolha uma para começar.',
+  'Generate a tailored, ATS-ready résumé from this analysis — download as a selectable-text PDF.':
+    'Gere um currículo personalizado e pronto para ATS a partir desta análise — baixe como PDF com texto selecionável.',
+  'Spin up a personal portfolio site that positions you for this role.':
+    'Crie um site de portfólio pessoal que te posiciona para esta vaga.',
+  'Work on behalf of a candidate across your saved analyses — built for recruiters and coaches.':
+    'Atue em nome de um candidato em todas as suas análises salvas — feito para recrutadores e coaches.',
+  'Résumé and Website builders need a model connection — ':
+    'Os geradores de Currículo e Site precisam de uma conexão com o modelo — ',
+  'add your API key': 'adicione sua chave de API',
 
   // Paywall / Upgrade
   'Résumé Builder': 'Gerador de Currículo',

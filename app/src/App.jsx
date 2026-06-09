@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Moon, Sun, HelpCircle, Settings as SettingsIcon, User as UserIcon, Cloud, CloudOff } from 'lucide-react'
 import AnalysisView from './components/AnalysisView.jsx'
 import InterviewPrepView from './components/InterviewPrepView.jsx'
+import ProView from './components/ProView.jsx'
 import NewAnalysisView from './components/NewAnalysisView.jsx'
 import Tour, { TOUR_FLAG } from './components/Tour.jsx'
 import SettingsModal from './components/Settings.jsx'
@@ -16,7 +17,7 @@ import seedData from './data/seed_analysis.json'
 const STORAGE_KEY = 'career_coach_analyses'
 
 const TOUR_STEPS = [
-  { target: 'nav', title: 'Welcome to Career Coach', body: 'Three areas: your match Analysis, Interview Prep, and starting a New Analysis. Let me show you around.' },
+  { target: 'nav', title: 'Welcome to Career Coach', body: 'Your match Analysis, Interview Prep, Pro tools, and starting a New Analysis. Let me show you around.' },
   { target: 'gauge', tab: 'analysis', title: 'Your match score', body: 'An at-a-glance score of how well the candidate fits this role, based on every responsibility and qualification.' },
   { target: 'summary', tab: 'analysis', title: 'Recruiter-ready snapshot', body: 'A clear fit verdict, top strengths, and areas to address — easy to share with a candidate or hiring team.' },
   { target: 'filters', tab: 'analysis', title: 'Drill into the detail', body: 'Filter by responsibilities, required vs preferred quals, or score.' },
@@ -129,6 +130,7 @@ export default function App() {
   const tabs = [
     { id: 'analysis', label: 'Analysis' },
     { id: 'interview', label: 'Interview Prep' },
+    { id: 'pro', label: 'Pro' },
     { id: 'new', label: '+ New Analysis' },
   ]
 
@@ -270,6 +272,12 @@ export default function App() {
           <InterviewPrepView
             analysis={activeAnalysis}
             isSample={isSample}
+            onOpenSettings={() => setShowSettings(true)}
+          />
+        )}
+        {activeTab === 'pro' && activeAnalysis && (
+          <ProView
+            analysis={activeAnalysis}
             onOpenSettings={() => setShowSettings(true)}
             proAction={proAction}
             analyses={analyses}
