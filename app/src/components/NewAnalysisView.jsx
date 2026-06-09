@@ -166,7 +166,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
           {t(title)}
         </label>
 
-        <div className="flex items-center gap-1.5 flex-wrap justify-end">
+        <div className="flex items-center gap-1.5 flex-wrap justify-start">
           {/* Saved résumés (résumé field only) — load + save live in one menu */}
           {savedItems && (
             <div className="relative">
@@ -184,7 +184,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
                 <>
                   <div className="fixed inset-0 z-20" onClick={() => setSavedOpen(false)} />
                   <div
-                    className="absolute right-0 mt-1 w-72 max-h-80 overflow-y-auto rounded-lg shadow-xl z-30 p-1.5"
+                    className="absolute left-0 mt-1 w-72 max-h-80 overflow-y-auto rounded-lg shadow-xl z-30 p-1.5"
                     style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)' }}
                   >
                     {/* Save current text */}
