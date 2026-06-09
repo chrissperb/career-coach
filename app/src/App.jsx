@@ -286,7 +286,7 @@ export default function App() {
           />
         )}
         {activeTab === 'new' && (
-          <NewAnalysisView onAnalysisCreated={addAnalysis} onOpenSettings={() => setShowSettings(true)} />
+          <NewAnalysisView onAnalysisCreated={addAnalysis} onOpenSettings={() => setShowSettings(true)} analyses={analyses} />
         )}
       </main>
 

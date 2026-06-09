@@ -5,11 +5,11 @@ import { useDictation, useSpeaker, sttSupported } from '../hooks/useSpeech.js'
 import { saveInterview, companyLogo } from '../lib/interviews.js'
 import { useLang } from '../i18n.jsx'
 
-// A small simulated panel — names/roles are generic so it fits any role.
+// A small simulated panel — roles are generic so it fits any job.
 const INTERVIEWERS = [
-  { name: 'Alex Morgan', role: 'Hiring Manager', color: '#6366f1' },
-  { name: 'Priya Shah', role: 'Team Lead', color: '#0ea5e9' },
-  { name: 'Sam Carter', role: 'Panel Interviewer', color: '#10b981' },
+  { name: 'Alessia Faye', role: 'Hiring Manager', color: '#6366f1' },
+  { name: 'Kennedy Keating', role: 'Team Lead', color: '#0ea5e9' },
+  { name: 'Tadika', role: 'Panel Interviewer', color: '#10b981' },
 ]
 
 const initials = name => name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
@@ -62,6 +62,7 @@ export default function InterviewMode({ analysis, onClose }) {
   const [rate, setRate] = useState(1.25) // TTS playback speed
   const [saved, setSaved] = useState(false)
   const startRef = useRef(null)
+  const recIdRef = useRef(null) // one record per session — re-pinning updates it
 
   const SPEEDS = [1, 1.25, 1.5, 1.75]
   const cycleSpeed = () => setRate(r => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length] ?? 1.25)
@@ -108,6 +109,7 @@ export default function InterviewMode({ analysis, onClose }) {
 
   // ── Interview turn loop ───────────────────────────────────────────────────────
   const askTurn = useCallback(async (userContent) => {
+    speaker.cancel() // stop any prior speech/watchdog before a new turn
     setPhase('thinking')
     setCaption('')
     setError('')
@@ -160,8 +162,9 @@ export default function InterviewMode({ analysis, onClose }) {
   async function saveToTracker() {
     if (phase === 'setup') return
     const m = analysis.metadata || {}
+    if (!recIdRef.current) recIdRef.current = `iv_${Date.now()}`
     const rec = {
-      id: `iv_${Date.now()}`,
+      id: recIdRef.current,
       date: Date.now(),
       durationSec: startRef.current ? Math.round((Date.now() - startRef.current) / 1000) : 0,
       company: m.company || '', jobTitle: m.jobTitle || '', candidateName: m.candidateName || '',
@@ -170,8 +173,7 @@ export default function InterviewMode({ analysis, onClose }) {
       transcript: messages.map(x => ({ role: x.role, content: x.content })),
     }
     await saveInterview(rec)
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2500)
+    setSaved(true) // stays pinned for the rest of the session; re-pin just updates the record
   }
 
   function submitAnswer() {
@@ -213,7 +215,7 @@ export default function InterviewMode({ analysis, onClose }) {
           {phase !== 'setup' && (
             <button
               onClick={saveToTracker}
-              title={t('Pin this interview to your tracker')}
+              title={saved ? t('Update your pinned interview') : t('Pin this interview to your tracker')}
               className={`h-9 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors ${saved ? 'bg-emerald-600 text-white' : 'bg-white/10 hover:bg-white/20 text-slate-200'}`}
             >
               {saved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />} {saved ? t('Pinned') : t('Pin')}

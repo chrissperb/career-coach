@@ -71,6 +71,7 @@ export function useDictation({ onResult, lang = 'en-US' } = {}) {
 export function useSpeaker() {
   const [speaking, setSpeaking] = useState(false)
   const voiceRef = useRef(null)
+  const pollRef = useRef(null)
 
   useEffect(() => {
     if (!ttsSupported) return
@@ -87,20 +88,51 @@ export function useSpeaker() {
     return () => { window.speechSynthesis.onvoiceschanged = null }
   }, [])
 
+  const clearPoll = () => { if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null } }
+
   const speak = useCallback((text, { onEnd, rate = 1, pitch = 1 } = {}) => {
     if (!ttsSupported || !text) { onEnd?.(); return }
-    window.speechSynthesis.cancel()
+    const synth = window.speechSynthesis
+    clearPoll()
+    synth.cancel()
+
+    let done = false
+    const finish = () => {
+      if (done) return
+      done = true
+      clearPoll()
+      setSpeaking(false)
+      onEnd?.()
+    }
+
     const u = new SpeechSynthesisUtterance(text)
     if (voiceRef.current) u.voice = voiceRef.current
     u.rate = rate
     u.pitch = pitch
-    u.onend = () => { setSpeaking(false); onEnd?.() }
-    u.onerror = () => { setSpeaking(false); onEnd?.() }
+    u.onend = finish
+    u.onerror = finish
     setSpeaking(true)
-    window.speechSynthesis.speak(u)
+    synth.speak(u)
+
+    // Chrome frequently never fires `onend` (and silently pauses long utterances).
+    // Drive completion off the engine's own state, with a length-based hard cap,
+    // so the caller's onEnd ALWAYS runs and the UI never hangs in "speaking".
+    const startedAt = Date.now()
+    const words = text.trim().split(/\s+/).length
+    const maxMs = Math.min(120000, (words / (2.2 * Math.max(0.5, rate))) * 1000 + 4000)
+    let everSpoke = false
+    pollRef.current = setInterval(() => {
+      if (synth.paused) { try { synth.resume() } catch {} } // undo Chrome auto-pause
+      if (synth.speaking) everSpoke = true
+      const elapsed = Date.now() - startedAt
+      const stalledAfterStart = everSpoke && !synth.speaking && !synth.pending
+      const neverStarted = !everSpoke && !synth.pending && elapsed > 1500
+      if (stalledAfterStart || neverStarted || elapsed > maxMs) finish()
+    }, 250)
   }, [])
 
   const cancel = useCallback(() => {
+    clearPoll()
     if (!ttsSupported) return
     window.speechSynthesis.cancel()
     setSpeaking(false)

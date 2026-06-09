@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { FileText, User, Loader2, AlertCircle, Paperclip, Link2, X, Check, Sparkles, KeyRound, FolderOpen, Trash2, Save } from 'lucide-react'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { analyze, QuotaError } from '../lib/api.js'
@@ -11,6 +11,17 @@ import { loadResumes, saveResume, removeResume, syncResumes } from '../lib/resum
 
 const SOURCE_LABEL = { upload: 'Uploaded', url: 'From URL', builder: 'Built', paste: 'Pasted' }
 const fmtResumeDate = ms => { try { return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) } catch { return '' } }
+
+// ── Candidate-name memory (so users — esp. recruiters — don't retype names) ──
+const CANDIDATES_LS = 'cc_candidates'
+function loadCandidates() { try { return JSON.parse(localStorage.getItem(CANDIDATES_LS) || '[]') } catch { return [] } }
+function rememberCandidate(name) {
+  const n = (name || '').trim()
+  if (!n) return
+  const list = loadCandidates().filter(x => x.toLowerCase() !== n.toLowerCase())
+  list.unshift(n)
+  try { localStorage.setItem(CANDIDATES_LS, JSON.stringify(list.slice(0, 50))) } catch {}
+}
 
 // ─── URL → text extraction ──────────────────────────────────────────────────
 
@@ -145,7 +156,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
     <div style={paperCard} className="p-5 flex flex-col gap-3">
 
       {/* Label row */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
         <label
           className="flex items-center gap-1.5 font-bold"
           style={{ fontFamily: 'Caveat, cursive', fontSize: '18px', color: 'var(--text-primary)' }}
@@ -154,18 +165,18 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
           {t(title)}
         </label>
 
-        <div className="flex items-center gap-1.5">
-          {/* Saved résumés picker (résumé field only) */}
+        <div className="flex items-center gap-1.5 flex-wrap justify-end">
+          {/* Saved résumés (résumé field only) — load + save live in one menu */}
           {savedItems && (
             <div className="relative">
               <button
                 onClick={() => setSavedOpen(o => !o)}
                 className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-all hover:opacity-80"
                 style={{ background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' }}
-                title={t('Load a résumé you saved earlier')}
+                title={t('Your saved résumés — load one or save the current text')}
               >
                 <FolderOpen className="w-3 h-3" />
-                {t('Saved')}{savedItems.length > 0 ? ` (${savedItems.length})` : ''}
+                {t('Saved résumés')}{savedItems.length > 0 ? ` (${savedItems.length})` : ''}
               </button>
 
               {savedOpen && (
@@ -175,10 +186,25 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
                     className="absolute right-0 mt-1 w-72 max-h-80 overflow-y-auto rounded-lg shadow-xl z-30 p-1.5"
                     style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)' }}
                   >
+                    {/* Save current text */}
+                    {value.trim() && (
+                      <button
+                        onClick={handleSaveCurrent}
+                        className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded text-xs font-semibold hover:opacity-80"
+                        style={{ color: '#047857' }}
+                      >
+                        {justSaved ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
+                        {justSaved ? t('Saved!') : t('Save current résumé')}
+                      </button>
+                    )}
+                    {value.trim() && savedItems.length > 0 && <div className="my-1 border-t" style={{ borderColor: 'var(--border-card)' }} />}
+
                     {savedItems.length === 0 ? (
-                      <p className="text-xs px-2 py-3 text-center" style={{ color: 'var(--text-muted)' }}>
-                        {t('No saved résumés yet. Upload or fetch one and it’s kept here for next time.')}
-                      </p>
+                      !value.trim() && (
+                        <p className="text-xs px-2 py-3 text-center" style={{ color: 'var(--text-muted)' }}>
+                          {t('No saved résumés yet. Upload or fetch one and it’s kept here for next time.')}
+                        </p>
+                      )
                     ) : (
                       savedItems.map(r => (
                         <div key={r.id} className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-black/5 dark:hover:bg-white/5">
@@ -201,19 +227,6 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
                 </>
               )}
             </div>
-          )}
-
-          {/* Save current text to library (résumé field only) */}
-          {savedItems && value.trim() && (
-            <button
-              onClick={handleSaveCurrent}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-all hover:opacity-80"
-              style={{ background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' }}
-              title={t('Save this résumé for reuse')}
-            >
-              {justSaved ? <Check className="w-3 h-3" /> : <Save className="w-3 h-3" />}
-              {justSaved ? t('Saved!') : t('Save')}
-            </button>
           )}
 
           {/* PDF button */}
@@ -325,7 +338,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings }) {
+export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings, analyses = [] }) {
   const { t } = useLang()
   const { provider, hasKey } = useSettings()
   const { user, enabled: authEnabled, signInWithGoogle } = useAuth()
@@ -337,12 +350,35 @@ export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings }) {
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
   const [library, setLibrary] = useState(() => loadResumes())
+  const [candidateHistory, setCandidateHistory] = useState(() => loadCandidates())
+  const candidateTouched = useRef(false)
 
   // Running on the operator's shared key (no own key, in production).
   const onTrial = !IS_LOCAL && !hasKey && !!TRIAL_URL
 
+  // Signed-in user's display name (Google gives full_name; fall back to email).
+  const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name ||
+    (user?.email ? user.email.split('@')[0] : '')
+
+  // Autocomplete suggestions: names used before + names on existing analyses.
+  const candidateSuggestions = useMemo(() => {
+    const fromAnalyses = (analyses || []).map(a => a?.metadata?.candidateName).filter(Boolean)
+    return [...new Set([...candidateHistory, ...fromAnalyses])]
+  }, [candidateHistory, analyses])
+
   // Pull the résumé library (and push local-only ones up) on mount / sign-in.
   useEffect(() => { syncResumes().then(setLibrary).catch(() => {}) }, [user])
+
+  // Prepopulate the candidate name (signed-in name, else most recent) so users —
+  // job-seekers especially — don't retype it. Only while the field is untouched.
+  useEffect(() => {
+    if (displayName) { rememberCandidate(displayName); setCandidateHistory(loadCandidates()) }
+    if (!candidateTouched.current && !candidateName) {
+      const def = displayName || loadCandidates()[0] || ''
+      if (def) setCandidateName(def)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayName])
 
   // Keep a résumé the user provided so it can be re-applied later.
   async function ingestResume({ text, source, name, url }) {
@@ -373,6 +409,8 @@ export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings }) {
       parsed.sourceJD = jd
       // Remember where the posting came from (URL fetch) so it's one tap away later.
       if (jobUrl) { parsed.metadata = parsed.metadata || {}; parsed.metadata.jobUrl = jobUrl }
+      // Remember the candidate name for prefill + suggestions next time.
+      rememberCandidate(candidateName); setCandidateHistory(loadCandidates())
       setProgress(t('Parsing results…'))
       onAnalysisCreated(parsed)
     } catch (err) {
@@ -472,20 +510,40 @@ export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings }) {
 
         <div style={paperCard} className="p-4">
           <label
-            className="block mb-2 font-bold"
+            className="flex items-center justify-between mb-2 font-bold gap-2"
             style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-primary)' }}
           >
-            <User className="w-4 h-4 inline mr-1 opacity-60" />
-            {t('Candidate Name')}
+            <span><User className="w-4 h-4 inline mr-1 opacity-60" />{t('Candidate Name')}</span>
+            {candidateName && (
+              <button
+                type="button"
+                onClick={() => { candidateTouched.current = true; setCandidateName('') }}
+                className="text-xs font-normal hover:opacity-70"
+                style={{ color: 'var(--text-muted)' }}
+                title={t('Clear — analyzing someone else')}
+              >
+                {t('clear')}
+              </button>
+            )}
           </label>
           <input
             type="text"
+            list="cc-candidate-suggestions"
             value={candidateName}
-            onChange={e => setCandidateName(e.target.value)}
+            onChange={e => { candidateTouched.current = true; setCandidateName(e.target.value) }}
             placeholder={t('e.g. Jane Smith')}
+            autoComplete="off"
             className="w-full text-sm focus:outline-none px-3 py-2 rounded-lg"
             style={inkInput}
           />
+          <datalist id="cc-candidate-suggestions">
+            {candidateSuggestions.map(n => <option key={n} value={n} />)}
+          </datalist>
+          {candidateSuggestions.length > 1 && (
+            <p className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
+              {t('Tip: start typing to pick from {count} saved names — or enter anyone new.', { count: candidateSuggestions.length })}
+            </p>
+          )}
         </div>
       </div>
 

@@ -314,13 +314,18 @@ const PT = {
   // Résumé library
   'Saved': 'Salvos',
   'Saved!': 'Salvo!',
+  'Saved résumés': 'Currículos salvos',
+  'Save current résumé': 'Salvar currículo atual',
+  'Your saved résumés — load one or save the current text': 'Seus currículos salvos — carregue um ou salve o texto atual',
   'Load a résumé you saved earlier': 'Carregar um currículo que você salvou antes',
   'Save this résumé for reuse': 'Salvar este currículo para reutilizar',
   'No saved résumés yet. Upload or fetch one and it’s kept here for next time.':
     'Nenhum currículo salvo ainda. Envie ou busque um e ele fica guardado aqui para a próxima vez.',
+  'Clear — analyzing someone else': 'Limpar — analisando outra pessoa',
+  'Tip: start typing to pick from {count} saved names — or enter anyone new.':
+    'Dica: comece a digitar para escolher entre {count} nomes salvos — ou insira qualquer pessoa nova.',
   '✓ Loaded “{name}”': '✓ Carregado “{name}”',
   'Uploaded': 'Enviado',
-  'From URL': 'Da URL',
   'Built': 'Gerado',
   'Pasted': 'Colado',
   'Résumé from URL': 'Currículo da URL',
@@ -382,6 +387,7 @@ const PT = {
 
   // Interview tracker
   'Pin this interview to your tracker': 'Fixar esta entrevista no seu rastreador',
+  'Update your pinned interview': 'Atualizar sua entrevista fixada',
   'Pin': 'Fixar',
   'Interview Tracker': 'Rastreador de Entrevistas',
   'No saved interviews yet. In Live Interview Mode, tap “Pin” to save a session here — with the date, length, company, and a snapshot from your camera.':
