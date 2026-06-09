@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { X, ChevronLeft, ChevronRight, Trash2, Clock, Calendar, MessageSquare, Video } from 'lucide-react'
+import { X, ChevronLeft, ChevronRight, Trash2, Clock, Calendar, MessageSquare, Video, ExternalLink } from 'lucide-react'
 import { loadInterviews, syncInterviews, removeInterview } from '../lib/interviews.js'
 import { useLang } from '../i18n.jsx'
 
@@ -95,6 +95,13 @@ export default function InterviewRolodex({ onClose }) {
                   <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {fmtDur(cur.durationSec || 0)}</span>
                 </div>
                 {cur.candidateName && <div className="text-xs text-slate-500 mt-1">{cur.candidateName}</div>}
+                {cur.jobUrl && (
+                  <a href={cur.jobUrl} target="_blank" rel="noopener noreferrer"
+                    className="text-xs text-indigo-300 hover:text-indigo-200 inline-flex items-center gap-1.5 mt-1 w-fit"
+                    title={t('Open the original job posting')}>
+                    <ExternalLink className="w-3.5 h-3.5" /> {t('View posting')}
+                  </a>
+                )}
 
                 {showTranscript ? (
                   <div className="flex-1 overflow-y-auto mt-3 space-y-2 border-t border-slate-700/50 pt-3 pr-1">

@@ -307,6 +307,10 @@ const PT = {
   'Synced to your account': 'Sincronizado na sua conta',
   'Sign in to sync across devices': 'Entre para sincronizar entre dispositivos',
 
+  // Job posting link
+  'Open the original job posting': 'Abrir a vaga original',
+  'View posting': 'Ver vaga',
+
   // Pro tab
   'Pro Tools': 'Ferramentas Pro',
   'Premium tools to take your application further. Pick one to get started.':

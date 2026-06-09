@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Building2, Calendar, MapPin, Search } from 'lucide-react'
+import { Building2, Calendar, MapPin, Search, ExternalLink } from 'lucide-react'
 import AssessmentCard from './AssessmentCard.jsx'
 import { getScoreConfig } from './ScoreBadge.jsx'
 import { SampleBanner, SampleStamp } from './SampleWatermark.jsx'
@@ -165,7 +165,32 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew 
                   {t('Candidate:')} <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{metadata.candidateName}</span>
                 </p>
               </div>
-              {metadata.jobNumber && <span className="text-xs shrink-0" style={{ color: 'var(--text-muted)' }}>Job #{metadata.jobNumber}</span>}
+              <div className="flex flex-col items-end gap-1 shrink-0">
+                {metadata.jobNumber && (
+                  metadata.jobUrl ? (
+                    <a
+                      href={metadata.jobUrl} target="_blank" rel="noopener noreferrer"
+                      className="text-xs inline-flex items-center gap-1 hover:underline transition-colors"
+                      style={{ color: '#0369a1' }}
+                      title={t('Open the original job posting')}
+                    >
+                      Job #{metadata.jobNumber} <ExternalLink className="w-3 h-3" />
+                    </a>
+                  ) : (
+                    <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Job #{metadata.jobNumber}</span>
+                  )
+                )}
+                {!metadata.jobNumber && metadata.jobUrl && (
+                  <a
+                    href={metadata.jobUrl} target="_blank" rel="noopener noreferrer"
+                    className="text-xs inline-flex items-center gap-1 hover:underline transition-colors"
+                    style={{ color: '#0369a1' }}
+                    title={t('Open the original job posting')}
+                  >
+                    <ExternalLink className="w-3 h-3" /> {t('View posting')}
+                  </a>
+                )}
+              </div>
             </div>
 
             <p

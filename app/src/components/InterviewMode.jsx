@@ -165,6 +165,7 @@ export default function InterviewMode({ analysis, onClose }) {
       date: Date.now(),
       durationSec: startRef.current ? Math.round((Date.now() - startRef.current) / 1000) : 0,
       company: m.company || '', jobTitle: m.jobTitle || '', candidateName: m.candidateName || '',
+      jobUrl: m.jobUrl || '',
       logo: companyLogo(m.company), snapshot: snapshot(),
       transcript: messages.map(x => ({ role: x.role, content: x.content })),
     }

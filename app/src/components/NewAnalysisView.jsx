@@ -88,7 +88,7 @@ const inkInput = {
 
 // ─── Reusable InputSection ───────────────────────────────────────────────────
 
-function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 14 }) {
+function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 14, onSourceUrl }) {
   const { t } = useLang()
   const [urlVisible, setUrlVisible] = useState(false)
   const [urlValue, setUrlValue] = useState('')
@@ -117,6 +117,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
     try {
       const text = await fetchURLText(url)
       onChange(text)
+      onSourceUrl?.(url)
       setUrlVisible(false)
       setStatus({ type: 'ok', msg: t('✓ Fetched from URL ({chars} chars)', { chars: text.length.toLocaleString() }) })
     } catch (err) {
@@ -168,7 +169,7 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
           {/* Clear */}
           {value && (
             <button
-              onClick={() => { onChange(''); setStatus(null) }}
+              onClick={() => { onChange(''); setStatus(null); onSourceUrl?.('') }}
               className="flex items-center gap-1 px-2 py-1 rounded text-xs transition-all hover:opacity-80"
               style={{ background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca' }}
               title={t('Clear text')}
@@ -254,6 +255,7 @@ export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings }) {
   const { provider, hasKey } = useSettings()
   const { user, enabled: authEnabled, signInWithGoogle } = useAuth()
   const [jd, setJd] = useState('')
+  const [jobUrl, setJobUrl] = useState('')
   const [resume, setResume] = useState('')
   const [candidateName, setCandidateName] = useState('')
   const [loading, setLoading] = useState(false)
@@ -277,6 +279,8 @@ export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings }) {
       // Keep the source text so the résumé builder can reuse it (user's own data).
       parsed.sourceResume = resume
       parsed.sourceJD = jd
+      // Remember where the posting came from (URL fetch) so it's one tap away later.
+      if (jobUrl) { parsed.metadata = parsed.metadata || {}; parsed.metadata.jobUrl = jobUrl }
       setProgress(t('Parsing results…'))
       onAnalysisCreated(parsed)
     } catch (err) {
@@ -400,6 +404,7 @@ export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings }) {
           icon={FileText}
           value={jd}
           onChange={setJd}
+          onSourceUrl={setJobUrl}
           placeholder="Paste the full job description — title, responsibilities, qualifications…
 Or use the buttons above to upload a PDF or fetch from a URL (e.g. a careers page link)."
         />
