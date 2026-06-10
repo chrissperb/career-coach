@@ -213,6 +213,43 @@ ${getLang() === 'pt' ? '9. Respond entirely in Brazilian Portuguese (pt-BR).' : 
 Start by responding to whatever the candidate says to kick off the session.`
 }
 
+// Upskilling / Growth plan — one-shot system prompt for the generic chat endpoint
+// (works on BYO key, local, or trial without a new backend "kind").
+export function upskillingSystemPrompt(analysis, band) {
+  const m = analysis.metadata || {}
+  const all = [
+    ...(analysis.responsibilities || []),
+    ...(analysis.requiredQualifications || []),
+    ...(analysis.preferredQualifications || []),
+  ]
+  const gaps = all
+    .map(i => ({ ...i, s: i.userMatchScore ?? i.matchScore }))
+    .filter(i => i.s != null && i.s <= 3)
+    .sort((a, b) => a.s - b.s)
+    .slice(0, 8)
+  const gapList = gaps.length
+    ? gaps.map(i => `- ${i.title}: ${i.description}`).join('\n')
+    : '- No major gaps — focus on deepening existing strengths and stretch areas.'
+
+  const framing = band === 'growth'
+    ? `The candidate is a strong-but-stretch fit (${m.overallScore}/100) — a GROWTH OPPORTUNITY. Be optimistic and momentum-building: they already bring a lot of relevant experience. Show how to close the remaining gaps and confidently position transferable experience now.`
+    : `The candidate is an emerging fit (${m.overallScore}/100) — a role to GROW INTO over time. Be encouraging and practical: frame the gaps as a concrete, achievable learning path, never as a rejection.`
+
+  return `You are an expert career-development coach. Build a focused upskilling plan for ${m.candidateName || 'the candidate'} targeting the role of ${m.jobTitle || 'this role'}${m.company ? ` at ${m.company}` : ''}.
+
+${framing}
+
+GAP / GROWTH AREAS (lowest match first):
+${gapList}
+
+Write a clear, motivating, skimmable plan in PLAIN TEXT — no markdown symbols (#, *). Use short UPPERCASE section headers and "•" bullets. Include:
+1. A 2-3 sentence encouraging overview.
+2. For each gap area: what to learn, a concrete first step, and the TYPES of resources to seek (courses, certifications, hands-on projects, communities) — name well-known, genuinely relevant options, but NEVER invent specific URLs.
+3. A "POSITION IT IN INTERVIEWS" section: how to honestly frame transferable experience and a growth mindset for these gaps.
+4. A simple 30 / 60 / 90-day focus.
+Keep it tight.${getLang() === 'pt' ? ' Responda inteiramente em português (pt-BR).' : ''}`
+}
+
 // ── Plain-text streaming helper (FastAPI + trial Edge Function) ────────────────
 async function readTextStream(res, onChunk) {
   const reader = res.body.getReader()

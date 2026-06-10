@@ -311,6 +311,27 @@ const PT = {
   'Open the original job posting': 'Abrir a vaga original',
   'View posting': 'Ver vaga',
 
+  // Upskilling / Growth Opportunity
+  'Upskilling': 'Capacitação',
+  'Upskilling Plan': 'Plano de Capacitação',
+  'Growth Opportunity': 'Oportunidade de Crescimento',
+  'Expert': 'Especialista',
+  'You’re an expert match for this role — no upskilling needed.':
+    'Você é um match especialista para esta vaga — não precisa de capacitação.',
+  'You already bring a lot to this role — it’s a stretch worth pursuing. Here’s how to close the remaining gaps and frame your experience with confidence.':
+    'Você já traz muito para esta vaga — é um desafio que vale a pena. Veja como fechar as lacunas restantes e apresentar sua experiência com confiança.',
+  'This is a role to grow into. Here’s a focused, achievable path to build the missing skills and get role-ready.':
+    'Esta é uma vaga para crescer com o tempo. Aqui está um caminho focado e viável para desenvolver as habilidades que faltam e ficar pronto para a vaga.',
+  'Focus areas': 'Áreas de foco',
+  'Add your API key in the sidebar to generate your plan.':
+    'Adicione sua chave de API na barra lateral para gerar seu plano.',
+  'Open Settings': 'Abrir Configurações',
+  'Building your plan…': 'Montando seu plano…',
+  'This is a growth opportunity — see how to grow into the role':
+    'Esta é uma oportunidade de crescimento — veja como crescer para a vaga',
+  'Build an upskilling plan to get role-ready':
+    'Monte um plano de capacitação para ficar pronto para a vaga',
+
   // Résumé library
   'Saved': 'Salvos',
   'Saved!': 'Salvo!',

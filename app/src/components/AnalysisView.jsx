@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react'
-import { Building2, Calendar, MapPin, Search, ExternalLink } from 'lucide-react'
+import { Building2, Calendar, MapPin, Search, ExternalLink, GraduationCap, TrendingUp, ChevronRight } from 'lucide-react'
 import AssessmentCard from './AssessmentCard.jsx'
 import { getScoreConfig } from './ScoreBadge.jsx'
 import { SampleBanner, SampleStamp } from './SampleWatermark.jsx'
+import { scoreBand } from './Upskilling.jsx'
 import { useLang } from '../i18n.jsx'
 
 // Recruiter-friendly verdict derived from the overall score.
@@ -83,7 +84,7 @@ function StatBar({ label, items }) {
   )
 }
 
-export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew }) {
+export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew, onUpskill }) {
   const { t } = useLang()
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [scoreFilter, setScoreFilter] = useState('all')
@@ -199,6 +200,27 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew 
             >
               {metadata.executiveSummary}
             </p>
+
+            {/* Upskilling / Growth CTA — shown for non-expert matches */}
+            {onUpskill && scoreBand(metadata.overallScore) !== 'expert' && (() => {
+              const growth = scoreBand(metadata.overallScore) === 'growth'
+              const accent = growth ? '#059669' : '#d97706'
+              return (
+                <button
+                  onClick={onUpskill}
+                  className="mt-3 w-full flex items-center gap-2.5 text-left text-sm p-3 rounded-lg transition-all hover:opacity-90"
+                  style={{ background: `${accent}14`, border: `1px solid ${accent}40`, color: accent }}
+                >
+                  {growth ? <TrendingUp className="w-4 h-4 shrink-0" /> : <GraduationCap className="w-4 h-4 shrink-0" />}
+                  <span className="flex-1 font-medium">
+                    {growth
+                      ? t('This is a growth opportunity — see how to grow into the role')
+                      : t('Build an upskilling plan to get role-ready')}
+                  </span>
+                  <ChevronRight className="w-4 h-4 shrink-0" />
+                </button>
+              )
+            })()}
 
             <div className="mt-5 grid grid-cols-3 gap-6">
               <StatBar label="Responsibilities" items={responsibilities} />

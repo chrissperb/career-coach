@@ -16,6 +16,21 @@ import seedData from './data/seed_analysis.json'
 
 const STORAGE_KEY = 'career_coach_analyses'
 
+// Compact label for the analysis switcher: keep the candidate name in full,
+// abbreviate an over-long job title, and append the company. Keeps a giant JD
+// title from blowing out the top-bar dropdown.
+function abbreviateTitle(title = '', max = 32) {
+  const t = title.trim()
+  if (t.length <= max) return t
+  return t.slice(0, max - 1).replace(/\s+\S*$/, '').trim() + '…'
+}
+function analysisLabel(a) {
+  if (!a?.metadata) return ''
+  const { candidateName, jobTitle, company } = a.metadata
+  const parts = [candidateName || 'Candidate', '—', abbreviateTitle(jobTitle)]
+  return company ? `${parts.join(' ')} @ ${company}` : parts.join(' ')
+}
+
 const TOUR_STEPS = [
   { target: 'nav', title: 'Welcome to Career Coach', body: 'Your match Analysis, Interview Prep, Pro tools, and starting a New Analysis. Let me show you around.' },
   { target: 'gauge', tab: 'analysis', title: 'Your match score', body: 'An at-a-glance score of how well the candidate fits this role, based on every responsibility and qualification.' },
@@ -51,6 +66,7 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false)
   const [showUpgrade, setShowUpgrade] = useState(false)
   const [recruiterCandidate, setRecruiterCandidate] = useState(null)
+  const [interviewIntent, setInterviewIntent] = useState(null) // e.g. 'upskilling' from the Analysis CTA
   const { lang, setLang, t } = useLang()
   const { user, enabled: authEnabled, signInWithGoogle } = useAuth()
   const { isPro, refreshPro } = usePro()
@@ -180,12 +196,13 @@ export default function App() {
             <select
               value={activeAnalysisId}
               onChange={e => setActiveAnalysisId(e.target.value)}
-              className="rounded-lg px-3 py-1.5 text-sm focus:outline-none"
-              style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
+              title={analysisLabel(activeAnalysis)}
+              className="rounded-lg px-3 py-1.5 text-sm focus:outline-none truncate"
+              style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a', maxWidth: '280px' }}
             >
               {analyses.map(a => (
                 <option key={a.id} value={a.id}>
-                  {a.metadata.candidateName} — {a.metadata.jobTitle}
+                  {analysisLabel(a)}
                 </option>
               ))}
             </select>
@@ -267,6 +284,7 @@ export default function App() {
             onUpdate={updateAnalysis}
             isSample={isSample}
             onStartNew={() => setActiveTab('new')}
+            onUpskill={() => { setInterviewIntent('upskilling'); setActiveTab('interview') }}
           />
         )}
         {activeTab === 'interview' && activeAnalysis && (
@@ -274,6 +292,8 @@ export default function App() {
             analysis={activeAnalysis}
             isSample={isSample}
             onOpenSettings={() => setShowSettings(true)}
+            openIntent={interviewIntent}
+            onIntentConsumed={() => setInterviewIntent(null)}
           />
         )}
         {activeTab === 'pro' && activeAnalysis && (

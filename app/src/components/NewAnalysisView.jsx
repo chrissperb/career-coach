@@ -408,8 +408,11 @@ export default function NewAnalysisView({ onAnalysisCreated, onOpenSettings, ana
       // Keep the source text so the résumé builder can reuse it (user's own data).
       parsed.sourceResume = resume
       parsed.sourceJD = jd
+      parsed.metadata = parsed.metadata || {}
+      // Stamp the real run date — the model's own "today" is unreliable.
+      parsed.metadata.analysisDate = new Date().toISOString().slice(0, 10)
       // Remember where the posting came from (URL fetch) so it's one tap away later.
-      if (jobUrl) { parsed.metadata = parsed.metadata || {}; parsed.metadata.jobUrl = jobUrl }
+      if (jobUrl) parsed.metadata.jobUrl = jobUrl
       // Remember the candidate name for prefill + suggestions next time.
       rememberCandidate(candidateName); setCandidateHistory(loadCandidates())
       setProgress(t('Parsing results…'))

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
-import { Send, RefreshCw, ChevronRight, ChevronLeft, Copy, Check, Sparkles, HelpCircle, Pin, StickyNote, X, Mic, Video } from 'lucide-react'
+import { Send, RefreshCw, ChevronRight, ChevronLeft, Copy, Check, Sparkles, HelpCircle, Pin, StickyNote, X, Mic, Video, GraduationCap, TrendingUp } from 'lucide-react'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { chat, interviewQuestions, interviewSystemPrompt, QuotaError } from '../lib/api.js'
 import { useSettings } from '../settings.jsx'
@@ -8,6 +8,7 @@ import { useDictation, sttSupported } from '../hooks/useSpeech.js'
 import { useLang } from '../i18n.jsx'
 import InterviewMode from './InterviewMode.jsx'
 import InterviewRolodex from './InterviewRolodex.jsx'
+import Upskilling, { scoreBand } from './Upskilling.jsx'
 import { loadInterviews } from '../lib/interviews.js'
 
 // ── Per-analysis interviewer questions: cache so each job/resume keeps its own set ──
@@ -371,7 +372,7 @@ function Message({ msg }) {
   )
 }
 
-export default function InterviewPrepView({ analysis, isSample, onOpenSettings }) {
+export default function InterviewPrepView({ analysis, isSample, onOpenSettings, openIntent, onIntentConsumed }) {
   const { t } = useLang()
   const { provider, hasKey } = useSettings()
   const [messages, setMessages] = useState([])
@@ -379,8 +380,16 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings }
   const [loading, setLoading] = useState(false)
   // Single in-content panel (mutually exclusive) — switching unmounts Live Interview
   // Mode so it releases its camera/mic when you leave it.
-  const [panel, setPanel] = useState(null) // null | 'interview'
+  const [panel, setPanel] = useState(null) // null | 'interview' | 'upskilling'
   const [showRolodex, setShowRolodex] = useState(false)
+  const band = scoreBand(analysis.metadata?.overallScore)
+
+  // Honor a request from the Analysis tab to jump straight into upskilling.
+  useEffect(() => {
+    if (openIntent === 'upskilling' && band !== 'expert') setPanel('upskilling')
+    if (openIntent) onIntentConsumed?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openIntent])
   const interviewCount = loadInterviews().length
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
@@ -543,6 +552,36 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings }
             )}
           </button>
 
+          {/* Upskilling / Growth Opportunity — framing depends on the match score;
+              greyed out for expert matches (85%+) who don't need it. */}
+          {band === 'expert' ? (
+            <button
+              disabled
+              title={t('You’re an expert match for this role — no upskilling needed.')}
+              className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-slate-300 bg-surface-800 border border-slate-700/50 opacity-50 cursor-not-allowed flex items-center gap-2"
+            >
+              <GraduationCap className="w-4 h-4 shrink-0" />
+              {t('Upskilling')}
+              <span className="ml-auto text-[9px] uppercase tracking-wider text-emerald-300">{t('Expert')}</span>
+            </button>
+          ) : band === 'growth' ? (
+            <button
+              onClick={() => setPanel('upskilling')}
+              className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 transition-all flex items-center gap-2 shadow-sm"
+            >
+              <TrendingUp className="w-4 h-4 shrink-0" />
+              {t('Growth Opportunity')}
+            </button>
+          ) : (
+            <button
+              onClick={() => setPanel('upskilling')}
+              className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 transition-all flex items-center gap-2 shadow-sm"
+            >
+              <GraduationCap className="w-4 h-4 shrink-0" />
+              {t('Upskilling')}
+            </button>
+          )}
+
           <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 mt-1 px-1">{t('Quick Start')}</p>
           {STARTER_PROMPTS.map(s => (
             <button
@@ -568,6 +607,8 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings }
       <div className="flex-1 flex flex-col min-w-0 relative">
         {panel === 'interview' ? (
           <InterviewMode analysis={analysis} onClose={() => setPanel(null)} />
+        ) : panel === 'upskilling' ? (
+          <Upskilling analysis={analysis} onClose={() => setPanel(null)} onOpenSettings={onOpenSettings} />
         ) : (
         <>
         {messages.length === 0 ? (
