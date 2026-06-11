@@ -7,6 +7,7 @@ const PT = {
   // Header / nav
   'Analysis': 'Análise',
   'Interview Prep': 'Preparação para Entrevista',
+  'Switch analysis': 'Trocar de análise',
   'Pro': 'Pro',
   '+ New Analysis': '+ Nova Análise',
   'Take a tour': 'Fazer um tour',

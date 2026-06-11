@@ -4,6 +4,7 @@ import AnalysisView from './components/AnalysisView.jsx'
 import InterviewPrepView from './components/InterviewPrepView.jsx'
 import ProView from './components/ProView.jsx'
 import NewAnalysisView from './components/NewAnalysisView.jsx'
+import AnalysisPicker from './components/AnalysisPicker.jsx'
 import Tour, { TOUR_FLAG } from './components/Tour.jsx'
 import SettingsModal from './components/Settings.jsx'
 import Upgrade from './components/Upgrade.jsx'
@@ -15,21 +16,6 @@ import { pullAnalyses, pushAnalysis } from './lib/analysesSync.js'
 import seedData from './data/seed_analysis.json'
 
 const STORAGE_KEY = 'career_coach_analyses'
-
-// Compact label for the analysis switcher: keep the candidate name in full,
-// abbreviate an over-long job title, and append the company. Keeps a giant JD
-// title from blowing out the top-bar dropdown.
-function abbreviateTitle(title = '', max = 32) {
-  const t = title.trim()
-  if (t.length <= max) return t
-  return t.slice(0, max - 1).replace(/\s+\S*$/, '').trim() + '…'
-}
-function analysisLabel(a) {
-  if (!a?.metadata) return ''
-  const { candidateName, jobTitle, company } = a.metadata
-  const parts = [candidateName || 'Candidate', '—', abbreviateTitle(jobTitle)]
-  return company ? `${parts.join(' ')} @ ${company}` : parts.join(' ')
-}
 
 const TOUR_STEPS = [
   { target: 'nav', title: 'Welcome to Career Coach', body: 'Your match Analysis, Interview Prep, Pro tools, and starting a New Analysis. Let me show you around.' },
@@ -193,19 +179,7 @@ export default function App() {
 
         <div className="flex items-center gap-2" style={{ perspective: '500px' }}>
           {analyses.length > 1 && (
-            <select
-              value={activeAnalysisId}
-              onChange={e => setActiveAnalysisId(e.target.value)}
-              title={analysisLabel(activeAnalysis)}
-              className="rounded-lg px-3 py-1.5 text-sm focus:outline-none truncate"
-              style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a', maxWidth: '280px' }}
-            >
-              {analyses.map(a => (
-                <option key={a.id} value={a.id}>
-                  {analysisLabel(a)}
-                </option>
-              ))}
-            </select>
+            <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} />
           )}
 
           {/* Sync status (Pro) */}
