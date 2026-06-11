@@ -39,69 +39,134 @@ function loadPeople(id) {
   return [{ url: '', role: 'Recruiter' }, { url: '', role: 'Hiring Manager' }]
 }
 
-// ── Tiny Markdown renderer (headings / bullets / bold) for the package view ──
-function renderInline(text) {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((p, i) =>
-    /^\*\*[^*]+\*\*$/.test(p) ? <strong key={i} className="text-slate-100">{p.slice(2, -2)}</strong> : <span key={i}>{p}</span>)
+// ── Markdown → document on "paper": headings, bold/italic/code, ordered &
+// unordered lists, tables, blockquotes, and rules — so the package reads like a
+// real briefing you just pulled from a folder. ──
+const INK = '#33291a', INK_HEAD = '#4a3413', MUTED = '#7a6b50', RULE = '#d9c9a3', TH_BG = '#efe4c8'
+
+function mdInline(text) {
+  const nodes = []
+  let rest = text, k = 0
+  const re = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/
+  while (rest.length) {
+    const mt = rest.match(re)
+    if (!mt) { nodes.push(<span key={k++}>{rest}</span>); break }
+    if (mt.index > 0) nodes.push(<span key={k++}>{rest.slice(0, mt.index)}</span>)
+    const tok = mt[0]
+    if (tok.startsWith('**')) nodes.push(<strong key={k++}>{tok.slice(2, -2)}</strong>)
+    else if (tok.startsWith('`')) nodes.push(<code key={k++} className="px-1 py-0.5 rounded text-[0.85em]" style={{ background: TH_BG }}>{tok.slice(1, -1)}</code>)
+    else nodes.push(<em key={k++}>{tok.slice(1, -1)}</em>)
+    rest = rest.slice(mt.index + tok.length)
+  }
+  return nodes
 }
-function Markdown({ text }) {
-  const lines = (text || '').split('\n')
+const splitRow = l => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim())
+const isRow = l => /^\s*\|.*\|\s*$/.test(l)
+const isSep = l => /^[\s|:-]+$/.test(l) && l.includes('-') && l.includes('|')
+
+function MarkdownDoc({ text }) {
+  const lines = (text || '').replace(/\r/g, '').split('\n')
   const out = []
-  let list = []
-  const flush = () => { if (list.length) { out.push(<ul key={`ul${out.length}`} className="list-disc pl-5 space-y-1 my-2 text-slate-300">{list}</ul>); list = [] } }
-  lines.forEach((raw, i) => {
-    const line = raw.replace(/\r$/, '')
-    const bullet = line.match(/^\s*[-*]\s+(.*)/)
-    const numbered = line.match(/^\s*\d+\.\s+(.*)/)
-    if (bullet) { list.push(<li key={i}>{renderInline(bullet[1])}</li>); return }
-    if (numbered) { list.push(<li key={i}>{renderInline(numbered[1])}</li>); return }
-    flush()
+  let i = 0, key = 0
+  while (i < lines.length) {
+    const line = lines[i]
+    if (isRow(line) && i + 1 < lines.length && isSep(lines[i + 1])) {
+      const header = splitRow(line)
+      i += 2
+      const rows = []
+      while (i < lines.length && isRow(lines[i])) { rows.push(splitRow(lines[i])); i++ }
+      out.push(
+        <div key={key++} className="my-4 overflow-x-auto">
+          <table className="w-full text-sm border-collapse" style={{ color: INK }}>
+            <thead><tr>{header.map((c, j) => <th key={j} className="text-left font-bold px-3 py-1.5 border" style={{ borderColor: RULE, background: TH_BG }}>{mdInline(c)}</th>)}</tr></thead>
+            <tbody>{rows.map((r, ri) => <tr key={ri}>{r.map((c, j) => <td key={j} className="px-3 py-1.5 border align-top" style={{ borderColor: RULE }}>{mdInline(c)}</td>)}</tr>)}</tbody>
+          </table>
+        </div>
+      )
+      continue
+    }
     const h = line.match(/^(#{1,6})\s+(.*)/)
     if (h) {
       const lvl = h[1].length, txt = h[2]
-      if (lvl <= 1) out.push(<h2 key={i} className="text-xl font-bold text-slate-100 mt-6 mb-2">{renderInline(txt)}</h2>)
-      else if (lvl === 2) out.push(<h3 key={i} className="text-base font-semibold text-slate-100 mt-5 mb-1.5 pb-1 border-b border-slate-700/50">{renderInline(txt)}</h3>)
-      else out.push(<h4 key={i} className="text-xs font-semibold uppercase tracking-wide text-indigo-300 mt-3 mb-1">{renderInline(txt)}</h4>)
-      return
+      if (lvl <= 1) out.push(<h1 key={key++} className="text-2xl font-bold mt-1 mb-3" style={{ color: INK_HEAD }}>{mdInline(txt)}</h1>)
+      else if (lvl === 2) out.push(<h2 key={key++} className="text-lg font-bold mt-6 mb-2 pb-1" style={{ color: INK_HEAD, borderBottom: `2px solid ${RULE}` }}>{mdInline(txt)}</h2>)
+      else out.push(<h3 key={key++} className="text-sm font-bold uppercase tracking-wide mt-4 mb-1" style={{ color: '#9a6b1e' }}>{mdInline(txt)}</h3>)
+      i++; continue
     }
-    if (line.trim() === '') { out.push(<div key={i} className="h-2" />); return }
-    out.push(<p key={i} className="text-sm leading-relaxed text-slate-300 my-1.5">{renderInline(line)}</p>)
-  })
-  flush()
+    if (/^\s*([-*_])\1{2,}\s*$/.test(line)) { out.push(<hr key={key++} className="my-5" style={{ border: 0, borderTop: `1px solid ${RULE}` }} />); i++; continue }
+    if (/^\s*>\s?/.test(line)) {
+      const buf = []
+      while (i < lines.length && /^\s*>\s?/.test(lines[i])) { buf.push(lines[i].replace(/^\s*>\s?/, '')); i++ }
+      out.push(<blockquote key={key++} className="my-3 pl-3 py-1 text-sm italic" style={{ borderLeft: '4px solid #d9a441', color: MUTED }}>{mdInline(buf.join(' '))}</blockquote>)
+      continue
+    }
+    if (/^\s*([-*+]|\d+\.)\s+/.test(line)) {
+      const ordered = /^\s*\d+\.\s+/.test(line)
+      const items = []
+      while (i < lines.length && /^\s*([-*+]|\d+\.)\s+/.test(lines[i])) { items.push(lines[i].replace(/^\s*([-*+]|\d+\.)\s+/, '')); i++ }
+      const inner = items.map((it, j) => <li key={j} className="my-1 leading-relaxed">{mdInline(it)}</li>)
+      out.push(ordered
+        ? <ol key={key++} className="list-decimal pl-6 my-2 space-y-0.5" style={{ color: INK }}>{inner}</ol>
+        : <ul key={key++} className="list-disc pl-6 my-2 space-y-0.5" style={{ color: INK }}>{inner}</ul>)
+      continue
+    }
+    if (line.trim() === '') { i++; continue }
+    const para = [line]; i++
+    while (i < lines.length && lines[i].trim() !== '' && !/^(#{1,6}\s|\s*([-*+]|\d+\.)\s|\s*>|\s*\|)/.test(lines[i]) && !/^\s*([-*_])\1{2,}\s*$/.test(lines[i])) { para.push(lines[i]); i++ }
+    out.push(<p key={key++} className="text-sm leading-relaxed my-2" style={{ color: INK }}>{mdInline(para.join(' '))}</p>)
+  }
   return <div>{out}</div>
 }
 
-// ── Landing card: a manila "Special Delivery" envelope ───────────────────────
+// ── Landing card: a manila folder that "opens" on hover (the document inside
+// slides up) and reveals the package on click. ──
 export function PrepPackageCard({ onOpen }) {
   const { t } = useLang()
   return (
-    <button
-      onClick={onOpen}
-      className="relative w-full max-w-2xl rounded-lg text-left transition-all hover:-translate-y-1"
-      style={{ background: 'linear-gradient(160deg,#ecdcb0,#e0c98c)', boxShadow: '0 10px 30px rgba(0,0,0,0.35)', border: '1px solid #cdb277' }}
-    >
-      <div className="flex items-center gap-5 p-5 sm:p-6">
-        <div className="w-14 h-14 rounded-xl flex items-center justify-center shrink-0" style={{ background: '#5b4423', color: '#ecdcb0' }}>
-          <Mail className="w-7 h-7" />
+    <button onClick={onOpen} className="group relative w-full max-w-2xl text-left" style={{ perspective: '1000px' }}>
+      {/* the document inside — peeks out, and slides further up on hover */}
+      <div
+        className="absolute inset-x-6 -top-1 h-24 rounded-t-md transition-transform duration-300 ease-out group-hover:-translate-y-6"
+        style={{ background: '#fdfaf0', border: '1px solid #e7dcc0', boxShadow: '0 -3px 10px rgba(0,0,0,0.12)' }}
+      >
+        <div className="px-4 pt-3 space-y-1.5 opacity-70">
+          <div className="h-1.5 rounded" style={{ width: '58%', background: '#cbb98c' }} />
+          <div className="h-1.5 rounded" style={{ width: '86%', background: '#e0d2ac' }} />
+          <div className="h-1.5 rounded" style={{ width: '47%', background: '#e0d2ac' }} />
         </div>
-        <div className="min-w-0 flex-1">
-          <span className="block" style={{ fontFamily: 'Caveat, cursive', fontSize: '26px', fontWeight: 700, color: '#5b4423', lineHeight: 1.1 }}>
-            {t('Your Interview Prep Package')}
-          </span>
-          <span className="block text-sm mt-1" style={{ color: '#7a6033' }}>
-            {t('Add who you’re meeting and get a tailored game plan for the panel and the role.')}
-          </span>
+      </div>
+
+      {/* folder front cover */}
+      <div
+        className="relative rounded-lg p-5 sm:p-6 transition-transform duration-300 ease-out group-hover:-translate-y-0.5"
+        style={{ background: 'linear-gradient(160deg,#ecdcb0,#e0c98c)', border: '1px solid #cdb277', boxShadow: '0 12px 30px rgba(0,0,0,0.38)' }}
+      >
+        {/* folder tab */}
+        <div className="absolute -top-2.5 left-7 h-3 w-28 rounded-t-md" style={{ background: '#e6cf97', borderTop: '1px solid #cdb277', borderLeft: '1px solid #cdb277', borderRight: '1px solid #cdb277' }} />
+
+        <div className="flex items-center gap-5">
+          <div className="w-14 h-14 rounded-xl flex items-center justify-center shrink-0" style={{ background: '#5b4423', color: '#ecdcb0' }}>
+            <Mail className="w-7 h-7" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <span className="block" style={{ fontFamily: 'Caveat, cursive', fontSize: '28px', fontWeight: 700, color: '#5b4423', lineHeight: 1.05 }}>
+              {t('Prep Package')}
+            </span>
+            <span className="block text-sm mt-1" style={{ color: '#7a6033' }}>
+              {t('Add who you’re meeting and get a tailored game plan.')}
+            </span>
+          </div>
+          <ChevronRight className="w-5 h-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1" style={{ color: '#8a6a3a' }} />
         </div>
-        <span className="hidden sm:inline-flex items-center gap-1 text-xs font-bold shrink-0" style={{ color: '#5b4423' }}>
-          {t('Open')} <ChevronRight className="w-4 h-4" />
+
+        {/* faded rubber "CONFIDENTIAL" stamp, inside the cover */}
+        <span
+          className="pointer-events-none absolute right-3 bottom-2.5 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.18em] select-none"
+          style={{ transform: 'rotate(-9deg)', color: 'rgba(150,38,30,0.34)', border: '2px solid rgba(150,38,30,0.30)', borderRadius: 4 }}
+        >
+          {t('Confidential')}
         </span>
       </div>
-      <span
-        className="absolute -top-2.5 right-5 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider"
-        style={{ transform: 'rotate(-6deg)', color: '#b3261e', border: '2px solid #b3261e', borderRadius: 4, background: 'rgba(255,255,255,0.55)' }}
-      >
-        {t('Special Delivery')}
-      </span>
     </button>
   )
 }
@@ -157,7 +222,7 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
         messages: [{ role: 'user', content: 'Generate my interview prep package.' }],
         systemPrompt: prepPackageSystemPrompt(analysis, enriched, notes, enrichedClients),
         onChunk: chunk => setPlan(chunk),
-        maxTokens: 4096,
+        maxTokens: 8192,
       })
       const when = new Date().toISOString()
       setGeneratedAt(when)
@@ -192,7 +257,7 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
       <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-700/50 shrink-0">
         <div className="flex items-center gap-2">
           <Mail className="w-5 h-5 text-amber-300" />
-          <h2 className="text-slate-100" style={{ fontFamily: 'Caveat, cursive', fontSize: '26px', fontWeight: 700 }}>{t('Interview Prep Package')}</h2>
+          <h2 className="text-slate-100" style={{ fontFamily: 'Caveat, cursive', fontSize: '26px', fontWeight: 700 }}>{t('Prep Package')}</h2>
           <span className="text-xs text-slate-500 hidden sm:inline">· {m.jobTitle} {m.company ? `@ ${m.company}` : ''}</span>
           {plan && !editing && generatedAt && <span className="text-[11px] text-slate-500 hidden md:inline">· {t('saved')} {fmtWhen(generatedAt)}</span>}
         </div>
@@ -321,8 +386,13 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
             <Loader2 className="w-5 h-5 animate-spin" /> {t('Assembling your package…')}
           </div>
         ) : (
-          <div className="max-w-2xl mx-auto">
-            <Markdown text={plan} />
+          // The package as a sheet of paper sitting in an open manila folder.
+          <div className="max-w-3xl mx-auto relative pt-3 pb-4">
+            <div className="absolute -inset-x-2 -top-1 bottom-3 rounded-lg" style={{ background: 'linear-gradient(160deg,#e6d199,#dcc184)' }} />
+            <div className="absolute -top-2 left-8 h-4 w-36 rounded-t-md" style={{ background: '#e6d199' }} />
+            <div className="relative rounded-md p-7 sm:p-10" style={{ background: '#faf6ea', boxShadow: '0 12px 34px rgba(0,0,0,0.4)' }}>
+              <MarkdownDoc text={plan} />
+            </div>
           </div>
         )}
       </div>

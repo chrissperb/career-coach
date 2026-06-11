@@ -313,11 +313,10 @@ const PT = {
   'View posting': 'Ver vaga',
 
   // Interview Prep Package
-  'Your Interview Prep Package': 'Seu Pacote de Preparação',
-  'Add who you’re meeting and get a tailored game plan for the panel and the role.':
-    'Adicione com quem você vai conversar e receba um plano sob medida para a banca e a vaga.',
-  'Special Delivery': 'Entrega Especial',
-  'Interview Prep Package': 'Pacote de Preparação para Entrevista',
+  'Prep Package': 'Pacote de Preparação',
+  'Add who you’re meeting and get a tailored game plan.':
+    'Adicione com quem você vai falar e receba um plano sob medida.',
+  'Confidential': 'Confidencial',
   'Who are you interviewing with?': 'Com quem você vai entrevistar?',
   'Paste each person’s LinkedIn URL and tag their role. We read the name from the link — we can’t open LinkedIn itself, so add a note if you want it sharper.':
     'Cole o LinkedIn de cada pessoa e marque o papel dela. Lemos o nome pelo link — não conseguimos abrir o LinkedIn em si, então adicione uma nota para deixar mais preciso.',

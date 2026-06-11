@@ -196,7 +196,7 @@ Deno.serve(async (req) => {
     if (kind === 'chat') {
       // Allow callers (e.g. the prep package / upskilling plan) to request a
       // longer completion; cap it so the shared key stays bounded.
-      const chatMax = Math.min(Math.max(Number(body.max_tokens) || 1024, 1024), 4096)
+      const chatMax = Math.min(Math.max(Number(body.max_tokens) || 1024, 1024), 8192)
       const upstream = await callClaude({ max_tokens: chatMax, system: body.system_prompt, messages: body.messages, stream: true })
       let tokens = 0, buffer = ''
       const encoder = new TextEncoder(), decoder = new TextDecoder()
