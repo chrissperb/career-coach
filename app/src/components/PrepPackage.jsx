@@ -159,12 +159,12 @@ export function PrepPackageCard({ onOpen }) {
           <ChevronRight className="w-5 h-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1" style={{ color: '#8a6a3a' }} />
         </div>
 
-        {/* faded rubber "CONFIDENTIAL" stamp, inside the cover */}
+        {/* faded rubber "SPECIAL DELIVERY" stamp, inside the cover */}
         <span
-          className="pointer-events-none absolute right-3 bottom-2.5 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.18em] select-none"
-          style={{ transform: 'rotate(-9deg)', color: 'rgba(150,38,30,0.34)', border: '2px solid rgba(150,38,30,0.30)', borderRadius: 4 }}
+          className="pointer-events-none absolute right-3 bottom-2.5 px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] leading-[1.05] text-center select-none"
+          style={{ transform: 'rotate(-9deg)', color: 'rgba(150,38,30,0.34)', border: '2px solid rgba(150,38,30,0.30)', borderRadius: 4, maxWidth: 86 }}
         >
-          {t('Confidential')}
+          {t('Special Delivery')}
         </span>
       </div>
     </button>

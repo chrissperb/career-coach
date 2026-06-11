@@ -316,7 +316,7 @@ const PT = {
   'Prep Package': 'Pacote de Preparação',
   'Add who you’re meeting and get a tailored game plan.':
     'Adicione com quem você vai falar e receba um plano sob medida.',
-  'Confidential': 'Confidencial',
+  'Special Delivery': 'Entrega Especial',
   'Who are you interviewing with?': 'Com quem você vai entrevistar?',
   'Paste each person’s LinkedIn URL and tag their role. We read the name from the link — we can’t open LinkedIn itself, so add a note if you want it sharper.':
     'Cole o LinkedIn de cada pessoa e marque o papel dela. Lemos o nome pelo link — não conseguimos abrir o LinkedIn em si, então adicione uma nota para deixar mais preciso.',
