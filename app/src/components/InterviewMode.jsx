@@ -81,7 +81,9 @@ export default function InterviewMode({ analysis, onClose }) {
     let cancelled = false
     async function initCam() {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+        // Video only — the self-view never needs audio; dictation handles the mic
+        // separately, so requesting audio here would needlessly hold the mic open.
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true })
         if (cancelled) { stream.getTracks().forEach(t => t.stop()); return }
         streamRef.current = stream
         if (videoRef.current) videoRef.current.srcObject = stream

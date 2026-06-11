@@ -46,7 +46,9 @@ export function useDictation({ onResult, lang = 'en-US' } = {}) {
       }
     }
     recRef.current = rec
-    return () => { wantRef.current = false; try { rec.stop() } catch {} }
+    // abort() (not stop()) releases the mic immediately — stop() can leave the
+    // browser mic indicator lit while it finishes processing.
+    return () => { wantRef.current = false; try { rec.abort() } catch {} }
   }, [lang])
 
   const start = useCallback(() => {
@@ -57,6 +59,8 @@ export function useDictation({ onResult, lang = 'en-US' } = {}) {
 
   const stop = useCallback(() => {
     wantRef.current = false
+    // abort() releases the microphone right away; stop() can keep it held open.
+    try { recRef.current?.abort() } catch {}
     try { recRef.current?.stop() } catch {}
     setListening(false)
     setInterim('')
