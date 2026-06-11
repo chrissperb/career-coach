@@ -25,11 +25,11 @@ export default function AnalysisPicker({ analyses, activeId, onSelect }) {
         onClick={() => setOpen(o => !o)}
         title={t('Switch analysis')}
         className="flex items-center gap-2.5 rounded-lg pl-2 pr-2.5 py-1.5 transition-colors hover:opacity-90"
-        style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', maxWidth: '320px' }}
+        style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', width: 'min(420px, 38vw)', minWidth: '240px' }}
       >
         <CompanyLogo company={m.company} size={30} />
-        <span className="flex flex-col min-w-0 text-left leading-tight">
-          <span className="text-sm font-semibold truncate" style={{ color: '#fef9ec' }}>{abbreviate(m.jobTitle, 34)}</span>
+        <span className="flex flex-col min-w-0 text-left leading-tight flex-1">
+          <span className="text-sm font-semibold truncate" style={{ color: '#fef9ec' }}>{abbreviate(m.jobTitle, 46)}</span>
           <span className="text-[11px] truncate" style={{ color: 'var(--text-header-muted)' }}>
             {m.candidateName}{m.company ? ` · ${m.company}` : ''}
           </span>
@@ -41,7 +41,7 @@ export default function AnalysisPicker({ analyses, activeId, onSelect }) {
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div
-            className="absolute right-0 mt-1.5 w-80 max-h-[70vh] overflow-y-auto rounded-xl shadow-2xl z-50 p-1.5"
+            className="absolute right-0 mt-1.5 w-[420px] max-w-[90vw] max-h-[70vh] overflow-y-auto rounded-xl shadow-2xl z-50 p-1.5"
             style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)' }}
           >
             {analyses.map(a => {
