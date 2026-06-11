@@ -250,6 +250,53 @@ Write a clear, motivating, skimmable plan in PLAIN TEXT — no markdown symbols 
 Keep it tight.${getLang() === 'pt' ? ' Responda inteiramente em português (pt-BR).' : ''}`
 }
 
+// Interview Prep Package — one-shot Markdown game plan for the role + the panel,
+// via the generic chat endpoint (no new backend "kind").
+export function prepPackageSystemPrompt(analysis, people = [], notes = '') {
+  const m = analysis.metadata || {}
+  const all = [
+    ...(analysis.responsibilities || []),
+    ...(analysis.requiredQualifications || []),
+    ...(analysis.preferredQualifications || []),
+  ]
+  const score = i => i.userMatchScore ?? i.matchScore
+  const strengths = all.filter(i => score(i) >= 4).slice(0, 6).map(i => `- ${i.title}`).join('\n') || '- (see analysis)'
+  const gaps = all.filter(i => score(i) <= 2).slice(0, 6).map(i => `- ${i.title}`).join('\n') || '- (none major)'
+  const panel = people.filter(p => p.url || p.name).length
+    ? people.filter(p => p.url || p.name).map(p => `- ${p.name || '(name unknown)'}${p.role ? ` — ${p.role}` : ''}${p.url ? ` (${p.url})` : ''}`).join('\n')
+    : '- (no interviewers provided — give strong general panel guidance)'
+  const lang = getLang() === 'pt' ? '\nWrite the entire package in Brazilian Portuguese (pt-BR).' : ''
+
+  return `You are an elite interview-prep coach. Produce a complete, ready-to-use INTERVIEW PREP PACKAGE in clean Markdown for ${m.candidateName || 'the candidate'} interviewing for ${m.jobTitle || 'the role'}${m.company ? ` at ${m.company}` : ''}.
+
+ROLE CONTEXT (from a prior fit analysis):
+Overall match: ${m.overallScore}/100. ${m.executiveSummary || ''}
+Top strengths to lead with:
+${strengths}
+Areas to manage / shore up:
+${gaps}
+
+INTERVIEW PANEL (people the candidate will meet):
+${panel}
+
+CANDIDATE NOTES:
+${notes || '(none provided)'}
+
+IMPORTANT: You cannot browse the web, so do NOT fabricate specific facts about the named people (their exact history, tenure, or posts). Infer likely priorities from each person's stated role/title, and give the candidate a short "what to look for on their LinkedIn" checklist for each.
+
+Structure the Markdown with these sections:
+# Interview Prep — ${m.jobTitle || 'Role'}${m.company ? ` @ ${m.company}` : ''}
+## Game plan (next 24-48h) — a tight, prioritized checklist
+## The role & what they're really hiring for
+## Your positioning — strengths to lead with, and how to handle gaps honestly
+## The panel — for EACH interviewer: their likely focus, what they'll probe, 2-3 tailored talking points, smart questions to ask THEM, and a quick profile-research checklist
+## Likely questions & your STAR stories — map concrete stories to the candidate's strengths
+## Smart questions to ask
+## Logistics & day-of checklist
+## Mindset — a short, confidence-building close
+Be specific and practical, tailored to THIS role, company, and candidate. Use Markdown headings, bold, and bullets.${lang}`
+}
+
 // ── Plain-text streaming helper (FastAPI + trial Edge Function) ────────────────
 async function readTextStream(res, onChunk) {
   const reader = res.body.getReader()

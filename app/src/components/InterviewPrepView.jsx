@@ -9,6 +9,7 @@ import { useLang } from '../i18n.jsx'
 import InterviewMode from './InterviewMode.jsx'
 import InterviewRolodex from './InterviewRolodex.jsx'
 import Upskilling, { scoreBand } from './Upskilling.jsx'
+import PrepPackage, { PrepPackageCard } from './PrepPackage.jsx'
 import { loadInterviews } from '../lib/interviews.js'
 
 // ── Per-analysis interviewer questions: cache so each job/resume keeps its own set ──
@@ -408,6 +409,7 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
   const [questionsError, setQuestionsError] = useState('')
   const [pins, setPins] = useState(() => loadPins(analysis.id))
   const [showCueCards, setShowCueCards] = useState(false)
+  const [showPrep, setShowPrep] = useState(false)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -626,6 +628,11 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
                 onTogglePin={togglePin}
               />
 
+              {/* Interview Prep Package — manila "special delivery" envelope */}
+              <div className="w-full flex flex-col items-center gap-3 border-t border-slate-700/40 pt-8">
+                <PrepPackageCard onOpen={() => setShowPrep(true)} />
+              </div>
+
               {/* Mock interview entry */}
               <div className="w-full max-w-md flex flex-col items-center gap-4 border-t border-slate-700/40 pt-8">
                 <div className="text-center">
@@ -718,6 +725,8 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
     )}
 
     {showRolodex && <InterviewRolodex onClose={() => setShowRolodex(false)} />}
+
+    {showPrep && <PrepPackage analysis={analysis} onClose={() => setShowPrep(false)} onOpenSettings={onOpenSettings} />}
 
     </>
   )

@@ -312,6 +312,32 @@ const PT = {
   'Open the original job posting': 'Abrir a vaga original',
   'View posting': 'Ver vaga',
 
+  // Interview Prep Package
+  'Your Interview Prep Package': 'Seu Pacote de Preparação',
+  'Add who you’re meeting and get a tailored game plan for the panel and the role.':
+    'Adicione com quem você vai conversar e receba um plano sob medida para a banca e a vaga.',
+  'Special Delivery': 'Entrega Especial',
+  'Interview Prep Package': 'Pacote de Preparação para Entrevista',
+  'Who are you interviewing with?': 'Com quem você vai entrevistar?',
+  'Paste each person’s LinkedIn URL and tag their role. We read the name from the link — we can’t open LinkedIn itself, so add a note if you want it sharper.':
+    'Cole o LinkedIn de cada pessoa e marque o papel dela. Lemos o nome pelo link — não conseguimos abrir o LinkedIn em si, então adicione uma nota para deixar mais preciso.',
+  'Add interviewer': 'Adicionar entrevistador',
+  'Notes (optional)': 'Notas (opcional)',
+  'Anything you know — their background, mutual context, what the day looks like…':
+    'Tudo que você souber — histórico, contexto em comum, como será o dia…',
+  'Generate prep package': 'Gerar pacote de preparação',
+  'Regenerate package': 'Gerar pacote novamente',
+  'Assembling your package…': 'Montando seu pacote…',
+  'Add your API key in the sidebar to generate your package.':
+    'Adicione sua chave de API na barra lateral para gerar seu pacote.',
+  'Download .md': 'Baixar .md',
+  'Edit / regenerate': 'Editar / gerar de novo',
+  'Recruiter': 'Recrutador(a)',
+  'Skip-level / Bar Raiser': 'Skip-level / Bar Raiser',
+  'Other': 'Outro',
+  'Open': 'Abrir',
+  'Remove': 'Remover',
+
   // Upskilling / Growth Opportunity
   'Upskilling': 'Capacitação',
   'Upskilling Plan': 'Plano de Capacitação',
