@@ -65,6 +65,7 @@ export default function Upskilling({ analysis, onClose, onOpenSettings }) {
         messages: [{ role: 'user', content: 'Create my upskilling plan based on the gap areas.' }],
         systemPrompt: upskillingSystemPrompt(analysis, band),
         onChunk: chunk => setPlan(chunk),
+        maxTokens: 2048,
       })
       try { localStorage.setItem(planKey(analysis.id), text) } catch {}
     } catch (err) {

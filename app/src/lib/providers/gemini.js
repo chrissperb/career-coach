@@ -40,14 +40,14 @@ export default {
     return partsText(await res.json())
   },
 
-  async stream({ system, messages, key, model, onChunk }) {
+  async stream({ system, messages, key, model, onChunk, maxTokens = 1024 }) {
     const res = await fetch(`${BASE}/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
         contents: toContents(messages),
-        generationConfig: { maxOutputTokens: 1024 },
+        generationConfig: { maxOutputTokens: maxTokens },
       }),
     })
     if (!res.ok) throw await errorFrom(res)

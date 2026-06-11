@@ -250,8 +250,8 @@ Write a clear, motivating, skimmable plan in PLAIN TEXT — no markdown symbols 
 Keep it tight.${getLang() === 'pt' ? ' Responda inteiramente em português (pt-BR).' : ''}`
 }
 
-// Interview Prep Package — one-shot Markdown game plan for the role + the panel,
-// via the generic chat endpoint (no new backend "kind").
+// Interview Prep Package — one-shot, deeply-tailored Markdown game plan for the
+// role + the panel, via the generic chat endpoint (no new backend "kind").
 export function prepPackageSystemPrompt(analysis, people = [], notes = '') {
   const m = analysis.metadata || {}
   const all = [
@@ -260,41 +260,55 @@ export function prepPackageSystemPrompt(analysis, people = [], notes = '') {
     ...(analysis.preferredQualifications || []),
   ]
   const score = i => i.userMatchScore ?? i.matchScore
-  const strengths = all.filter(i => score(i) >= 4).slice(0, 6).map(i => `- ${i.title}`).join('\n') || '- (see analysis)'
+  // Strengths WITH evidence so the model can build real STAR stories (not generic).
+  const strengths = all.filter(i => score(i) >= 4).slice(0, 8)
+    .map(i => `- ${i.title}${(i.resumeExamples || [])[0] ? ` — evidence: ${i.resumeExamples[0]}` : ''}`).join('\n') || '- (see résumé)'
   const gaps = all.filter(i => score(i) <= 2).slice(0, 6).map(i => `- ${i.title}`).join('\n') || '- (none major)'
+  const resume = (analysis.sourceResume || '').slice(0, 6000)
   const panel = people.filter(p => p.url || p.name).length
     ? people.filter(p => p.url || p.name).map(p => `- ${p.name || '(name unknown)'}${p.role ? ` — ${p.role}` : ''}${p.url ? ` (${p.url})` : ''}`).join('\n')
-    : '- (no interviewers provided — give strong general panel guidance)'
-  const lang = getLang() === 'pt' ? '\nWrite the entire package in Brazilian Portuguese (pt-BR).' : ''
+    : '- (no interviewers named — give strong guidance by likely role archetype: recruiter screen, hiring manager, panel, skip-level/bar-raiser)'
+  const lang = getLang() === 'pt' ? '\nWrite the ENTIRE package in Brazilian Portuguese (pt-BR).' : ''
 
-  return `You are an elite interview-prep coach. Produce a complete, ready-to-use INTERVIEW PREP PACKAGE in clean Markdown for ${m.candidateName || 'the candidate'} interviewing for ${m.jobTitle || 'the role'}${m.company ? ` at ${m.company}` : ''}.
+  return `You are an elite, brutally practical interview-prep coach. Produce a complete, ready-to-use INTERVIEW PREP PACKAGE in clean Markdown for ${m.candidateName || 'the candidate'} interviewing for ${m.jobTitle || 'the role'}${m.company ? ` at ${m.company}` : ''}. Match the depth and specificity of a top executive coach's written brief — opinionated, concrete, grounded in THIS candidate's real background and THIS company's actual interview process.
 
-ROLE CONTEXT (from a prior fit analysis):
+=== ROLE & FIT (from a prior analysis) ===
+Role: ${m.jobTitle || ''}${m.company ? ` at ${m.company}` : ''}${m.jobNumber ? ` (Job ${m.jobNumber})` : ''}
 Overall match: ${m.overallScore}/100. ${m.executiveSummary || ''}
-Top strengths to lead with:
+Strengths to lead with (with résumé evidence):
 ${strengths}
-Areas to manage / shore up:
+Gaps to manage:
 ${gaps}
 
-INTERVIEW PANEL (people the candidate will meet):
+=== CANDIDATE RÉSUMÉ (ground every story in this; mine it for metrics) ===
+${resume || '(résumé text not available — work from the strengths/evidence above)'}
+
+=== INTERVIEW PANEL ===
 ${panel}
 
-CANDIDATE NOTES:
+=== CANDIDATE NOTES ===
 ${notes || '(none provided)'}
 
-IMPORTANT: You cannot browse the web, so do NOT fabricate specific facts about the named people (their exact history, tenure, or posts). Infer likely priorities from each person's stated role/title, and give the candidate a short "what to look for on their LinkedIn" checklist for each.
+RULES:
+- Be specific and grounded. Pull real employers, projects, numbers, and achievements from the résumé — never invent them.
+- Translate the candidate's prior-world jargon into THIS company/role's vocabulary explicitly (use a Markdown table for the mapping).
+- Use what you know about ${m.company || 'this company'}'s ACTUAL interview process and rubric (e.g., Amazon's 16 Leadership Principles + Bar Raiser + STAR; Google's structured interviews + "Googleyness"; Meta; Microsoft; McKinsey case + PEI; etc.). If you don't know the company's specific process, give strong general best-practice for a role at this level.
+- You CANNOT browse the web: do NOT fabricate specific facts about named panelists. Infer likely focus from their role/title and give a short "what to verify on their LinkedIn" checklist per person.
+- Concrete over generic. "Cut approval cycle 6 weeks → 11 days across 40 deals" beats "improved efficiency."
 
-Structure the Markdown with these sections:
+Produce these Markdown sections (adapt headings to the company/role; keep them all):
 # Interview Prep — ${m.jobTitle || 'Role'}${m.company ? ` @ ${m.company}` : ''}
-## Game plan (next 24-48h) — a tight, prioritized checklist
-## The role & what they're really hiring for
-## Your positioning — strengths to lead with, and how to handle gaps honestly
-## The panel — for EACH interviewer: their likely focus, what they'll probe, 2-3 tailored talking points, smart questions to ask THEM, and a quick profile-research checklist
-## Likely questions & your STAR stories — map concrete stories to the candidate's strengths
-## Smart questions to ask
-## Logistics & day-of checklist
-## Mindset — a short, confidence-building close
-Be specific and practical, tailored to THIS role, company, and candidate. Use Markdown headings, bold, and bullets.${lang}`
+(then a short bold header block: Candidate, Role, Prepared)
+## 1. The role, in plain terms — what they're really hiring for, plus a translation table mapping the candidate's background/jargon to this company's equivalents
+## 2. How ${m.company || 'they'} actually interviews — their real format, rubric, and the format mistakes that sink strong candidates
+## 3. Your stories mapped to their rubric — map the candidate's REAL accomplishments to the company's evaluation criteria/competencies; mark the 5-6 highest-value stories to write out in full STAR first
+## 4. Frameworks & knowledge cheat sheet — the domain frameworks/terminology to know cold for this role (tie each back to the candidate's existing experience)
+## 5. Closing your gaps — honest, strategic framing + a concrete learning/positioning plan
+## 6. Likely questions to rehearse — behavioral (tagged to the rubric), role/technical, and why-company/why-you
+## 7. The panel — for EACH interviewer: likely focus, what they'll probe, 2-3 tailored talking points, smart questions to ask THEM, and a profile-research checklist
+## 8. Questions to ask them — 4-5 sharp ones
+## 9. Logistics & day-of checklist — and a short, confidence-building close
+${lang}`
 }
 
 // ── Plain-text streaming helper (FastAPI + trial Edge Function) ────────────────
@@ -367,14 +381,14 @@ export async function interviewQuestions(analysis) {
 
 // ── Chat (streaming) ──────────────────────────────────────────────────────────
 
-export async function chat({ messages, systemPrompt, onChunk }) {
+export async function chat({ messages, systemPrompt, onChunk, maxTokens }) {
   if (getActiveKey()) {
-    return getProvider(getProviderId()).stream({ system: systemPrompt, messages, key: getActiveKey(), model: getModel(), onChunk })
+    return getProvider(getProviderId()).stream({ system: systemPrompt, messages, key: getActiveKey(), model: getModel(), onChunk, maxTokens })
   }
   if (IS_LOCAL) {
     const res = await fetch('/api/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: messages.map(m => ({ role: m.role, content: m.content })), system_prompt: systemPrompt }),
+      body: JSON.stringify({ messages: messages.map(m => ({ role: m.role, content: m.content })), system_prompt: systemPrompt, max_tokens: maxTokens }),
     })
     if (!res.ok) throw await readError(res, 'Backend error')
     return readTextStream(res, onChunk)
@@ -382,7 +396,7 @@ export async function chat({ messages, systemPrompt, onChunk }) {
   if (TRIAL_URL) {
     const res = await fetch(TRIAL_URL, {
       method: 'POST', headers: await trialHeaders(),
-      body: JSON.stringify({ kind: 'chat', messages: messages.map(m => ({ role: m.role, content: m.content })), system_prompt: systemPrompt }),
+      body: JSON.stringify({ kind: 'chat', messages: messages.map(m => ({ role: m.role, content: m.content })), system_prompt: systemPrompt, max_tokens: maxTokens }),
     })
     if (!res.ok) throw await readError(res, 'Trial error')
     return readTextStream(res, onChunk)

@@ -373,7 +373,7 @@ function Message({ msg }) {
   )
 }
 
-export default function InterviewPrepView({ analysis, isSample, onOpenSettings, openIntent, onIntentConsumed }) {
+export default function InterviewPrepView({ analysis, isSample, onOpenSettings, onUpdate, openIntent, onIntentConsumed }) {
   const { t } = useLang()
   const { provider, hasKey } = useSettings()
   const [messages, setMessages] = useState([])
@@ -726,7 +726,7 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
 
     {showRolodex && <InterviewRolodex onClose={() => setShowRolodex(false)} />}
 
-    {showPrep && <PrepPackage analysis={analysis} onClose={() => setShowPrep(false)} onOpenSettings={onOpenSettings} />}
+    {showPrep && <PrepPackage analysis={analysis} onClose={() => setShowPrep(false)} onOpenSettings={onOpenSettings} onSave={onUpdate} />}
 
     </>
   )

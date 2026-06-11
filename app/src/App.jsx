@@ -266,6 +266,7 @@ export default function App() {
             analysis={activeAnalysis}
             isSample={isSample}
             onOpenSettings={() => setShowSettings(true)}
+            onUpdate={updateAnalysis}
             openIntent={interviewIntent}
             onIntentConsumed={() => setInterviewIntent(null)}
           />

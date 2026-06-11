@@ -41,13 +41,13 @@ export default {
     return data.choices?.[0]?.message?.content || ''
   },
 
-  async stream({ system, messages, key, model, onChunk }) {
+  async stream({ system, messages, key, model, onChunk, maxTokens = 1024 }) {
     const res = await fetch(URL, {
       method: 'POST',
       headers: headers(key),
       body: JSON.stringify({
         model,
-        max_tokens: 1024,
+        max_tokens: maxTokens,
         stream: true,
         messages: toMessages(system, messages),
       }),

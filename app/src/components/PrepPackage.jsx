@@ -96,17 +96,24 @@ export function PrepPackageCard({ onOpen }) {
   )
 }
 
+const fmtWhen = iso => { try { return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) } catch { return '' } }
+
 // ── Overlay: build the people list, generate, read/copy/download the package ──
-export default function PrepPackage({ analysis, onClose, onOpenSettings }) {
+// The generated package is persisted ON the analysis (so it's saved, syncs with
+// the account, and is shown as-is) and only regenerated when the user edits the
+// panel / round and asks for it.
+export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave }) {
   const { t } = useLang()
   const { hasKey } = useSettings()
   const canCall = IS_LOCAL || hasKey || !!TRIAL_URL
   const m = analysis.metadata || {}
 
-  const [people, setPeople] = useState(() => loadPeople(analysis.id))
-  const [notes, setNotes] = useState('')
-  const [plan, setPlan] = useState(() => { try { return localStorage.getItem(pkgKey(analysis.id)) || '' } catch { return '' } })
-  const [editing, setEditing] = useState(() => { try { return !localStorage.getItem(pkgKey(analysis.id)) } catch { return true } })
+  const savedPlan = analysis.prepPackage || (() => { try { return localStorage.getItem(pkgKey(analysis.id)) || '' } catch { return '' } })()
+  const [people, setPeople] = useState(() => analysis.prepPeople?.length ? analysis.prepPeople : loadPeople(analysis.id))
+  const [notes, setNotes] = useState(analysis.prepNotes || '')
+  const [plan, setPlan] = useState(savedPlan)
+  const [generatedAt, setGeneratedAt] = useState(analysis.prepGeneratedAt || '')
+  const [editing, setEditing] = useState(!savedPlan)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
@@ -132,7 +139,13 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings }) {
         messages: [{ role: 'user', content: 'Generate my interview prep package.' }],
         systemPrompt: prepPackageSystemPrompt(analysis, enriched, notes),
         onChunk: chunk => setPlan(chunk),
+        maxTokens: 4096,
       })
+      const when = new Date().toISOString()
+      setGeneratedAt(when)
+      // Persist on the analysis so it's saved + synced and reused as-is until the
+      // user edits the panel and regenerates.
+      onSave?.({ ...analysis, prepPackage: text, prepPeople: people, prepNotes: notes, prepGeneratedAt: when })
       try {
         localStorage.setItem(pkgKey(analysis.id), text)
         localStorage.setItem(peopleKey(analysis.id), JSON.stringify(people))
@@ -163,6 +176,7 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings }) {
           <Mail className="w-5 h-5 text-amber-300" />
           <h2 className="text-slate-100" style={{ fontFamily: 'Caveat, cursive', fontSize: '26px', fontWeight: 700 }}>{t('Interview Prep Package')}</h2>
           <span className="text-xs text-slate-500 hidden sm:inline">· {m.jobTitle} {m.company ? `@ ${m.company}` : ''}</span>
+          {plan && !editing && generatedAt && <span className="text-[11px] text-slate-500 hidden md:inline">· {t('saved')} {fmtWhen(generatedAt)}</span>}
         </div>
         <div className="flex items-center gap-2">
           {plan && !editing && !loading && (
