@@ -44,7 +44,9 @@ function loadPeople(id) {
 // real briefing you just pulled from a folder. ──
 const INK = '#33291a', INK_HEAD = '#4a3413', MUTED = '#7a6b50', RULE = '#d9c9a3', TH_BG = '#efe4c8'
 // Faint fractal-noise grain so the sheet reads like real paper.
-const PAPER_NOISE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E\")"
+const PAPER_NOISE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E\")"
+// A patchy alpha mask so the stamp's ink looks eroded/distressed like real rubber.
+const STAMP_DISTRESS = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='48'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5' numOctaves='2' stitchTiles='stitch' result='t'/%3E%3CfeComponentTransfer in='t'%3E%3CfeFuncA type='discrete' tableValues='1 1 0 1 1 1 0 1 1 1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3C/svg%3E\")"
 
 function mdInline(text) {
   const nodes = []
@@ -161,10 +163,19 @@ export function PrepPackageCard({ onOpen }) {
           <ChevronRight className="w-5 h-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1" style={{ color: '#8a6a3a' }} />
         </div>
 
-        {/* "SPECIAL DELIVERY" rubber stamp, top-right of the cover */}
+        {/* "SPECIAL DELIVERY" rubber stamp, top-right — eroded ink via mask + multiply */}
         <span
           className="pointer-events-none absolute right-2.5 top-2.5 px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] leading-[1.05] text-center select-none"
-          style={{ transform: 'rotate(-8deg)', color: 'rgba(178,38,30,0.78)', border: '2px solid rgba(178,38,30,0.68)', borderRadius: 4, maxWidth: 86 }}
+          style={{
+            transform: 'rotate(-8deg)',
+            color: 'rgba(178,38,30,0.92)',
+            border: '2px solid rgba(178,38,30,0.82)',
+            borderRadius: 3,
+            maxWidth: 86,
+            mixBlendMode: 'multiply',
+            WebkitMaskImage: STAMP_DISTRESS, maskImage: STAMP_DISTRESS,
+            WebkitMaskSize: 'cover', maskSize: 'cover',
+          }}
         >
           {t('Special Delivery')}
         </span>
@@ -220,12 +231,24 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
       .map(c => ({ url: c.url.trim(), name: nameFromDomain(c.url) }))
     setLoading(true); setError(''); setPlan(''); setEditing(false)
     try {
-      const text = await chat({
-        messages: [{ role: 'user', content: 'Generate my interview prep package.' }],
-        systemPrompt: prepPackageSystemPrompt(analysis, enriched, notes, enrichedClients),
-        onChunk: chunk => setPlan(chunk),
-        maxTokens: 8192,
-      })
+      const systemPrompt = prepPackageSystemPrompt(analysis, enriched, notes, enrichedClients)
+      // Some backends cut a long stream short (token caps, Edge CPU limits). Keep
+      // resuming until the closing sections appear, so the package is never truncated.
+      const isComplete = txt => /(logistics|day-of|mindset)/i.test(txt.slice(-1400))
+      let full = ''
+      for (let pass = 0; pass < 4; pass++) {
+        const msgs = pass === 0
+          ? [{ role: 'user', content: 'Generate my interview prep package.' }]
+          : [
+              { role: 'user', content: 'Generate my interview prep package.' },
+              { role: 'assistant', content: full },
+              { role: 'user', content: 'Continue the package from exactly where you left off. Do not repeat anything already written; if you stopped mid-sentence, resume mid-sentence.' },
+            ]
+        const part = await chat({ messages: msgs, systemPrompt, onChunk: chunk => setPlan(full + chunk), maxTokens: 8192 })
+        full += part
+        if (isComplete(full) || part.trim().length < 40) break
+      }
+      const text = full
       const when = new Date().toISOString()
       setGeneratedAt(when)
       // Persist on the analysis so it's saved + synced and reused as-is until the
@@ -396,9 +419,9 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
           <div className="max-w-3xl mx-auto relative pt-3 pb-4">
             <div className="prep-no-print absolute -inset-x-2 -top-1 bottom-3 rounded-lg" style={{ background: 'linear-gradient(160deg,#e6d199,#dcc184)' }} />
             <div className="prep-no-print absolute -top-2 left-8 h-4 w-36 rounded-t-md" style={{ background: '#e6d199' }} />
-            <div id="prep-paper" className="relative rounded-md p-7 sm:p-10" style={{ background: '#faf6ea', backgroundImage: PAPER_NOISE, boxShadow: '0 12px 34px rgba(0,0,0,0.4), inset 0 0 70px rgba(120,90,40,0.06)' }}>
+            <div id="prep-paper" className="relative rounded-md p-7 sm:p-10" style={{ background: '#faf6ea', backgroundImage: `${PAPER_NOISE}, linear-gradient(180deg, rgba(255,255,255,0.45), rgba(255,250,235,0) 24%)`, boxShadow: '0 12px 34px rgba(0,0,0,0.4), inset 0 0 80px rgba(120,90,40,0.08)' }}>
               {/* Letterhead */}
-              <div className="flex items-center justify-between gap-3 mb-6 pb-3" style={{ borderBottom: `2px solid #e0c98c` }}>
+              <div className="flex items-center justify-between gap-3 mb-6 pb-3" style={{ borderBottom: `3px double #cdb277` }}>
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-md flex items-center justify-center" style={{ background: '#fbbf24', color: '#2c1f14', fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: 18 }}>CC</div>
                   <div className="leading-tight">

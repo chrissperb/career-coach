@@ -54,14 +54,17 @@ export default {
     if (!res.ok) throw await errorFrom(res)
     const reader = res.body.getReader()
     const decoder = new TextDecoder()
-    let acc = ''
+    let acc = '', buffer = ''
     while (true) {
       const { done, value } = await reader.read()
       if (done) break
-      for (const line of decoder.decode(value, { stream: true }).split('\n')) {
-        if (!line.startsWith('data: ')) continue
-        const data = line.slice(6)
-        if (data === '[DONE]') continue
+      buffer += decoder.decode(value, { stream: true })
+      const lines = buffer.split('\n')
+      buffer = lines.pop() ?? '' // keep the partial last line for the next read
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue
+        const data = line.slice(line.indexOf(':') + 1).trim()
+        if (!data || data === '[DONE]') continue
         try {
           const ev = JSON.parse(data)
           if (ev.type === 'content_block_delta' && ev.delta?.text) {
