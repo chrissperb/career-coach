@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Mail, X, Plus, Trash2, Copy, Check, Download, RefreshCw, Loader2, Sparkles, ChevronRight, Linkedin, Building2 } from 'lucide-react'
+import { Mail, X, Plus, Trash2, Copy, Check, Download, RefreshCw, Loader2, Sparkles, ChevronRight, Linkedin, Building2, Printer } from 'lucide-react'
 import { chat, prepPackageSystemPrompt } from '../lib/api.js'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { useSettings } from '../settings.jsx'
@@ -43,6 +43,8 @@ function loadPeople(id) {
 // unordered lists, tables, blockquotes, and rules — so the package reads like a
 // real briefing you just pulled from a folder. ──
 const INK = '#33291a', INK_HEAD = '#4a3413', MUTED = '#7a6b50', RULE = '#d9c9a3', TH_BG = '#efe4c8'
+// Faint fractal-noise grain so the sheet reads like real paper.
+const PAPER_NOISE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E\")"
 
 function mdInline(text) {
   const nodes = []
@@ -241,6 +243,7 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
   }
 
   function copy() { navigator.clipboard.writeText(plan); setCopied(true); setTimeout(() => setCopied(false), 1600) }
+  function print() { window.print() } // @media print isolates #prep-paper
   function download() {
     const blob = new Blob([plan], { type: 'text/markdown' })
     const url = URL.createObjectURL(blob)
@@ -269,6 +272,9 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
               </button>
               <button onClick={download} className="h-9 px-3 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold flex items-center gap-1.5">
                 <Download className="w-4 h-4" /> {t('Download .md')}
+              </button>
+              <button onClick={print} className="h-9 px-3 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold flex items-center gap-1.5">
+                <Printer className="w-4 h-4" /> {t('Print')}
               </button>
               <button onClick={() => setEditing(true)} className="h-9 px-3 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold flex items-center gap-1.5">
                 <RefreshCw className="w-4 h-4" /> {t('Edit / regenerate')}
@@ -388,9 +394,23 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
         ) : (
           // The package as a sheet of paper sitting in an open manila folder.
           <div className="max-w-3xl mx-auto relative pt-3 pb-4">
-            <div className="absolute -inset-x-2 -top-1 bottom-3 rounded-lg" style={{ background: 'linear-gradient(160deg,#e6d199,#dcc184)' }} />
-            <div className="absolute -top-2 left-8 h-4 w-36 rounded-t-md" style={{ background: '#e6d199' }} />
-            <div className="relative rounded-md p-7 sm:p-10" style={{ background: '#faf6ea', boxShadow: '0 12px 34px rgba(0,0,0,0.4)' }}>
+            <div className="prep-no-print absolute -inset-x-2 -top-1 bottom-3 rounded-lg" style={{ background: 'linear-gradient(160deg,#e6d199,#dcc184)' }} />
+            <div className="prep-no-print absolute -top-2 left-8 h-4 w-36 rounded-t-md" style={{ background: '#e6d199' }} />
+            <div id="prep-paper" className="relative rounded-md p-7 sm:p-10" style={{ background: '#faf6ea', backgroundImage: PAPER_NOISE, boxShadow: '0 12px 34px rgba(0,0,0,0.4), inset 0 0 70px rgba(120,90,40,0.06)' }}>
+              {/* Letterhead */}
+              <div className="flex items-center justify-between gap-3 mb-6 pb-3" style={{ borderBottom: `2px solid #e0c98c` }}>
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-md flex items-center justify-center" style={{ background: '#fbbf24', color: '#2c1f14', fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: 18 }}>CC</div>
+                  <div className="leading-tight">
+                    <div style={{ fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: 22, color: '#5b4423' }}>Career Coach</div>
+                    <div className="text-[10px] uppercase tracking-wider" style={{ color: '#9a7b48' }}>{t('Prep Package')}</div>
+                  </div>
+                </div>
+                <div className="text-[10px] text-right leading-tight" style={{ color: '#9a7b48' }}>
+                  {m.candidateName && <div className="font-semibold" style={{ color: '#7a6033' }}>{m.candidateName}</div>}
+                  {generatedAt && <div>{fmtWhen(generatedAt)}</div>}
+                </div>
+              </div>
               <MarkdownDoc text={plan} />
             </div>
           </div>

@@ -334,6 +334,7 @@ const PT = {
   'Add your API key in the sidebar to generate your package.':
     'Adicione sua chave de API na barra lateral para gerar seu pacote.',
   'Download .md': 'Baixar .md',
+  'Print': 'Imprimir',
   'Edit / regenerate': 'Editar / gerar de novo',
   'Recruiter': 'Recrutador(a)',
   'Skip-level / Bar Raiser': 'Skip-level / Bar Raiser',

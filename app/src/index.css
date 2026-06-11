@@ -150,3 +150,17 @@
 .prose-chat p { @apply mb-2 last:mb-0; }
 .prose-chat ul { @apply list-disc pl-4 mb-2 space-y-1; }
 .prose-chat strong { @apply text-slate-200 font-semibold; }
+
+/* Print only the Prep Package paper sheet (#prep-paper), as a clean document. */
+@media print {
+  body * { visibility: hidden !important; }
+  #prep-paper, #prep-paper * { visibility: visible !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  #prep-paper {
+    position: absolute !important; left: 0 !important; top: 0 !important;
+    width: 100% !important; max-width: none !important; margin: 0 !important;
+    padding: 24px 32px !important; box-shadow: none !important; border-radius: 0 !important;
+    background-image: none !important;
+  }
+  .prep-no-print { display: none !important; }
+  @page { margin: 12mm; }
+}
