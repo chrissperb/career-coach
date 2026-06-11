@@ -161,10 +161,10 @@ export function PrepPackageCard({ onOpen }) {
           <ChevronRight className="w-5 h-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1" style={{ color: '#8a6a3a' }} />
         </div>
 
-        {/* faded rubber "SPECIAL DELIVERY" stamp, inside the cover */}
+        {/* "SPECIAL DELIVERY" rubber stamp, top-right of the cover */}
         <span
-          className="pointer-events-none absolute right-3 bottom-2.5 px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] leading-[1.05] text-center select-none"
-          style={{ transform: 'rotate(-9deg)', color: 'rgba(150,38,30,0.34)', border: '2px solid rgba(150,38,30,0.30)', borderRadius: 4, maxWidth: 86 }}
+          className="pointer-events-none absolute right-2.5 top-2.5 px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] leading-[1.05] text-center select-none"
+          style={{ transform: 'rotate(-8deg)', color: 'rgba(178,38,30,0.78)', border: '2px solid rgba(178,38,30,0.68)', borderRadius: 4, maxWidth: 86 }}
         >
           {t('Special Delivery')}
         </span>
