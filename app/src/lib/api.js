@@ -252,7 +252,7 @@ Keep it tight.${getLang() === 'pt' ? ' Responda inteiramente em português (pt-B
 
 // Interview Prep Package — one-shot, deeply-tailored Markdown game plan for the
 // role + the panel, via the generic chat endpoint (no new backend "kind").
-export function prepPackageSystemPrompt(analysis, people = [], notes = '') {
+export function prepPackageSystemPrompt(analysis, people = [], notes = '', clients = []) {
   const m = analysis.metadata || {}
   const all = [
     ...(analysis.responsibilities || []),
@@ -268,6 +268,10 @@ export function prepPackageSystemPrompt(analysis, people = [], notes = '') {
   const panel = people.filter(p => p.url || p.name).length
     ? people.filter(p => p.url || p.name).map(p => `- ${p.name || '(name unknown)'}${p.role ? ` — ${p.role}` : ''}${p.url ? ` (${p.url})` : ''}`).join('\n')
     : '- (no interviewers named — give strong guidance by likely role archetype: recruiter screen, hiring manager, panel, skip-level/bar-raiser)'
+  const endClients = clients.filter(c => c.url || c.name)
+  const clientBlock = endClients.length
+    ? endClients.map(c => `- ${c.name || '(end client)'}${c.url ? ` (${c.url})` : ''}`).join('\n')
+    : ''
   const lang = getLang() === 'pt' ? '\nWrite the ENTIRE package in Brazilian Portuguese (pt-BR).' : ''
 
   return `You are an elite, brutally practical interview-prep coach. Produce a complete, ready-to-use INTERVIEW PREP PACKAGE in clean Markdown for ${m.candidateName || 'the candidate'} interviewing for ${m.jobTitle || 'the role'}${m.company ? ` at ${m.company}` : ''}. Match the depth and specificity of a top executive coach's written brief — opinionated, concrete, grounded in THIS candidate's real background and THIS company's actual interview process.
@@ -285,6 +289,9 @@ ${resume || '(résumé text not available — work from the strengths/evidence a
 
 === INTERVIEW PANEL ===
 ${panel}
+${clientBlock ? `\n=== END CLIENT(S) / DEPLOYMENT ===
+This is a staffing/consulting placement: the candidate would be placed or contracted (via the employer/firm above) to work AT the following end client(s). Treat the role context as "${m.company || 'the firm'} → end client below".
+${clientBlock}` : ''}
 
 === CANDIDATE NOTES ===
 ${notes || '(none provided)'}
@@ -306,8 +313,8 @@ Produce these Markdown sections (adapt headings to the company/role; keep them a
 ## 5. Closing your gaps — honest, strategic framing + a concrete learning/positioning plan
 ## 6. Likely questions to rehearse — behavioral (tagged to the rubric), role/technical, and why-company/why-you
 ## 7. The panel — for EACH interviewer: likely focus, what they'll probe, 2-3 tailored talking points, smart questions to ask THEM, and a profile-research checklist
-## 8. Questions to ask them — 4-5 sharp ones
-## 9. Logistics & day-of checklist — and a short, confidence-building close
+${endClients.length ? `## 8. End client & deployment context — for EACH end client: industry, business model, rough size/profile, recent context you know, what it's like to work there, the lingo/priorities of that space, and how to position yourself as a placed/contract resource (be clear about the staffing/consulting → client structure)\n` : ''}## ${endClients.length ? '9' : '8'}. Questions to ask them — 4-5 sharp ones
+## ${endClients.length ? '10' : '9'}. Logistics & day-of checklist — and a short, confidence-building close
 ${lang}`
 }
 

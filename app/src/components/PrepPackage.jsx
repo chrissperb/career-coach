@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Mail, X, Plus, Trash2, Copy, Check, Download, RefreshCw, Loader2, Sparkles, ChevronRight, Linkedin } from 'lucide-react'
+import { Mail, X, Plus, Trash2, Copy, Check, Download, RefreshCw, Loader2, Sparkles, ChevronRight, Linkedin, Building2 } from 'lucide-react'
 import { chat, prepPackageSystemPrompt } from '../lib/api.js'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { useSettings } from '../settings.jsx'
@@ -19,6 +19,16 @@ function nameFromLinkedIn(url) {
     .replace(/-/g, ' ')
     .trim()
     .replace(/\b\w/g, c => c.toUpperCase())
+}
+
+// "https://www.altria.com/about" → "Altria"
+function nameFromDomain(url) {
+  if (!url) return ''
+  try {
+    const u = /^https?:\/\//i.test(url) ? url : `https://${url}`
+    const core = new URL(u).hostname.replace(/^www\./, '').split('.')[0]
+    return core.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+  } catch { return '' }
 }
 
 function loadPeople(id) {
@@ -110,6 +120,7 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
 
   const savedPlan = analysis.prepPackage || (() => { try { return localStorage.getItem(pkgKey(analysis.id)) || '' } catch { return '' } })()
   const [people, setPeople] = useState(() => analysis.prepPeople?.length ? analysis.prepPeople : loadPeople(analysis.id))
+  const [clients, setClients] = useState(() => analysis.prepClients || [])
   const [notes, setNotes] = useState(analysis.prepNotes || '')
   const [plan, setPlan] = useState(savedPlan)
   const [generatedAt, setGeneratedAt] = useState(analysis.prepGeneratedAt || '')
@@ -128,16 +139,23 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
   function addPerson() { setPeople(prev => [...prev, { url: '', role: 'Panel Interviewer' }]) }
   function removePerson(i) { setPeople(prev => prev.filter((_, idx) => idx !== i)) }
 
+  function setClient(i, url) { setClients(prev => prev.map((c, idx) => idx === i ? { url } : c)) }
+  function addClient() { setClients(prev => [...prev, { url: '' }]) }
+  function removeClient(i) { setClients(prev => prev.filter((_, idx) => idx !== i)) }
+
   async function generate() {
     if (!canCall) { onOpenSettings?.(); return }
     const enriched = people
       .filter(p => p.url.trim() || p.name)
       .map(p => ({ url: p.url.trim(), role: p.role, name: nameFromLinkedIn(p.url) }))
+    const enrichedClients = clients
+      .filter(c => c.url.trim())
+      .map(c => ({ url: c.url.trim(), name: nameFromDomain(c.url) }))
     setLoading(true); setError(''); setPlan(''); setEditing(false)
     try {
       const text = await chat({
         messages: [{ role: 'user', content: 'Generate my interview prep package.' }],
-        systemPrompt: prepPackageSystemPrompt(analysis, enriched, notes),
+        systemPrompt: prepPackageSystemPrompt(analysis, enriched, notes, enrichedClients),
         onChunk: chunk => setPlan(chunk),
         maxTokens: 4096,
       })
@@ -145,7 +163,7 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
       setGeneratedAt(when)
       // Persist on the analysis so it's saved + synced and reused as-is until the
       // user edits the panel and regenerates.
-      onSave?.({ ...analysis, prepPackage: text, prepPeople: people, prepNotes: notes, prepGeneratedAt: when })
+      onSave?.({ ...analysis, prepPackage: text, prepPeople: people, prepClients: clients, prepNotes: notes, prepGeneratedAt: when })
       try {
         localStorage.setItem(pkgKey(analysis.id), text)
         localStorage.setItem(peopleKey(analysis.id), JSON.stringify(people))
@@ -234,9 +252,44 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
               })}
             </div>
 
-            <button onClick={addPerson} className="mt-3 text-xs text-indigo-300 hover:text-indigo-200 inline-flex items-center gap-1.5">
-              <Plus className="w-3.5 h-3.5" /> {t('Add interviewer')}
-            </button>
+            <div className="mt-3 flex items-center gap-4 flex-wrap">
+              <button onClick={addPerson} className="text-xs text-indigo-300 hover:text-indigo-200 inline-flex items-center gap-1.5">
+                <Plus className="w-3.5 h-3.5" /> {t('Add interviewer')}
+              </button>
+              <button onClick={addClient} className="text-xs text-emerald-300 hover:text-emerald-200 inline-flex items-center gap-1.5">
+                <Plus className="w-3.5 h-3.5" /> {t('Add end client')}
+              </button>
+            </div>
+
+            {/* End client / deployment (staffing or consulting placement) */}
+            {clients.length > 0 && (
+              <div className="mt-5">
+                <p className="text-sm text-slate-300 mb-1">{t('Where would you be deployed? (optional)')}</p>
+                <p className="text-xs text-slate-500 mb-3">{t('Placed or contracted by a firm to work at a client? Add the client’s website so the package covers that company, its industry, and how to work in that space.')}</p>
+                <div className="space-y-2.5">
+                  {clients.map((c, i) => {
+                    const nm = nameFromDomain(c.url)
+                    return (
+                      <div key={i} className="flex items-center gap-2">
+                        <div className="flex-1 min-w-0 flex items-center gap-2 rounded-lg bg-surface-800 border border-slate-700/60 px-3 py-2">
+                          <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                          <input
+                            value={c.url}
+                            onChange={e => setClient(i, e.target.value)}
+                            placeholder="https://www.endclient.com"
+                            className="flex-1 min-w-0 bg-transparent text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none"
+                          />
+                          {nm && <span className="text-xs text-slate-400 shrink-0 hidden sm:inline">{nm}</span>}
+                        </div>
+                        <button onClick={() => removeClient(i)} title={t('Remove')} className="text-slate-500 hover:text-rose-400 shrink-0 p-1">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
 
             <label className="block text-xs text-slate-400 mt-5 mb-1.5">{t('Notes (optional)')}</label>
             <textarea

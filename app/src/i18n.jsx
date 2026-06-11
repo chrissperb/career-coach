@@ -322,6 +322,10 @@ const PT = {
   'Paste each person’s LinkedIn URL and tag their role. We read the name from the link — we can’t open LinkedIn itself, so add a note if you want it sharper.':
     'Cole o LinkedIn de cada pessoa e marque o papel dela. Lemos o nome pelo link — não conseguimos abrir o LinkedIn em si, então adicione uma nota para deixar mais preciso.',
   'Add interviewer': 'Adicionar entrevistador',
+  'Add end client': 'Adicionar cliente final',
+  'Where would you be deployed? (optional)': 'Onde você seria alocado? (opcional)',
+  'Placed or contracted by a firm to work at a client? Add the client’s website so the package covers that company, its industry, and how to work in that space.':
+    'Alocado ou contratado por uma empresa para trabalhar em um cliente? Adicione o site do cliente para o pacote cobrir essa empresa, o setor dela e como atuar nesse espaço.',
   'Notes (optional)': 'Notas (opcional)',
   'Anything you know — their background, mutual context, what the day looks like…':
     'Tudo que você souber — histórico, contexto em comum, como será o dia…',
