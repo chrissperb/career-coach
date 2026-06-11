@@ -1,37 +1,11 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import { X, ChevronLeft, ChevronRight, Trash2, Clock, Calendar, MessageSquare, Video, ExternalLink } from 'lucide-react'
 import { loadInterviews, syncInterviews, removeInterview } from '../lib/interviews.js'
+import CompanyLogo from './CompanyLogo.jsx'
 import { useLang } from '../i18n.jsx'
 
 const fmtDate = ms => new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 const fmtDur = s => `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`
-const initials = n => (n || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
-
-// Try real logos before falling back to initials: Clearbit (full + first word),
-// then Google favicons (which resolve for almost any domain).
-function logoCandidates(company) {
-  const words = (company || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/).filter(Boolean)
-  if (!words.length) return []
-  const domains = [...new Set([words.join(''), words[0]])].map(d => `${d}.com`)
-  return [
-    ...domains.map(d => `https://logo.clearbit.com/${d}`),
-    ...domains.map(d => `https://www.google.com/s2/favicons?domain=${d}&sz=128`),
-  ]
-}
-
-function Logo({ company }) {
-  const cands = useMemo(() => logoCandidates(company), [company])
-  const [idx, setIdx] = useState(0)
-  const url = cands[idx]
-  return (
-    <div className="w-11 h-11 rounded-lg overflow-hidden flex items-center justify-center shrink-0 text-sm font-bold text-white"
-      style={{ background: 'linear-gradient(135deg,#6366f1,#0ea5e9)' }}>
-      {url
-        ? <img src={url} alt="" className="w-full h-full object-contain bg-white" onError={() => setIdx(i => i + 1)} />
-        : <span>{initials(company)}</span>}
-    </div>
-  )
-}
 
 export default function InterviewRolodex({ onClose }) {
   const { t } = useLang()
@@ -84,7 +58,7 @@ export default function InterviewRolodex({ onClose }) {
               </div>
               <div className="flex-1 min-w-0 p-4 flex flex-col">
                 <div className="flex items-center gap-2.5">
-                  <Logo company={cur.company} />
+                  <CompanyLogo company={cur.company} size={44} radius={10} />
                   <div className="min-w-0">
                     <div className="text-base font-semibold text-slate-100 leading-tight truncate">{cur.company || t('Interview')}</div>
                     <div className="text-xs text-slate-400 truncate">{cur.jobTitle}</div>
