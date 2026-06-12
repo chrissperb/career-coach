@@ -3,12 +3,13 @@ import { X, Mic, MicOff, SkipForward, RotateCcw, Send, Video, VideoOff, Loader2,
 import { chat, interviewSystemPrompt, QuotaError } from '../lib/api.js'
 import { useDictation, useSpeaker, sttSupported } from '../hooks/useSpeech.js'
 import { saveInterview, companyLogo } from '../lib/interviews.js'
+import { nameFromLinkedIn, nameFromDomain } from '../lib/contacts.js'
 import { useLang } from '../i18n.jsx'
 
 // A small simulated panel — roles are generic so it fits any job.
 const INTERVIEWERS = [
   { name: 'Alessia Faye', role: 'Hiring Manager', color: '#6366f1' },
-  { name: 'Kennedy Keating', role: 'Team Lead', color: '#0ea5e9' },
+  { name: 'Kennedy Moss', role: 'Team Lead', color: '#0ea5e9' },
   { name: 'Tadika', role: 'Panel Interviewer', color: '#10b981' },
 ]
 
@@ -171,6 +172,14 @@ export default function InterviewMode({ analysis, onClose }) {
       durationSec: startRef.current ? Math.round((Date.now() - startRef.current) / 1000) : 0,
       company: m.company || '', jobTitle: m.jobTitle || '', candidateName: m.candidateName || '',
       jobUrl: m.jobUrl || '',
+      // Carry the Prep Package context (who you met, where you'd be deployed).
+      panel: (analysis.prepPeople || [])
+        .filter(p => p.url || p.name)
+        .map(p => ({ name: nameFromLinkedIn(p.url) || p.name || '', role: p.role || '', url: p.url || '' }))
+        .filter(p => p.name || p.url),
+      endClients: (analysis.prepClients || [])
+        .filter(c => c.url)
+        .map(c => ({ name: nameFromDomain(c.url), url: c.url })),
       logo: companyLogo(m.company), snapshot: snapshot(),
       transcript: messages.map(x => ({ role: x.role, content: x.content })),
     }

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { X, ChevronLeft, ChevronRight, Trash2, Clock, Calendar, MessageSquare, Video, ExternalLink } from 'lucide-react'
+import { X, ChevronLeft, ChevronRight, Trash2, Clock, Calendar, MessageSquare, Video, ExternalLink, Users, Building2 } from 'lucide-react'
 import { loadInterviews, syncInterviews, removeInterview } from '../lib/interviews.js'
 import CompanyLogo from './CompanyLogo.jsx'
 import { useLang } from '../i18n.jsx'
@@ -75,6 +75,29 @@ export default function InterviewRolodex({ onClose }) {
                     title={t('Open the original job posting')}>
                     <ExternalLink className="w-3.5 h-3.5" /> {t('View posting')}
                   </a>
+                )}
+                {/* End client + panel carried from the Prep Package */}
+                {cur.endClients?.length > 0 && (
+                  <div className="text-xs text-slate-400 mt-1.5 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span className="truncate">{t('Client:')} {cur.endClients.map(c => c.name).filter(Boolean).join(', ')}</span>
+                  </div>
+                )}
+                {cur.panel?.length > 0 && (
+                  <div className="text-xs text-slate-400 mt-1 flex items-start gap-1.5">
+                    <Users className="w-3.5 h-3.5 text-indigo-300 shrink-0 mt-0.5" />
+                    <div className="min-w-0 line-clamp-2">
+                      {cur.panel.map((p, k) => (
+                        <span key={k}>
+                          {p.url
+                            ? <a href={p.url} target="_blank" rel="noopener noreferrer" className="hover:text-indigo-200 underline decoration-dotted">{p.name || t('Profile')}</a>
+                            : (p.name || '')}
+                          {p.role ? <span className="text-slate-500"> ({t(p.role)})</span> : ''}
+                          {k < cur.panel.length - 1 ? ' · ' : ''}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
                 )}
 
                 {showTranscript ? (

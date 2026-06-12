@@ -311,6 +311,8 @@ const PT = {
   // Job posting link
   'Open the original job posting': 'Abrir a vaga original',
   'View posting': 'Ver vaga',
+  'Client:': 'Cliente:',
+  'Profile': 'Perfil',
 
   // Interview Prep Package
   'Prep Package': 'Pacote de Preparação',

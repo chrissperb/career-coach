@@ -4,32 +4,11 @@ import { chat, prepPackageSystemPrompt } from '../lib/api.js'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { useSettings } from '../settings.jsx'
 import { useLang } from '../i18n.jsx'
+import { nameFromLinkedIn, nameFromDomain } from '../lib/contacts.js'
 
 const ROLES = ['Recruiter', 'Hiring Manager', 'Team Lead', 'Panel Interviewer', 'Skip-level / Bar Raiser', 'Other']
 const pkgKey = id => `prep_pkg_${id}`
 const peopleKey = id => `prep_people_${id}`
-
-// "linkedin.com/in/cecilia-zeppa-1234" → "Cecilia Zeppa"
-function nameFromLinkedIn(url) {
-  if (!url) return ''
-  const m = url.match(/\/in\/([^/?#]+)/i)
-  if (!m) return ''
-  return decodeURIComponent(m[1])
-    .replace(/-+[0-9a-f]{3,}$/i, '')
-    .replace(/-/g, ' ')
-    .trim()
-    .replace(/\b\w/g, c => c.toUpperCase())
-}
-
-// "https://www.altria.com/about" → "Altria"
-function nameFromDomain(url) {
-  if (!url) return ''
-  try {
-    const u = /^https?:\/\//i.test(url) ? url : `https://${url}`
-    const core = new URL(u).hostname.replace(/^www\./, '').split('.')[0]
-    return core.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
-  } catch { return '' }
-}
 
 function loadPeople(id) {
   try {
