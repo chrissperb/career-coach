@@ -337,6 +337,9 @@ const PT = {
   'Generate prep package': 'Gerar pacote de preparação',
   'Regenerate package': 'Gerar pacote novamente',
   'Assembling your package…': 'Montando seu pacote…',
+  'Writing the full brief in one pass — usually 1–2 minutes. Worth the wait.':
+    'Escrevendo o briefing completo de uma vez — normalmente 1–2 minutos. Vale a espera.',
+  'Continuing the package…': 'Continuando o pacote…',
   'Add your API key in the sidebar to generate your package.':
     'Adicione sua chave de API na barra lateral para gerar seu pacote.',
   'Download .md': 'Baixar .md',

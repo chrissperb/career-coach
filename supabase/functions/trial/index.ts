@@ -193,6 +193,18 @@ Deno.serve(async (req) => {
       return json(extractJson((data.content || []).map((b: any) => b.text || '').join('')))
     }
 
+    // Non-streaming chat completion (long-form docs: prep package, upskilling plan).
+    // Streaming long outputs through this function trickles under the CPU throttle
+    // and gets killed at the ~150s wall clock; a single non-stream call is reliable
+    // (same shape as the resume/website kinds).
+    if (kind === 'complete') {
+      const max = Math.min(Math.max(Number(body.max_tokens) || 4096, 256), 8192)
+      const res = await callClaude({ max_tokens: max, system: body.system_prompt, messages: body.messages })
+      const data = await res.json()
+      await addUsage(identity, { tokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0) })
+      return json({ text: (data.content || []).map((b: any) => b.text || '').join('') })
+    }
+
     if (kind === 'chat') {
       // Allow callers (e.g. the prep package / upskilling plan) to request a
       // longer completion; cap it so the shared key stays bounded.

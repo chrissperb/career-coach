@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Mail, X, Plus, Trash2, Copy, Check, Download, RefreshCw, Loader2, Sparkles, ChevronRight, Linkedin, Building2, Printer } from 'lucide-react'
-import { chat, prepPackageSystemPrompt } from '../lib/api.js'
+import { completeChat, prepPackageSystemPrompt } from '../lib/api.js'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { useSettings } from '../settings.jsx'
 import { useLang } from '../i18n.jsx'
@@ -211,14 +211,15 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
     setLoading(true); setError(''); setPlan(''); setEditing(false)
     try {
       const systemPrompt = prepPackageSystemPrompt(analysis, enriched, notes, enrichedClients)
-      // Some backends cut a long stream short (token caps, Edge CPU limits). The
-      // prompt requires an explicit end-marker; keep resuming until it appears, so
-      // the package is never truncated. (Heading-keyword checks were unreliable —
-      // a heading streams in long before its section is written.)
+      // NON-STREAMING by design: streaming long docs through the trial Edge Function
+      // trickles under its CPU throttle and is killed at the ~150s wall clock (verified),
+      // so the package arrived truncated. A single complete() call (like the résumé
+      // builder) returns whole. The prompt requires an explicit end-marker; if a pass
+      // still ends without it (max_tokens), resume until the marker appears.
       const MARKER = /[—-]\s*End of Prep Package\s*[—-]/i
       const stripMarker = txt => txt.replace(/\*?[—-]\s*End of Prep Package\s*[—-]\*?/gi, '').trimEnd()
       let full = ''
-      for (let pass = 0; pass < 6; pass++) {
+      for (let pass = 0; pass < 5; pass++) {
         const msgs = pass === 0
           ? [{ role: 'user', content: 'Generate my interview prep package.' }]
           : [
@@ -226,8 +227,9 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
               { role: 'assistant', content: full },
               { role: 'user', content: 'Continue the package from exactly where you left off — do not repeat anything already written; if you stopped mid-sentence, resume mid-sentence. Remember to finish with the exact end-marker line.' },
             ]
-        const part = await chat({ messages: msgs, systemPrompt, onChunk: chunk => setPlan(stripMarker(full + chunk)), maxTokens: 8192 })
+        const part = await completeChat({ messages: msgs, systemPrompt, maxTokens: 8192 })
         full += part
+        setPlan(stripMarker(full)) // render each completed pass as it lands
         if (MARKER.test(full) || part.trim().length < 40) break
       }
       const text = stripMarker(full)
@@ -394,8 +396,9 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
             )}
           </div>
         ) : loading && !plan ? (
-          <div className="flex items-center gap-2 text-slate-400 text-sm py-10 justify-center">
-            <Loader2 className="w-5 h-5 animate-spin" /> {t('Assembling your package…')}
+          <div className="flex flex-col items-center gap-3 text-slate-400 text-sm py-10">
+            <span className="flex items-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> {t('Assembling your package…')}</span>
+            <span className="text-xs text-slate-500">{t('Writing the full brief in one pass — usually 1–2 minutes. Worth the wait.')}</span>
           </div>
         ) : (
           // The package as a sheet of paper sitting in an open manila folder.
@@ -418,6 +421,11 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
                 </div>
               </div>
               <MarkdownDoc text={plan} />
+              {loading && (
+                <p className="flex items-center gap-2 mt-4 text-xs" style={{ color: '#9a7b48' }}>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('Continuing the package…')}
+                </p>
+              )}
             </div>
           </div>
         )}

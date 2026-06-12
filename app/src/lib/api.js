@@ -414,6 +414,30 @@ export async function chat({ messages, systemPrompt, onChunk, maxTokens }) {
   throw new Error('Add your API key in Settings to use Interview Prep.')
 }
 
+// ── Non-streaming chat completion ──────────────────────────────────────────--
+// For long-form documents (prep package). Streaming long outputs through the
+// trial Edge Function trickles under its CPU throttle and is killed at the ~150s
+// wall clock; a single non-stream call (like resume/website) returns reliably.
+export async function completeChat({ messages, systemPrompt, maxTokens = 8192 }) {
+  if (getActiveKey()) {
+    // Providers' complete() takes a single prompt — fold the turns into one.
+    const prompt = messages.map(m => (m.role === 'assistant' ? `[YOUR DRAFT SO FAR]\n${m.content}` : m.content)).join('\n\n')
+    return getProvider(getProviderId()).complete({ system: systemPrompt, prompt, maxTokens, key: getActiveKey(), model: getModel() })
+  }
+  if (IS_LOCAL) {
+    return chat({ messages, systemPrompt, maxTokens }) // claude CLI streams without limits
+  }
+  if (TRIAL_URL) {
+    const res = await fetch(TRIAL_URL, {
+      method: 'POST', headers: await trialHeaders(),
+      body: JSON.stringify({ kind: 'complete', system_prompt: systemPrompt, messages: messages.map(m => ({ role: m.role, content: m.content })), max_tokens: maxTokens }),
+    })
+    if (!res.ok) throw await readError(res, 'Trial error')
+    return (await res.json()).text || ''
+  }
+  throw new Error('Add your API key in Settings.')
+}
+
 // ── Résumé builder (Pro) ───────────────────────────────────────────────────--
 
 export async function buildResume({ resumeText, jd, length, candidateName, links }) {
