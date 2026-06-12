@@ -58,7 +58,7 @@ export default function InterviewRolodex({ onClose }) {
               </div>
               <div className="flex-1 min-w-0 p-4 flex flex-col">
                 <div className="flex items-center gap-2.5">
-                  <CompanyLogo company={cur.company} size={44} radius={10} />
+                  <CompanyLogo company={cur.company} siteUrl={cur.jobUrl} size={44} radius={10} />
                   <div className="min-w-0">
                     <div className="text-base font-semibold text-slate-100 leading-tight truncate">{cur.company || t('Interview')}</div>
                     <div className="text-xs text-slate-400 truncate">{cur.jobTitle}</div>

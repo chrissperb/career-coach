@@ -23,33 +23,58 @@ const STOP = new Set(['the', 'and', 'of', 'financial', 'corporation', 'corp', 'i
   'banking', 'plc', 'sa', 'ag', 'nv', 'gmbh', 'technologies', 'technology', 'solutions', 'services',
   'consulting', 'global', 'international', 'industries', 'enterprises', 'systems'])
 
-// Logo sources to try in order: a recognized parent brand, then the cleaned full
-// name, the first two words joined (e.g. "Capital One" → capitalone), and the first
-// word — each via Clearbit then Google favicons; initials tile is the final fallback.
-function logoCandidates(company) {
+// When a JD is fetched from an applicant-tracking site, the URL encodes the employer
+// (the "tenant") — e.g. capitalone.wd12.myworkdayjobs.com → "capitalone". Use it to
+// build accurate domains (incl. the company's careers site, which carries the brand).
+function atsTenant(siteUrl) {
+  if (!siteUrl) return ''
+  try {
+    const u = /^https?:\/\//i.test(siteUrl) ? siteUrl : `https://${siteUrl}`
+    const { hostname, pathname } = new URL(u)
+    const host = hostname.toLowerCase()
+    const seg = () => pathname.split('/').filter(Boolean)[0] || ''
+    let m = host.match(/^([a-z0-9-]+)\.(?:wd\d+\.)?myworkdayjobs\.com$/)
+    if (m) return m[1]
+    if (/(^|\.)greenhouse\.io$/.test(host) || /(^|\.)lever\.co$/.test(host) ||
+        /(^|\.)ashbyhq\.com$/.test(host) || /(^|\.)smartrecruiters\.com$/.test(host)) return seg()
+    m = host.match(/^(?:careers-)?([a-z0-9-]+)\.icims\.com$/)
+    if (m) return m[1]
+  } catch {}
+  return ''
+}
+
+// Logo sources to try in order: ATS-tenant domains (incl. careers site), a recognized
+// parent brand, then the cleaned company name variants — each via Clearbit then Google
+// favicons; the initials tile is the final fallback.
+function logoCandidates(company, siteUrl) {
   const raw = (company || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
-  if (!raw.length) return []
+  const tenant = atsTenant(siteUrl).replace(/[^a-z0-9]/g, '')
+  if (!raw.length && !tenant) return []
 
   const brandHit = raw.find(w => PARENT_BRANDS[w])
   const words = raw.filter(w => !STOP.has(w))
   const base = words.length ? words : raw
+  const joined = base.join('')
   const domains = [...new Set([
+    ...(tenant ? [`${tenant}.com`, `${tenant}careers.com`] : []),
     ...(brandHit ? [PARENT_BRANDS[brandHit]] : []),
-    `${base.join('')}.com`,
+    ...(joined ? [`${joined}.com`, `${joined}careers.com`] : []),
     ...(base.length >= 2 ? [`${base[0]}${base[1]}.com`] : []),
-    `${base[0]}.com`,
+    ...(base[0] ? [`${base[0]}.com`] : []),
   ])]
-  return [
-    ...domains.map(d => `https://logo.clearbit.com/${d}`),
-    ...domains.map(d => `https://www.google.com/s2/favicons?domain=${d}&sz=128`),
-  ]
+  // Interleave logo + favicon per domain so each employer guess is fully tried before
+  // moving on (the careers-site favicon usually carries the real brand mark).
+  return domains.flatMap(d => [
+    `https://logo.clearbit.com/${d}`,
+    `https://www.google.com/s2/favicons?domain=${d}&sz=128`,
+  ])
 }
 const initials = n => (n || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
 
-export default function CompanyLogo({ company, size = 28, radius = 8 }) {
-  const cands = useMemo(() => logoCandidates(company), [company])
+export default function CompanyLogo({ company, siteUrl, size = 28, radius = 8 }) {
+  const cands = useMemo(() => logoCandidates(company, siteUrl), [company, siteUrl])
   const [idx, setIdx] = useState(0)
-  useEffect(() => setIdx(0), [company])
+  useEffect(() => setIdx(0), [company, siteUrl])
   const url = cands[idx]
 
   // With a real logo, keep the tile transparent so colored/transparent brand

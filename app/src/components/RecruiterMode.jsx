@@ -24,7 +24,7 @@ function JobTile({ a, onPick }) {
       className="shrink-0 w-56 text-left rounded-xl overflow-hidden border transition-all hover:scale-[1.03]"
       style={{ background: 'var(--bg-card)', borderColor: 'var(--border-card)' }}>
       <div className="h-20 flex items-center justify-center" style={{ background: 'linear-gradient(135deg, var(--bg-header), var(--bg-header-nav))' }}>
-        <CompanyLogo company={a.metadata?.company} size={44} radius={11} />
+        <CompanyLogo company={a.metadata?.company} siteUrl={a.metadata?.jobUrl} size={44} radius={11} />
       </div>
       <div className="p-3">
         <div className="text-sm font-semibold leading-tight line-clamp-2" style={{ color: 'var(--text-primary)' }}>{a.metadata?.jobTitle}</div>
@@ -153,7 +153,7 @@ export default function RecruiterMode({ analyses, onPick, onClose }) {
                       className="shrink-0 w-52 text-left rounded-xl p-3 transition-all hover:scale-[1.03]"
                       style={{ background: active ? '#1e3a8a' : 'var(--bg-card)', color: active ? '#fff' : 'var(--text-primary)', border: '1px solid var(--border-card)' }}>
                       <div className="flex items-center gap-2 mb-2">
-                        <CompanyLogo company={r.company} size={34} radius={9} />
+                        <CompanyLogo company={r.company} siteUrl={r.list?.[0]?.metadata?.jobUrl} size={34} radius={9} />
                         <div className="min-w-0">
                           <div className="text-sm font-semibold truncate leading-tight">{r.jobTitle}</div>
                           <div className="text-[11px] truncate" style={{ opacity: 0.8 }}>{r.company}</div>

@@ -27,7 +27,7 @@ export default function AnalysisPicker({ analyses, activeId, onSelect }) {
         className="flex items-center gap-2.5 rounded-lg pl-2 pr-2.5 py-1.5 transition-colors hover:opacity-90"
         style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', width: 'min(420px, 38vw)', minWidth: '240px' }}
       >
-        <CompanyLogo company={m.company} size={30} />
+        <CompanyLogo company={m.company} siteUrl={m.jobUrl} size={30} />
         <span className="flex flex-col min-w-0 text-left leading-tight flex-1">
           <span className="text-sm font-semibold truncate" style={{ color: '#fef9ec' }}>{abbreviate(m.jobTitle, 46)}</span>
           <span className="text-[11px] truncate" style={{ color: 'var(--text-header-muted)' }}>
@@ -54,7 +54,7 @@ export default function AnalysisPicker({ analyses, activeId, onSelect }) {
                   className="w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
                   style={isActive ? { background: 'var(--bg-tint)' } : undefined}
                 >
-                  <CompanyLogo company={am.company} size={36} radius={9} />
+                  <CompanyLogo company={am.company} siteUrl={am.jobUrl} size={36} radius={9} />
                   <span className="flex flex-col min-w-0 flex-1">
                     <span className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{abbreviate(am.jobTitle, 40)}</span>
                     <span className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
