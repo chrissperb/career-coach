@@ -13,19 +13,31 @@ const PARENT_BRANDS = {
   kpmg: 'kpmg.com', ey: 'ey.com', capgemini: 'capgemini.com', cognizant: 'cognizant.com',
   nvidia: 'nvidia.com', intel: 'intel.com', adobe: 'adobe.com', netflix: 'netflix.com',
   uber: 'uber.com', spotify: 'spotify.com', linkedin: 'linkedin.com', github: 'github.com',
+  capitalone: 'capitalone.com',
 }
 
-// Logo sources to try in order: a recognized parent brand first, then the full
-// company name and its first word (Clearbit), then Google favicons, then initials.
-function logoCandidates(company) {
-  const words = (company || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/).filter(Boolean)
-  if (!words.length) return []
+// Corporate filler dropped before guessing a domain (so "Capital One Financial
+// Corporation" still resolves to capitalone.com).
+const STOP = new Set(['the', 'and', 'of', 'financial', 'corporation', 'corp', 'inc', 'incorporated',
+  'llc', 'ltd', 'limited', 'group', 'holdings', 'holding', 'co', 'company', 'companies', 'bank',
+  'banking', 'plc', 'sa', 'ag', 'nv', 'gmbh', 'technologies', 'technology', 'solutions', 'services',
+  'consulting', 'global', 'international', 'industries', 'enterprises', 'systems'])
 
-  const brandHit = words.find(w => PARENT_BRANDS[w])
+// Logo sources to try in order: a recognized parent brand, then the cleaned full
+// name, the first two words joined (e.g. "Capital One" → capitalone), and the first
+// word — each via Clearbit then Google favicons; initials tile is the final fallback.
+function logoCandidates(company) {
+  const raw = (company || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
+  if (!raw.length) return []
+
+  const brandHit = raw.find(w => PARENT_BRANDS[w])
+  const words = raw.filter(w => !STOP.has(w))
+  const base = words.length ? words : raw
   const domains = [...new Set([
     ...(brandHit ? [PARENT_BRANDS[brandHit]] : []),
-    `${words.join('')}.com`,
-    `${words[0]}.com`,
+    `${base.join('')}.com`,
+    ...(base.length >= 2 ? [`${base[0]}${base[1]}.com`] : []),
+    `${base[0]}.com`,
   ])]
   return [
     ...domains.map(d => `https://logo.clearbit.com/${d}`),
