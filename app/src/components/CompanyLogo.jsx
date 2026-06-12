@@ -65,7 +65,13 @@ export default function CompanyLogo({ company, size = 28, radius = 8 }) {
       }}
     >
       {url
-        ? <img src={url} alt="" className="w-full h-full object-contain" onError={() => setIdx(i => i + 1)} />
+        ? <img
+            src={url} alt="" className="w-full h-full object-contain"
+            onError={() => setIdx(i => i + 1)}
+            // Google/Clearbit return a generic ~16px globe placeholder (HTTP 200) for
+            // unknown domains — reject it and fall through to the next source/initials.
+            onLoad={e => { if ((e.currentTarget.naturalWidth || 99) <= 16) setIdx(i => i + 1) }}
+          />
         : <span>{initials(company)}</span>}
     </div>
   )
