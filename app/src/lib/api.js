@@ -315,6 +315,9 @@ Produce these Markdown sections (adapt headings to the company/role; keep them a
 ## 7. The panel — for EACH interviewer: likely focus, what they'll probe, 2-3 tailored talking points, smart questions to ask THEM, and a profile-research checklist
 ${endClients.length ? `## 8. End client & deployment context — for EACH end client: industry, business model, rough size/profile, recent context you know, what it's like to work there, the lingo/priorities of that space, and how to position yourself as a placed/contract resource (be clear about the staffing/consulting → client structure)\n` : ''}## ${endClients.length ? '9' : '8'}. Questions to ask them — 4-5 sharp ones
 ## ${endClients.length ? '10' : '9'}. Logistics & day-of checklist — and a short, confidence-building close
+
+CRITICAL: after the final section, ALWAYS finish the document with this exact line (it marks the package as complete):
+*— End of Prep Package —*
 ${lang}`
 }
 

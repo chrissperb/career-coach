@@ -180,6 +180,10 @@ const PT = {
   'Panel Interviewer': 'Entrevistador',
   'End interview': 'Encerrar entrevista',
   'Voice playback speed': 'Velocidade da voz',
+  'Mute voice — read captions instead': 'Silenciar a voz — leia as legendas',
+  'Unmute voice': 'Ativar a voz',
+  'Stop the voice and answer now': 'Parar a voz e responder agora',
+  'Answer now': 'Responder agora',
   "Your panel is ready. When you click": 'Sua banca está pronta. Quando você clicar em',
   ", they'll ask questions out loud — answer by speaking, just like a real interview.":
     ', eles farão perguntas em voz alta — responda falando, como em uma entrevista real.',

@@ -211,23 +211,27 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
     setLoading(true); setError(''); setPlan(''); setEditing(false)
     try {
       const systemPrompt = prepPackageSystemPrompt(analysis, enriched, notes, enrichedClients)
-      // Some backends cut a long stream short (token caps, Edge CPU limits). Keep
-      // resuming until the closing sections appear, so the package is never truncated.
-      const isComplete = txt => /(logistics|day-of|mindset)/i.test(txt.slice(-1400))
+      // Some backends cut a long stream short (token caps, Edge CPU limits). The
+      // prompt requires an explicit end-marker; keep resuming until it appears, so
+      // the package is never truncated. (Heading-keyword checks were unreliable —
+      // a heading streams in long before its section is written.)
+      const MARKER = /[—-]\s*End of Prep Package\s*[—-]/i
+      const stripMarker = txt => txt.replace(/\*?[—-]\s*End of Prep Package\s*[—-]\*?/gi, '').trimEnd()
       let full = ''
-      for (let pass = 0; pass < 4; pass++) {
+      for (let pass = 0; pass < 6; pass++) {
         const msgs = pass === 0
           ? [{ role: 'user', content: 'Generate my interview prep package.' }]
           : [
               { role: 'user', content: 'Generate my interview prep package.' },
               { role: 'assistant', content: full },
-              { role: 'user', content: 'Continue the package from exactly where you left off. Do not repeat anything already written; if you stopped mid-sentence, resume mid-sentence.' },
+              { role: 'user', content: 'Continue the package from exactly where you left off — do not repeat anything already written; if you stopped mid-sentence, resume mid-sentence. Remember to finish with the exact end-marker line.' },
             ]
-        const part = await chat({ messages: msgs, systemPrompt, onChunk: chunk => setPlan(full + chunk), maxTokens: 8192 })
+        const part = await chat({ messages: msgs, systemPrompt, onChunk: chunk => setPlan(stripMarker(full + chunk)), maxTokens: 8192 })
         full += part
-        if (isComplete(full) || part.trim().length < 40) break
+        if (MARKER.test(full) || part.trim().length < 40) break
       }
-      const text = full
+      const text = stripMarker(full)
+      setPlan(text)
       const when = new Date().toISOString()
       setGeneratedAt(when)
       // Persist on the analysis so it's saved + synced and reused as-is until the

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { X, Mic, MicOff, SkipForward, RotateCcw, Send, Video, VideoOff, Loader2, PhoneOff, Play, Gauge, Bookmark, BookmarkCheck } from 'lucide-react'
+import { X, Mic, MicOff, SkipForward, RotateCcw, Send, Video, VideoOff, Loader2, PhoneOff, Play, Gauge, Bookmark, BookmarkCheck, Volume2, VolumeX } from 'lucide-react'
 import { chat, interviewSystemPrompt, QuotaError } from '../lib/api.js'
 import { useDictation, useSpeaker, sttSupported } from '../hooks/useSpeech.js'
 import { saveInterview, companyLogo } from '../lib/interviews.js'
@@ -61,9 +61,11 @@ export default function InterviewMode({ analysis, onClose }) {
   const [camError, setCamError] = useState('')
   const [error, setError] = useState('')
   const [rate, setRate] = useState(1.25) // TTS playback speed
+  const [muted, setMuted] = useState(false) // skip the voice entirely — read captions instead
   const [saved, setSaved] = useState(false)
   const startRef = useRef(null)
   const recIdRef = useRef(null) // one record per session — re-pinning updates it
+  const mutedRef = useRef(false) // mirror for use inside the askTurn closure
 
   const SPEEDS = [1, 1.25, 1.5, 1.75]
   const cycleSpeed = () => setRate(r => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length] ?? 1.25)
@@ -123,17 +125,16 @@ export default function InterviewMode({ analysis, onClose }) {
         messages: newMessages,
         systemPrompt: spokenSystemPrompt(analysis),
         onChunk: t => setCaption(t),
+        maxTokens: 400, // turns are 2-4 sentences — a tight cap keeps the wait short
       })
       setMessages(prev => [...prev, { role: 'assistant', content: full }])
-      setPhase('speaking')
-      speaker.speak(full, {
-        rate,
-        onEnd: () => {
-          setPhase('answering')
-          setAnswer('')
-          if (sttSupported) dictation.start()
-        },
-      })
+      const toAnswering = () => { setPhase('answering'); setAnswer(''); if (sttSupported) dictation.start() }
+      if (mutedRef.current || !speaker.supported) {
+        toAnswering() // voice off — straight to answering, caption stays on screen
+      } else {
+        setPhase('speaking')
+        speaker.speak(full, { rate, onEnd: toAnswering })
+      }
     } catch (err) {
       setError(err instanceof QuotaError
         ? `${err.message} Add your own Anthropic key in Interview Prep for unlimited practice.`
@@ -202,7 +203,24 @@ export default function InterviewMode({ analysis, onClose }) {
   }
 
   function repeat() {
-    if (caption) { setPhase('speaking'); speaker.speak(caption, { rate, onEnd: () => { setPhase('answering'); if (sttSupported) dictation.start() } }) }
+    if (!caption) return
+    if (mutedRef.current || !speaker.supported) return // captions stay on screen when muted
+    setPhase('speaking')
+    speaker.speak(caption, { rate, onEnd: () => { setPhase('answering'); if (sttSupported) dictation.start() } })
+  }
+
+  // Stop the voice mid-sentence and open the answer box immediately.
+  function answerNow() {
+    speaker.cancel()
+    setPhase('answering')
+    if (sttSupported) dictation.start()
+  }
+
+  function toggleMute() {
+    const next = !muted
+    setMuted(next)
+    mutedRef.current = next
+    if (next && phase === 'speaking') answerNow() // silence right away, don't make them wait
   }
 
   function end() {
@@ -234,6 +252,15 @@ export default function InterviewMode({ analysis, onClose }) {
           )}
           {speaker.supported && (
             <button
+              onClick={toggleMute}
+              title={muted ? t('Unmute voice') : t('Mute voice — read captions instead')}
+              className={`h-9 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors ${muted ? 'bg-rose-600/80 text-white' : 'bg-white/10 hover:bg-white/20 text-slate-200'}`}
+            >
+              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
+          )}
+          {speaker.supported && !muted && (
+            <button
               onClick={cycleSpeed}
               title={t('Voice playback speed')}
               className="h-9 px-3 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
@@ -263,11 +290,11 @@ export default function InterviewMode({ analysis, onClose }) {
               {t('Your panel is ready. When you click')} <span className="font-semibold text-white">{t('Start')}</span>{t(", they'll ask questions out loud — answer by speaking, just like a real interview.")}
             </p>
           )}
-          {phase === 'thinking' && (
+          {phase === 'thinking' && !caption && (
             <span className="flex items-center gap-2 text-slate-400"><Loader2 className="w-5 h-5 animate-spin" /> {active.name} {t('is thinking…')}</span>
           )}
-          {(phase === 'speaking' || phase === 'answering') && caption && (
-            <p className="text-slate-100 text-xl sm:text-2xl leading-relaxed font-medium" style={{ textShadow: '0 2px 12px rgba(0,0,0,0.5)' }}>
+          {(phase === 'thinking' || phase === 'speaking' || phase === 'answering') && caption && (
+            <p className={`text-slate-100 text-xl sm:text-2xl leading-relaxed font-medium ${phase === 'thinking' ? 'typing-cursor' : ''}`} style={{ textShadow: '0 2px 12px rgba(0,0,0,0.5)' }}>
               "{caption}"
             </p>
           )}
@@ -328,10 +355,18 @@ export default function InterviewMode({ analysis, onClose }) {
               </button>
             )}
 
-            <button onClick={repeat} disabled={!caption || phase === 'thinking' || phase === 'speaking'} title={t('Repeat question')}
+            <button onClick={repeat} disabled={!caption || phase === 'thinking' || phase === 'speaking' || muted} title={t('Repeat question')}
               className="w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30 text-slate-100 flex items-center justify-center transition-colors">
               <RotateCcw className="w-5 h-5" />
             </button>
+
+            {phase === 'speaking' && (
+              <button onClick={answerNow}
+                title={t('Stop the voice and answer now')}
+                className="inline-flex items-center gap-2 px-5 h-12 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-colors">
+                <VolumeX className="w-4 h-4" /> {t('Answer now')}
+              </button>
+            )}
 
             {phase === 'answering' && (
               <button onClick={submitAnswer} disabled={!answer.trim()}
@@ -340,7 +375,8 @@ export default function InterviewMode({ analysis, onClose }) {
               </button>
             )}
 
-            <button onClick={skip} disabled={phase === 'thinking' || phase === 'speaking'} title={t('Skip / next question')}
+            {/* Skip works even while the interviewer is talking — it cuts them off. */}
+            <button onClick={skip} disabled={phase === 'thinking'} title={t('Skip / next question')}
               className="w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30 text-slate-100 flex items-center justify-center transition-colors">
               <SkipForward className="w-5 h-5" />
             </button>
