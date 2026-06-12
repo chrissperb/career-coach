@@ -227,7 +227,7 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
               { role: 'assistant', content: full },
               { role: 'user', content: 'Continue the package from exactly where you left off — do not repeat anything already written; if you stopped mid-sentence, resume mid-sentence. Remember to finish with the exact end-marker line.' },
             ]
-        const part = await completeChat({ messages: msgs, systemPrompt, maxTokens: 8192 })
+        const part = await completeChat({ messages: msgs, systemPrompt, maxTokens: 4096 })
         full += part
         setPlan(stripMarker(full)) // render each completed pass as it lands
         if (MARKER.test(full) || part.trim().length < 40) break
@@ -398,7 +398,7 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
         ) : loading && !plan ? (
           <div className="flex flex-col items-center gap-3 text-slate-400 text-sm py-10">
             <span className="flex items-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> {t('Assembling your package…')}</span>
-            <span className="text-xs text-slate-500">{t('Writing the full brief in one pass — usually 1–2 minutes. Worth the wait.')}</span>
+            <span className="text-xs text-slate-500">{t('A compact, printable dossier — role, company, and your panel. Usually under a minute.')}</span>
           </div>
         ) : (
           // The package as a sheet of paper sitting in an open manila folder.
