@@ -1,6 +1,7 @@
 import { useState, useLayoutEffect, useEffect, useCallback } from 'react'
 import { X, ArrowRight, ArrowLeft } from 'lucide-react'
 import { useLang } from '../i18n.jsx'
+import { track } from '../lib/analytics.js'
 
 export const TOUR_FLAG = 'cc_tour_done'
 
@@ -60,6 +61,7 @@ export default function Tour({ steps, onClose, onNavigate }) {
   function prev() { if (i > 0) setI(i - 1) }
   function finish() {
     try { localStorage.setItem(TOUR_FLAG, 'true') } catch {}
+    track('tour_completed', { lastStep: i, steps: steps.length })
     onClose()
   }
 

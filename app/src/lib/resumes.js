@@ -7,6 +7,11 @@ import { supabase } from './supabase.js'
 const LS = 'cc_resumes'
 const MAX = 30 // keep the most recent N to avoid unbounded growth
 
+// Display helpers, shared by every résumé-library UI (New Analysis picker,
+// Résumé/Website builders) so a saved résumé reads the same everywhere.
+export const SOURCE_LABEL = { upload: 'Uploaded', url: 'From URL', builder: 'Built', paste: 'Pasted' }
+export const fmtResumeDate = ms => { try { return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) } catch { return '' } }
+
 export function loadResumes() {
   try { return JSON.parse(localStorage.getItem(LS) || '[]') } catch { return [] }
 }

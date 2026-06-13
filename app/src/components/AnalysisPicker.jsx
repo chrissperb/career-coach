@@ -1,12 +1,25 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { ChevronDown, Check } from 'lucide-react'
 import CompanyLogo from './CompanyLogo.jsx'
 import { useLang } from '../i18n.jsx'
+import { overallScore, scoreBand } from '../lib/score.js'
 
 function abbreviate(t = '', max = 42) {
   const s = (t || '').trim()
   if (s.length <= max) return s
   return s.slice(0, max - 1).replace(/\s+\S*$/, '').trim() + '…'
+}
+
+// Compact, color-coded match-score chip so the best-fit roles read at a glance.
+function ScoreChip({ pct, size = 'sm' }) {
+  if (pct == null) return null
+  const band = scoreBand(pct)
+  const pad = size === 'sm' ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-0.5 text-xs'
+  return (
+    <span className={`shrink-0 rounded-full font-bold tabular-nums ${pad}`} style={{ color: band.fg, background: band.bg }}>
+      {pct}%
+    </span>
+  )
 }
 
 // Logo + job title (primary) with the candidate · company underneath — a richer
@@ -15,6 +28,11 @@ export default function AnalysisPicker({ analyses, activeId, onSelect }) {
   const { t } = useLang()
   const [open, setOpen] = useState(false)
   const active = analyses.find(a => a.id === activeId) || analyses[0]
+  // Best-fit first, so glancing at the dropdown ranks the roles by match score.
+  const ranked = useMemo(
+    () => [...analyses].sort((a, b) => (overallScore(b) ?? -1) - (overallScore(a) ?? -1)),
+    [analyses],
+  )
   if (!active) return null
 
   const m = active.metadata || {}
@@ -29,11 +47,12 @@ export default function AnalysisPicker({ analyses, activeId, onSelect }) {
       >
         <CompanyLogo company={m.company} siteUrl={m.jobUrl} size={30} />
         <span className="flex flex-col min-w-0 text-left leading-tight flex-1">
-          <span className="text-sm font-semibold truncate" style={{ color: '#fef9ec' }}>{abbreviate(m.jobTitle, 46)}</span>
+          <span className="text-sm font-semibold truncate" style={{ color: '#fef9ec' }}>{abbreviate(m.jobTitle, 40)}</span>
           <span className="text-[11px] truncate" style={{ color: 'var(--text-header-muted)' }}>
             {m.candidateName}{m.company ? ` · ${m.company}` : ''}
           </span>
         </span>
+        <ScoreChip pct={overallScore(active)} />
         <ChevronDown className="w-4 h-4 shrink-0" style={{ color: 'var(--text-header-muted)' }} />
       </button>
 
@@ -44,7 +63,7 @@ export default function AnalysisPicker({ analyses, activeId, onSelect }) {
             className="absolute right-0 mt-1.5 w-[420px] max-w-[90vw] max-h-[70vh] overflow-y-auto rounded-xl shadow-2xl z-50 p-1.5"
             style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)' }}
           >
-            {analyses.map(a => {
+            {ranked.map(a => {
               const am = a.metadata || {}
               const isActive = a.id === active.id
               return (
@@ -56,11 +75,12 @@ export default function AnalysisPicker({ analyses, activeId, onSelect }) {
                 >
                   <CompanyLogo company={am.company} siteUrl={am.jobUrl} size={36} radius={9} />
                   <span className="flex flex-col min-w-0 flex-1">
-                    <span className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{abbreviate(am.jobTitle, 40)}</span>
+                    <span className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{abbreviate(am.jobTitle, 36)}</span>
                     <span className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
                       {am.candidateName}{am.company ? ` · ${am.company}` : ''}
                     </span>
                   </span>
+                  <ScoreChip pct={overallScore(a)} size="md" />
                   {isActive && <Check className="w-4 h-4 shrink-0" style={{ color: '#16a34a' }} />}
                 </button>
               )

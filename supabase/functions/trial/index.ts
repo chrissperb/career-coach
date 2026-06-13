@@ -25,6 +25,23 @@ const json = (body: unknown, status = 200) =>
 
 const today = () => new Date().toISOString().slice(0, 10)
 
+// Best-effort structured logging to Datadog's HTTP intake. Fire-and-forget: never
+// throws, never blocks the response. DD_API_KEY is a Supabase secret (NOT committed);
+// when unset (local / unconfigured) this is a clean no-op.
+const DD_API_KEY = Deno.env.get('DD_API_KEY')
+const DD_SITE = Deno.env.get('DD_SITE') ?? 'datadoghq.com'
+function ddLog(event: Record<string, unknown>) {
+  if (!DD_API_KEY) return
+  try {
+    fetch(`https://http-intake.logs.${DD_SITE}/api/v2/logs`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'DD-API-KEY': DD_API_KEY },
+      body: JSON.stringify([{ ddsource: 'supabase-edge', service: 'career-coach-trial', ...event }]),
+    }).catch(() => {})
+  } catch { /* ignore */ }
+}
+const tokensOf = (data: any) => (data?.usage?.input_tokens || 0) + (data?.usage?.output_tokens || 0)
+
 async function sha256(s: string) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24)
@@ -114,7 +131,11 @@ function resumePrompt(b: any) {
   const length = b.length === 2
     ? 'about two pages — fuller detail, 4-6 impact bullets for recent roles.'
     : 'one page — concise, 3-4 bullets for recent roles, fewer for older ones.'
-  return `You are an expert resume writer and ATS-optimization specialist. Using the candidate's source material, write a polished, ATS-friendly resume TAILORED to the target job (mirror its key terminology, prioritize relevant experience). Use only facts present in the source; never invent employers, titles, dates, degrees, or certifications.
+  // Keep the tailoring branch in sync with app/src/lib/api.js resumePrompt().
+  const tailoring = (b.tailor ?? true) && b.jd
+    ? 'TAILOR HARD to the target job: mirror its exact key terminology and skill phrasing, lead with the most relevant experience, and surface achievements that map to its responsibilities. Reorder and re-weight to put the strongest matches first.'
+    : 'Write a strong, general-purpose resume — do not over-fit to any single posting; keep it broadly applicable.'
+  return `You are an expert resume writer and ATS-optimization specialist. Using the candidate's source material, write a polished, ATS-friendly resume. ${tailoring} Use only facts present in the source; never invent employers, titles, dates, degrees, or certifications.
 
 CANDIDATE NAME: ${b.candidate_name || '(infer from source)'}
 
@@ -134,6 +155,7 @@ Order experience newest first. Return ONLY the JSON.`
 
 function websitePrompt(b: any) {
   const links = b.links || []
+  const reference = (b.reference || '').slice(0, 4000)
   return `You are an expert personal-brand web copywriter. From the candidate's material, write content for a one-page personal website${b.jd ? ', aligned to the target role' : ''}. Use only facts from the source.
 
 CANDIDATE NAME: ${b.candidate_name || '(infer)'}
@@ -141,7 +163,7 @@ ${b.jd ? `TARGET ROLE:\n${b.jd}\n` : ''}
 SOURCE:
 ${b.resume_text}
 ${links.length ? `\nLINKS: ${links.join(', ')}` : ''}
-
+${reference ? `\nREFERENCE SITE (echo its tone, voice, and structure — do NOT copy its text/facts):\n${reference}\n` : ''}
 Return ONLY valid JSON:
 {"name":"","headline":"","tagline":"","about":"","highlights":[""],"experience":[{"company":"","role":"","dates":"","summary":""}],"projects":[{"name":"","blurb":""}],"skills":[""],"education":[{"school":"","degree":"","year":""}],"contact":{"email":"","location":""},"links":[{"label":"","url":""}]}
 Return ONLY the JSON.`
@@ -164,32 +186,39 @@ Deno.serve(async (req) => {
     if (req.method !== 'POST') return json({ detail: 'Not found' }, 404)
     const body = await req.json()
     const kind = body.kind
+    const t0 = Date.now()
+    ddLog({ status: 'info', message: 'trial_request', kind, identity })
+    const done = (data: any) => ddLog({ status: 'info', message: 'trial_done', kind, ms: Date.now() - t0, tokens: tokensOf(data) })
 
     if (kind === 'analyze') {
       const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: analysisPrompt(body.job_description, body.resume_text, body.candidate_name) }] })
       const data = await res.json()
       await addUsage(identity, { analyses: 1 })
+      done(data)
       return json(extractJson((data.content || []).map((b: any) => b.text || '').join('')))
     }
 
     if (kind === 'questions') {
       const res = await callClaude({ max_tokens: 1500, messages: [{ role: 'user', content: questionsPrompt(body.analysis) }] })
       const data = await res.json()
-      await addUsage(identity, { tokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0) })
+      await addUsage(identity, { tokens: tokensOf(data) })
+      done(data)
       return json(extractJson((data.content || []).map((b: any) => b.text || '').join('')))
     }
 
     if (kind === 'resume') {
       const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: resumePrompt(body) }] })
       const data = await res.json()
-      await addUsage(identity, { tokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0) })
+      await addUsage(identity, { tokens: tokensOf(data) })
+      done(data)
       return json(extractJson((data.content || []).map((b: any) => b.text || '').join('')))
     }
 
     if (kind === 'website') {
       const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: websitePrompt(body) }] })
       const data = await res.json()
-      await addUsage(identity, { tokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0) })
+      await addUsage(identity, { tokens: tokensOf(data) })
+      done(data)
       return json(extractJson((data.content || []).map((b: any) => b.text || '').join('')))
     }
 
@@ -201,7 +230,8 @@ Deno.serve(async (req) => {
       const max = Math.min(Math.max(Number(body.max_tokens) || 4096, 256), 8192)
       const res = await callClaude({ max_tokens: max, system: body.system_prompt, messages: body.messages })
       const data = await res.json()
-      await addUsage(identity, { tokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0) })
+      await addUsage(identity, { tokens: tokensOf(data) })
+      done(data)
       return json({ text: (data.content || []).map((b: any) => b.text || '').join('') })
     }
 
@@ -236,6 +266,8 @@ Deno.serve(async (req) => {
 
     return json({ detail: 'Unknown kind' }, 400)
   } catch (e) {
-    return json({ detail: (e as Error).message || 'Internal error' }, 500)
+    const message = (e as Error).message || 'Internal error'
+    ddLog({ status: 'error', message: 'trial_error', error: message })
+    return json({ detail: message }, 500)
   }
 })

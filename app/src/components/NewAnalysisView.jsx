@@ -7,10 +7,8 @@ import { useSettings } from '../settings.jsx'
 import { useAuth } from '../auth.jsx'
 import { getProvider } from '../lib/providers/index.js'
 import { useLang } from '../i18n.jsx'
-import { loadResumes, saveResume, removeResume, syncResumes } from '../lib/resumes.js'
-
-const SOURCE_LABEL = { upload: 'Uploaded', url: 'From URL', builder: 'Built', paste: 'Pasted' }
-const fmtResumeDate = ms => { try { return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) } catch { return '' } }
+import { loadResumes, saveResume, removeResume, syncResumes, SOURCE_LABEL, fmtResumeDate } from '../lib/resumes.js'
+import { fetchURLText } from '../lib/fetchUrl.js'
 
 // ── Candidate-name memory (so users — esp. recruiters — don't retype names) ──
 const CANDIDATES_LS = 'cc_candidates'
@@ -21,67 +19,6 @@ function rememberCandidate(name) {
   const list = loadCandidates().filter(x => x.toLowerCase() !== n.toLowerCase())
   list.unshift(n)
   try { localStorage.setItem(CANDIDATES_LS, JSON.stringify(list.slice(0, 50))) } catch {}
-}
-
-// ─── URL → text extraction ──────────────────────────────────────────────────
-
-function htmlToText(html) {
-  const doc = new DOMParser().parseFromString(html, 'text/html')
-  doc.querySelectorAll('script,style,nav,footer,header,aside,noscript,iframe,svg').forEach(el => el.remove())
-  return (doc.body?.textContent || '')
-    .replace(/[ \t]+/g, ' ')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-}
-
-async function fetchURLText(url) {
-  // Local dev: route through backend which handles Cloudflare-protected sites
-  // and has special handling for known job board APIs (SmartRecruiters, etc.)
-  if (IS_LOCAL) {
-    const res = await fetch('/api/fetch-url', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
-    })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.detail || `Backend error ${res.status}`)
-    return data.text
-  }
-
-  // Production (GitHub Pages): reader proxies. Jina reads HTML *and* PDFs and is
-  // CORS-friendly; allorigins is the fallback for HTML pages.
-  const withTimeout = (p, ms) => {
-    const c = new AbortController()
-    const timer = setTimeout(() => c.abort(), ms)
-    return { signal: c.signal, done: () => clearTimeout(timer) }
-  }
-
-  // 1) r.jina.ai — returns clean text (and extracts PDFs)
-  try {
-    const w = withTimeout(null, 25000)
-    const res = await fetch(`https://r.jina.ai/${url}`, { signal: w.signal })
-    w.done()
-    if (res.ok) {
-      const text = (await res.text()).trim()
-      if (text.length >= 80) return text
-    }
-  } catch { /* fall through */ }
-
-  // 2) allorigins fallback (HTML only)
-  const w = withTimeout(null, 18000)
-  try {
-    const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`, { signal: w.signal })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const { contents } = await res.json()
-    const text = htmlToText(contents || '')
-    if (text.length < 80) throw new Error('Very little text found — the page may need a login, or block scrapers. Try uploading a PDF or pasting the text.')
-    return text
-  } catch (err) {
-    if (err.name === 'AbortError') throw new Error('The page took too long to respond — try uploading a PDF or pasting the text instead.')
-    throw new Error(err.message || 'Could not fetch that URL — try uploading a PDF or pasting the text instead.')
-  } finally {
-    w.done()
-  }
 }
 
 // ─── Shared styles ───────────────────────────────────────────────────────────

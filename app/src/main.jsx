@@ -6,6 +6,9 @@ import { LanguageProvider } from './i18n.jsx'
 import { AuthProvider } from './auth.jsx'
 import { ProProvider } from './pro.jsx'
 import { SettingsProvider } from './settings.jsx'
+import { initAnalytics } from './lib/analytics.js'
+
+initAnalytics()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

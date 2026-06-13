@@ -32,6 +32,14 @@ jobs:
       - name: Build
         run: cd app && npm run build
         # Supabase public values come from app/.env.production (committed).
+        # Datadog RUM client token + application id are PUBLIC-SAFE (like the
+        # Supabase anon key). Set them as repo Variables (Settings → Variables);
+        # if unset, analytics simply no-ops. No secret is committed here.
+        env:
+          VITE_DD_APPLICATION_ID: ${{ vars.VITE_DD_APPLICATION_ID }}
+          VITE_DD_CLIENT_TOKEN: ${{ vars.VITE_DD_CLIENT_TOKEN }}
+          VITE_DD_SITE: ${{ vars.VITE_DD_SITE }}
+          VITE_DD_ENV: prod
 
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1,6 +1,9 @@
 import { useState, useRef, useMemo } from 'react'
-import { X, Upload, Loader2, Download, Sparkles, Globe, AlertCircle, Image as ImageIcon } from 'lucide-react'
-import { buildWebsite, QuotaError } from '../lib/api.js'
+import { X, Upload, Loader2, Download, Sparkles, Globe, AlertCircle, Image as ImageIcon, Link2, Wand2 } from 'lucide-react'
+import { buildWebsite, buildBespokeWebsite, QuotaError } from '../lib/api.js'
+import { track } from '../lib/analytics.js'
+import SavedResumePicker from './SavedResumePicker.jsx'
+import { fetchURLText } from '../lib/fetchUrl.js'
 import { extractPDFText } from '../lib/pdf.js'
 import { useSettings } from '../settings.jsx'
 import { useLang } from '../i18n.jsx'
@@ -37,10 +40,12 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
   const [uploadedText, setUploadedText] = useState('')
   const [uploads, setUploads] = useState([])
   const [linkedin, setLinkedin] = useState('')
-  const [template, setTemplate] = useState('coder')
+  const [referenceUrl, setReferenceUrl] = useState('')
+  const [template, setTemplate] = useState('coder') // theme id | 'bespoke'
   const [photo, setPhoto] = useState(null)
   const [loading, setLoading] = useState(false)
-  const [site, setSite] = useState(null)
+  const [site, setSite] = useState(null)            // content JSON (themed path)
+  const [bespokeHtml, setBespokeHtml] = useState('') // full HTML (AI-designed path)
   const [error, setError] = useState('')
   const fileRef = useRef(null)
   const photoRef = useRef(null)
@@ -56,26 +61,45 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
   }
   function onPhoto(e) { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => setPhoto(r.result); r.readAsDataURL(f) }
 
+  const bespoke = template === 'bespoke'
+  const candidateName = analysis.metadata?.candidateName
+
   async function generate() {
     if (!canBuild) { onOpenSettings?.(); return }
     setLoading(true); setError('')
     try {
       const resumeText = uploadedText.trim() || analysisToResume(analysis)
       const links = linkedin.trim() ? [linkedin.trim()] : []
-      setSite(await buildWebsite({ resumeText, jd, candidateName: analysis.metadata?.candidateName, links }))
+      // Reference is best-effort: a fetch failure shouldn't block generation.
+      let reference = ''
+      if (referenceUrl.trim()) {
+        try { reference = await fetchURLText(referenceUrl.trim()) } catch { /* continue without */ }
+      }
+      if (bespoke) {
+        setBespokeHtml(await buildBespokeWebsite({ resumeText, jd, candidateName, links, reference }))
+      } else {
+        setSite(await buildWebsite({ resumeText, jd, candidateName, links, reference }))
+      }
+      track('website_built', { template, bespoke, hasReference: !!reference })
     } catch (err) {
       setError(err instanceof QuotaError ? `${err.message} ${t('Add your own API key in Settings for unlimited.')}` : err.message)
       if (err instanceof QuotaError) onOpenSettings?.()
     } finally { setLoading(false) }
   }
 
-  const html = useMemo(() => renderSite(template, site || sample(analysis), { photo }), [template, site, photo, analysis])
+  // Bespoke shows the AI-authored HTML directly; themed paths render a template
+  // (real content once generated, a labelled sample beforehand).
+  const built = bespoke ? !!bespokeHtml : !!site
+  const html = useMemo(() => {
+    if (bespoke) return bespokeHtml || renderSite('executive', sample(analysis), { photo })
+    return renderSite(template, site || sample(analysis), { photo })
+  }, [bespoke, bespokeHtml, template, site, photo, analysis])
 
   function download() {
     const blob = new Blob([html], { type: 'text/html' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
-    a.href = url; a.download = `${(site?.name || 'website').replace(/\s+/g, '-').toLowerCase()}.html`; a.click()
+    a.href = url; a.download = `${((bespoke ? candidateName : site?.name) || 'website').replace(/\s+/g, '-').toLowerCase()}.html`; a.click()
     URL.revokeObjectURL(url)
   }
 
@@ -106,12 +130,22 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
                 )
               })}
             </div>
+            {/* Bespoke: the model designs a one-off site (frontend-design quality). */}
+            <button onClick={() => setTemplate('bespoke')} className="mt-1.5 w-full text-left px-3 py-2.5 rounded-md transition-all flex items-center gap-2.5"
+              style={bespoke ? { background: '#4338ca', color: '#eef2ff' } : { background: 'var(--bg-input)', color: 'var(--text-primary)', border: '1px solid var(--border-input)' }}>
+              <Wand2 className="w-4 h-4 shrink-0" />
+              <span>
+                <span className="text-sm font-semibold block">{t('Bespoke — AI-designed')}</span>
+                <span className="text-[11px]" style={{ opacity: 0.8 }}>{t('A unique one-off design, not a template')}</span>
+              </span>
+            </button>
           </div>
 
           <div style={{ ...field, padding: '12px' }}>
             <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{uploads.length ? t('Using uploaded résumé') : t('Using this analysis')}</span>
             <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>{t('Pick another analysis from the menu at the top, or upload a résumé to use as the basis instead.')}</p>
             <div className="flex flex-wrap items-center gap-2 mt-2.5">
+              <SavedResumePicker onPick={(text, rec) => { setUploadedText(text); setUploads([{ name: rec.name }]) }} />
               <button onClick={() => fileRef.current?.click()} disabled={uploads.length >= 3} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium disabled:opacity-40" style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>
                 <Upload className="w-3 h-3" /> {t('Upload résumé')} ({uploads.length}/3)
               </button>
@@ -123,6 +157,14 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>{t('LinkedIn URL')}</label>
             <input value={linkedin} onChange={e => setLinkedin(e.target.value)} placeholder="linkedin.com/in/you" className="w-full text-sm px-3 py-2" style={field} />
+          </div>
+
+          <div>
+            <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+              <Link2 className="w-3.5 h-3.5" /> {t('Reference site (optional)')}
+            </label>
+            <input value={referenceUrl} onChange={e => setReferenceUrl(e.target.value)} placeholder="https://a-site-you-like.com" className="w-full text-sm px-3 py-2" style={field} />
+            <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>{t('We’ll read it and echo its tone & structure — your facts, its vibe.')}</p>
           </div>
 
           <div>
@@ -139,16 +181,16 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
           {error && <p className="text-xs flex items-center gap-1.5" style={{ color: '#b91c1c' }}><AlertCircle className="w-3.5 h-3.5" /> {error}</p>}
 
           <button onClick={generate} disabled={loading} className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg font-semibold disabled:opacity-50" style={{ background: '#92400e', color: '#fef9ec', fontFamily: 'Caveat, cursive', fontSize: '17px' }}>
-            {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('Building your site…')}</> : <><Sparkles className="w-4 h-4" /> {site ? t('Regenerate') : t('Generate website')}</>}
+            {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('Building your site…')}</> : <><Sparkles className="w-4 h-4" /> {built ? t('Regenerate') : t('Generate website')}</>}
           </button>
         </div>
 
         <div className="overflow-y-auto p-5 flex flex-col" style={{ background: 'var(--bg-page-dot)' }}>
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{site ? t('Preview') : t('Draft preview — generate to create your site')}</span>
-            {site && <button onClick={download} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold" style={{ background: '#15803d', color: '#fff' }}><Download className="w-3.5 h-3.5" /> {t('Download .html')}</button>}
+            <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{built ? t('Preview') : t('Draft preview — generate to create your site')}</span>
+            {built && <button onClick={download} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold" style={{ background: '#15803d', color: '#fff' }}><Download className="w-3.5 h-3.5" /> {t('Download .html')}</button>}
           </div>
-          <iframe title="site-preview" srcDoc={html} className="w-full flex-1 rounded bg-white" style={{ minHeight: '62vh', border: '1px solid var(--border-card)', opacity: site ? 1 : 0.85 }} />
+          <iframe title="site-preview" srcDoc={html} className="w-full flex-1 rounded bg-white" style={{ minHeight: '62vh', border: '1px solid var(--border-card)', opacity: built ? 1 : 0.85 }} />
         </div>
       </div>
     </div>

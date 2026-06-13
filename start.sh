@@ -27,7 +27,16 @@ if [ "$USE_BACKEND" = "true" ]; then
     cd "$DIR/api" && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt --quiet
   fi
   echo "Starting backend on :8001…"
-  cd "$DIR/api" && .venv/bin/uvicorn main:app --port 8001 --reload &
+  # Datadog APM: when a Datadog Agent is configured (DD_AGENT_HOST set) and
+  # ddtrace is installed, run uvicorn under ddtrace-run to auto-instrument FastAPI.
+  # Otherwise fall back to a plain uvicorn (the in-app request logging still runs).
+  cd "$DIR/api"
+  if [ -n "$DD_AGENT_HOST" ] && [ -x ".venv/bin/ddtrace-run" ]; then
+    DD_SERVICE="${DD_SERVICE:-career-coach-api}" DD_ENV="${DD_ENV:-dev}" \
+      .venv/bin/ddtrace-run .venv/bin/uvicorn main:app --port 8001 --reload &
+  else
+    .venv/bin/uvicorn main:app --port 8001 --reload &
+  fi
   BACKEND_PID=$!
 fi
 
