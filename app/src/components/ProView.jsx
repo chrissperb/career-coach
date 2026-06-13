@@ -98,7 +98,6 @@ export default function ProView({ analysis, onOpenSettings, proAction, analyses 
               >
                 <Icon className="w-4 h-4 shrink-0" />
                 {t(tool.label)}
-                <span className="ml-auto text-[9px] uppercase tracking-wider bg-white/25 rounded px-1.5 py-0.5">Pro</span>
               </button>
             )
           })}
@@ -117,10 +116,7 @@ export default function ProView({ analysis, onOpenSettings, proAction, analyses 
           <div className="flex-1 overflow-y-auto">
             <div className="max-w-3xl mx-auto px-6 py-12">
               <div className="text-center mb-10">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full" style={{ background: '#fbbf24', color: '#2c1f14' }}>
-                  <Sparkles className="w-3 h-3" /> Pro
-                </span>
-                <h2 className="mt-4 text-slate-100" style={{ fontFamily: 'Caveat, cursive', fontSize: '34px', fontWeight: 700, letterSpacing: '0.02em' }}>
+                <h2 className="text-slate-100" style={{ fontFamily: 'Caveat, cursive', fontSize: '34px', fontWeight: 700, letterSpacing: '0.02em' }}>
                   {t('Pro Tools')}
                 </h2>
                 <p className="text-sm text-slate-400 mt-2 max-w-md mx-auto leading-relaxed">

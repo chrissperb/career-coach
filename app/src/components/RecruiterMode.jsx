@@ -105,7 +105,6 @@ export default function RecruiterMode({ analyses, onPick, onClose }) {
         <div className="flex items-center gap-2">
           <Users className="w-5 h-5" style={{ color: '#1e3a8a' }} />
           <span className="font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '22px', color: 'var(--text-primary)' }}>{t('Recruiter Mode')}</span>
-          <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded" style={{ background: '#fbbf24', color: '#2c1f14' }}>Pro</span>
         </div>
         <button onClick={onClose} aria-label={t('Close')} className="w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', color: 'var(--text-secondary)' }}><X className="w-4 h-4" /></button>
       </div>

@@ -11,8 +11,8 @@ export const SITE_TEMPLATES = [
   { id: 'pm', name: 'PM', desc: 'Elegant career journey', render: pm },
   { id: 'firstTimer', name: 'First-timer', desc: 'Ivy League / Academic', render: firstTimer },
   { id: 'executive', name: 'Executive', desc: 'Senior leadership', render: executive },
-  { id: 'starwars', name: 'Galactic', desc: 'Star Wars / sci-fi', render: starwars },
-  { id: 'marvel', name: 'Comic', desc: 'Marvel / comic book', render: marvel },
+  { id: 'starwars', name: 'Star Wars', desc: 'From a galaxy far far away', render: starwars },
+  { id: 'marvel', name: 'Marvel Universe', desc: 'Comic Books', render: marvel },
 ]
 
 export function renderSite(id, site, opts) {
