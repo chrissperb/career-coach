@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Mail, X, Plus, Trash2, Copy, Check, Download, RefreshCw, Loader2, Sparkles, ChevronRight, Linkedin, Building2, Printer } from 'lucide-react'
+import { X, Plus, Trash2, Copy, Check, Download, RefreshCw, Loader2, Sparkles, ChevronRight, Linkedin, Building2, Printer } from 'lucide-react'
 import { completeChat, prepPackageSystemPrompt } from '../lib/api.js'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { useSettings } from '../settings.jsx'
@@ -103,6 +103,19 @@ function MarkdownDoc({ text }) {
 
 // ── Landing card: a manila folder that "opens" on hover (the document inside
 // slides up) and reveals the package on click. ──
+// A manila clasp envelope (landscape, metal-clasp center) — a physical mailer,
+// not an email glyph. Matches the Prep Package "special delivery" motif.
+function ManilaEnvelope({ className }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <rect x="3" y="4.5" width="18" height="15" rx="1.6" />
+      <path d="M3 9h18" />
+      <circle cx="12" cy="14.25" r="1.9" />
+      <path d="M12 12.35v-1.1M12 16.15v1.1M10.1 14.25H9M15 14.25h-1.1" />
+    </svg>
+  )
+}
+
 export function PrepPackageCard({ onOpen }) {
   const { t } = useLang()
   return (
@@ -129,7 +142,7 @@ export function PrepPackageCard({ onOpen }) {
 
         <div className="flex items-center gap-5">
           <div className="w-14 h-14 rounded-xl flex items-center justify-center shrink-0" style={{ background: '#5b4423', color: '#ecdcb0' }}>
-            <Mail className="w-7 h-7" />
+            <ManilaEnvelope className="w-7 h-7" />
           </div>
           <div className="min-w-0 flex-1">
             <span className="block" style={{ fontFamily: 'Caveat, cursive', fontSize: '28px', fontWeight: 700, color: '#5b4423', lineHeight: 1.05 }}>
@@ -267,7 +280,7 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
       {/* Header */}
       <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-700/50 shrink-0">
         <div className="flex items-center gap-2">
-          <Mail className="w-5 h-5 text-amber-300" />
+          <ManilaEnvelope className="w-5 h-5 text-amber-300" />
           <h2 className="text-slate-100" style={{ fontFamily: 'Caveat, cursive', fontSize: '26px', fontWeight: 700 }}>{t('Prep Package')}</h2>
           <span className="text-xs text-slate-500 hidden sm:inline">· {m.jobTitle} {m.company ? `@ ${m.company}` : ''}</span>
           {plan && !editing && generatedAt && <span className="text-[11px] text-slate-500 hidden md:inline">· {t('saved')} {fmtWhen(generatedAt)}</span>}

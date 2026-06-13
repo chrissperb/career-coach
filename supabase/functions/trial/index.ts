@@ -90,7 +90,12 @@ const extractJson = (t: string) => {
 }
 
 // ── Prompts (kept in sync with app/src/lib/api.js) ────────────────────────────
-function analysisPrompt(jd: string, resume: string, name: string) {
+// Language directives: keep JSON keys/enums English, translate human-readable text.
+const ptJson = (lang?: string) => lang === 'pt'
+  ? '\n\nIMPORTANT — LANGUAGE: Write every human-readable text value in Brazilian Portuguese (pt-BR). Keep all JSON keys and enum values (matchLevel, overallMatchLevel, category) EXACTLY in English.'
+  : ''
+
+function analysisPrompt(jd: string, resume: string, name: string, lang?: string) {
   return `You are an expert career coach and talent analyst. Analyze the following job description against this candidate's resume and produce a detailed, structured JSON assessment.
 
 CANDIDATE NAME: ${name || 'Candidate'}
@@ -111,9 +116,9 @@ Produce a JSON object matching EXACTLY this structure (no markdown, just raw JSO
   "preferredQualifications": [ "<same shape, id pq<n>" ]
 }
 
-Scoring: 5=exceptional, 4=strong, 3=partial, 2=limited, 1=gap. 1-2 concise resume examples and 1-2 short interview tips per item. Cover only the most important items: up to 7 responsibilities, 6 required, 4 preferred. Return ONLY the JSON.`
+Scoring: 5=exceptional, 4=strong, 3=partial, 2=limited, 1=gap. 1-2 concise resume examples and 1-2 short interview tips per item. Cover only the most important items: up to 7 responsibilities, 6 required, 4 preferred. Return ONLY the JSON.${ptJson(lang)}`
 }
-function questionsPrompt(a: any) {
+function questionsPrompt(a: any, lang?: string) {
   const m = a.metadata, resp = (a.responsibilities || []).slice(0, 12).map((r: any) => `- ${r.title}`).join('\n')
   return `You are an executive interview coach. ${m.candidateName} is interviewing for ${m.jobTitle} at ${m.company}. Generate thoughtful questions the candidate should ask the interviewer, tailored to THIS role.
 
@@ -123,7 +128,7 @@ KEY RESPONSIBILITIES:
 ${resp}
 
 Include at least one for each theme: "Success & Impact", "Role & Environment", "Team & Culture"; then 2-4 "Role-Specific". First person, 8-11 total.
-Return ONLY valid JSON: {"questions":[{"category":"<Success & Impact|Role & Environment|Team & Culture|Role-Specific>","question":"","why":""}]}`
+${lang === 'pt' ? 'Write the "question" and "why" fields in Brazilian Portuguese (pt-BR). Keep the "category" field EXACTLY as one of the English values below (do not translate it).\n' : ''}Return ONLY valid JSON: {"questions":[{"category":"<Success & Impact|Role & Environment|Team & Culture|Role-Specific>","question":"","why":""}]}`
 }
 
 function resumePrompt(b: any) {
@@ -150,7 +155,7 @@ Target length: ${length}
 
 Return ONLY valid JSON:
 {"name":"","title":"","location":"","email":"","phone":"","links":[{"label":"LinkedIn","url":""}],"summary":"","skills":[""],"achievements":[""],"experience":[{"company":"","role":"","dates":"","location":"","bullets":[""]}],"education":[{"school":"","degree":"","year":""}],"certifications":[""]}
-Order experience newest first. Return ONLY the JSON.`
+Order experience newest first. Return ONLY the JSON.${ptJson(b.lang)}`
 }
 
 function websitePrompt(b: any) {
@@ -166,7 +171,7 @@ ${links.length ? `\nLINKS: ${links.join(', ')}` : ''}
 ${reference ? `\nREFERENCE SITE (echo its tone, voice, and structure — do NOT copy its text/facts):\n${reference}\n` : ''}
 Return ONLY valid JSON:
 {"name":"","headline":"","tagline":"","about":"","highlights":[""],"experience":[{"company":"","role":"","dates":"","summary":""}],"projects":[{"name":"","blurb":""}],"skills":[""],"education":[{"school":"","degree":"","year":""}],"contact":{"email":"","location":""},"links":[{"label":"","url":""}]}
-Return ONLY the JSON.`
+Return ONLY the JSON.${ptJson(b.lang)}`
 }
 
 Deno.serve(async (req) => {
@@ -191,7 +196,7 @@ Deno.serve(async (req) => {
     const done = (data: any) => ddLog({ status: 'info', message: 'trial_done', kind, ms: Date.now() - t0, tokens: tokensOf(data) })
 
     if (kind === 'analyze') {
-      const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: analysisPrompt(body.job_description, body.resume_text, body.candidate_name) }] })
+      const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: analysisPrompt(body.job_description, body.resume_text, body.candidate_name, body.lang) }] })
       const data = await res.json()
       await addUsage(identity, { analyses: 1 })
       done(data)
@@ -199,7 +204,7 @@ Deno.serve(async (req) => {
     }
 
     if (kind === 'questions') {
-      const res = await callClaude({ max_tokens: 1500, messages: [{ role: 'user', content: questionsPrompt(body.analysis) }] })
+      const res = await callClaude({ max_tokens: 1500, messages: [{ role: 'user', content: questionsPrompt(body.analysis, body.lang) }] })
       const data = await res.json()
       await addUsage(identity, { tokens: tokensOf(data) })
       done(data)

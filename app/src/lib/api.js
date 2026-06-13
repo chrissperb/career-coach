@@ -43,6 +43,17 @@ async function trialHeaders() {
 
 // ── Prompts (provider-agnostic) ────────────────────────────────────────────────
 
+// Language directives so generated CONTENT follows the chosen UI language. For
+// JSON outputs we keep keys + enum values English (the app maps them); only the
+// human-readable text values translate. For HTML/plain outputs, everything visible
+// translates. Mirror these in supabase/functions/trial/index.ts + api/main.py.
+const ptJsonDirective = () => getLang() === 'pt'
+  ? '\n\nIMPORTANT — LANGUAGE: Write every human-readable text value (titles, descriptions, summaries, examples, tips, bullets, skills, notes) in Brazilian Portuguese (pt-BR). Keep all JSON keys and enum values (matchLevel, overallMatchLevel, category) EXACTLY in English.'
+  : ''
+const ptTextDirective = () => getLang() === 'pt'
+  ? '\n\nIMPORTANT — LANGUAGE: Write ALL visible text in Brazilian Portuguese (pt-BR).'
+  : ''
+
 export function analysisPrompt(jd, resume, candidateName) {
   const name = candidateName || 'Candidate'
   return `You are an expert career coach and talent analyst. Analyze the following job description against this candidate's resume and produce a detailed, structured JSON assessment.
@@ -91,7 +102,7 @@ Produce a JSON object matching EXACTLY this structure (no markdown, just raw JSO
 
 Scoring: 5=exceptional, 4=strong, 3=partial, 2=limited, 1=gap.
 Include 1-2 concise resume examples and 1-2 interview tips per item. Cover only the most important items: up to 7 responsibilities, 6 required, 4 preferred.
-Return ONLY the JSON.`
+Return ONLY the JSON.${ptJsonDirective()}`
 }
 
 export function questionsPrompt(analysis) {
@@ -149,7 +160,7 @@ Return ONLY valid JSON matching EXACTLY this structure (no markdown):
   "education": [{"school": "", "degree": "", "year": ""}],
   "certifications": ["<credential>"]
 }
-Order experience newest first. Strong action verbs, quantified impact where the source supports it. Return ONLY the JSON.`
+Order experience newest first. Strong action verbs, quantified impact where the source supports it. Return ONLY the JSON.${ptJsonDirective()}`
 }
 
 export function websitePrompt({ resumeText, jd, candidateName, links = [], reference = '' }) {
@@ -173,7 +184,7 @@ Return ONLY valid JSON matching EXACTLY:
   "contact": {"email": "", "location": ""},
   "links": [{"label": "", "url": ""}]
 }
-Return ONLY the JSON.`
+Return ONLY the JSON.${ptJsonDirective()}`
 }
 
 export function interviewSystemPrompt(analysis) {
@@ -336,7 +347,7 @@ async function readTextStream(res, onChunk) {
 
 export async function analyze({ jd, resume, candidateName }) {
   let parsed
-  const body = { job_description: jd, resume_text: resume, candidate_name: candidateName || 'Candidate' }
+  const body = { job_description: jd, resume_text: resume, candidate_name: candidateName || 'Candidate', lang: getLang() }
 
   if (getActiveKey()) {
     const text = await getProvider(getProviderId()).complete({
@@ -370,11 +381,11 @@ export async function interviewQuestions(analysis) {
     })
     result = extractJson(text)
   } else if (IS_LOCAL) {
-    const res = await fetch('/api/interview-questions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ analysis }) })
+    const res = await fetch('/api/interview-questions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ analysis, lang: getLang() }) })
     if (!res.ok) throw await readError(res, 'Backend error')
     result = await res.json()
   } else if (TRIAL_URL) {
-    const res = await fetch(TRIAL_URL, { method: 'POST', headers: await trialHeaders(), body: JSON.stringify({ kind: 'questions', analysis }) })
+    const res = await fetch(TRIAL_URL, { method: 'POST', headers: await trialHeaders(), body: JSON.stringify({ kind: 'questions', analysis, lang: getLang() }) })
     if (!res.ok) throw await readError(res, 'Trial error')
     result = await res.json()
   } else {
@@ -448,7 +459,7 @@ export async function buildResume({ resumeText, jd, length, tailor = true, candi
   if (TRIAL_URL) {
     const res = await fetch(TRIAL_URL, {
       method: 'POST', headers: await trialHeaders(),
-      body: JSON.stringify({ kind: 'resume', resume_text: resumeText, jd, length, tailor, candidate_name: candidateName, links }),
+      body: JSON.stringify({ kind: 'resume', resume_text: resumeText, jd, length, tailor, candidate_name: candidateName, links, lang: getLang() }),
     })
     if (!res.ok) throw await readError(res, 'Trial error')
     return res.json()
@@ -469,7 +480,7 @@ export async function buildWebsite({ resumeText, jd, candidateName, links, refer
   if (TRIAL_URL) {
     const res = await fetch(TRIAL_URL, {
       method: 'POST', headers: await trialHeaders(),
-      body: JSON.stringify({ kind: 'website', resume_text: resumeText, jd, candidate_name: candidateName, links, reference }),
+      body: JSON.stringify({ kind: 'website', resume_text: resumeText, jd, candidate_name: candidateName, links, reference, lang: getLang() }),
     })
     if (!res.ok) throw await readError(res, 'Trial error')
     return res.json()
@@ -504,7 +515,7 @@ SOURCE MATERIAL:
 ${resumeText}
 ${links.length ? `\nLINKS TO INCLUDE: ${links.join(', ')}` : ''}
 ${reference ? `\nDESIGN/CONTENT REFERENCE — mirror its visual feel, tone, and structure (do NOT copy its text or facts verbatim):\n${reference.slice(0, 4000)}\n` : ''}
-Include: a hero with name + headline, an about section, highlights/impact, experience, projects (if any), skills, education, and contact with the links. Return ONLY the full HTML document.`
+Include: a hero with name + headline, an about section, highlights/impact, experience, projects (if any), skills, education, and contact with the links. Return ONLY the full HTML document.${ptTextDirective()}`
 }
 
 // Pull a complete HTML document out of a model response (strips ``` fences /
