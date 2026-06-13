@@ -4,6 +4,7 @@ import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { useSettings } from '../settings.jsx'
 import { getProvider } from '../lib/providers/index.js'
 import { useLang } from '../i18n.jsx'
+import { track } from '../lib/analytics.js'
 import ResumeBuilder from './ResumeBuilder.jsx'
 import WebsiteBuilder from './WebsiteBuilder.jsx'
 import RecruiterMode from './RecruiterMode.jsx'
@@ -52,6 +53,7 @@ export default function ProView({ analysis, onOpenSettings, proAction, analyses 
 
   function open(tool) {
     if (tool.needsKey && !canCall) return
+    track('builder_opened', { tool: tool.id })
     gate(() => setPanel(tool.id))
   }
 

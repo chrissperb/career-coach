@@ -119,8 +119,11 @@ Return ONLY valid JSON: {"questions":[{"category":"<Success & Impact|Role & Envi
 Return ONLY the JSON.`
 }
 
-export function resumePrompt({ resumeText, jd, length = 1, candidateName, links = [] }) {
-  return `You are an expert resume writer and ATS-optimization specialist. Using the candidate's source material below, write a polished, ATS-friendly resume TAILORED to the target job: mirror the job's key terminology and prioritize the most relevant experience. Be truthful — use only facts present in the source; never invent employers, titles, dates, degrees, or certifications.
+export function resumePrompt({ resumeText, jd, length = 1, tailor = true, candidateName, links = [] }) {
+  const tailoring = tailor && jd
+    ? `TAILOR HARD to the target job: mirror its exact key terminology and skill phrasing, lead with the most relevant experience, and surface achievements that map to its responsibilities. Reorder and re-weight to put the strongest matches first.`
+    : `Write a strong, general-purpose resume — do not over-fit to any single posting; keep it broadly applicable.`
+  return `You are an expert resume writer and ATS-optimization specialist. Using the candidate's source material below, write a polished, ATS-friendly resume. ${tailoring} Be truthful — use only facts present in the source; never invent employers, titles, dates, degrees, or certifications.
 
 CANDIDATE NAME: ${candidateName || '(infer from source)'}
 
@@ -149,7 +152,7 @@ Return ONLY valid JSON matching EXACTLY this structure (no markdown):
 Order experience newest first. Strong action verbs, quantified impact where the source supports it. Return ONLY the JSON.`
 }
 
-export function websitePrompt({ resumeText, jd, candidateName, links = [] }) {
+export function websitePrompt({ resumeText, jd, candidateName, links = [], reference = '' }) {
   return `You are an expert personal-brand web copywriter. From the candidate's material, write content for a polished one-page personal website${jd ? ', aligned to the target role below' : ''}. Be truthful — use only facts from the source; do not invent.
 
 CANDIDATE NAME: ${candidateName || '(infer from source)'}
@@ -157,7 +160,7 @@ ${jd ? `TARGET ROLE:\n${jd}\n` : ''}
 SOURCE MATERIAL:
 ${resumeText}
 ${links.length ? `\nLINKS: ${links.join(', ')}` : ''}
-
+${reference ? `\nREFERENCE SITE (echo its tone, voice, and section structure where it fits — do NOT copy its text or facts):\n${reference.slice(0, 4000)}\n` : ''}
 Return ONLY valid JSON matching EXACTLY:
 {
   "name": "", "headline": "<role / value headline>", "tagline": "<one punchy line>",
@@ -434,10 +437,10 @@ export async function completeChat({ messages, systemPrompt, maxTokens = 8192 })
 
 // ── Résumé builder (Pro) ───────────────────────────────────────────────────--
 
-export async function buildResume({ resumeText, jd, length, candidateName, links }) {
+export async function buildResume({ resumeText, jd, length, tailor = true, candidateName, links }) {
   if (getActiveKey()) {
     const text = await getProvider(getProviderId()).complete({
-      prompt: resumePrompt({ resumeText, jd, length, candidateName, links }),
+      prompt: resumePrompt({ resumeText, jd, length, tailor, candidateName, links }),
       maxTokens: 8192, key: getActiveKey(), model: getModel(),
     })
     return extractJson(text)
@@ -445,7 +448,7 @@ export async function buildResume({ resumeText, jd, length, candidateName, links
   if (TRIAL_URL) {
     const res = await fetch(TRIAL_URL, {
       method: 'POST', headers: await trialHeaders(),
-      body: JSON.stringify({ kind: 'resume', resume_text: resumeText, jd, length, candidate_name: candidateName, links }),
+      body: JSON.stringify({ kind: 'resume', resume_text: resumeText, jd, length, tailor, candidate_name: candidateName, links }),
     })
     if (!res.ok) throw await readError(res, 'Trial error')
     return res.json()
@@ -455,10 +458,10 @@ export async function buildResume({ resumeText, jd, length, candidateName, links
 
 // ── Website builder (Pro) ──────────────────────────────────────────────────--
 
-export async function buildWebsite({ resumeText, jd, candidateName, links }) {
+export async function buildWebsite({ resumeText, jd, candidateName, links, reference }) {
   if (getActiveKey()) {
     const text = await getProvider(getProviderId()).complete({
-      prompt: websitePrompt({ resumeText, jd, candidateName, links }),
+      prompt: websitePrompt({ resumeText, jd, candidateName, links, reference }),
       maxTokens: 8192, key: getActiveKey(), model: getModel(),
     })
     return extractJson(text)
@@ -466,10 +469,71 @@ export async function buildWebsite({ resumeText, jd, candidateName, links }) {
   if (TRIAL_URL) {
     const res = await fetch(TRIAL_URL, {
       method: 'POST', headers: await trialHeaders(),
-      body: JSON.stringify({ kind: 'website', resume_text: resumeText, jd, candidate_name: candidateName, links }),
+      body: JSON.stringify({ kind: 'website', resume_text: resumeText, jd, candidate_name: candidateName, links, reference }),
     })
     if (!res.ok) throw await readError(res, 'Trial error')
     return res.json()
+  }
+  throw new Error('Add your API key in Settings to build a website.')
+}
+
+// ── Bespoke AI-designed website ────────────────────────────────────────────--
+// Instead of filling a fixed template, the model authors a complete, self-contained
+// HTML page. The system prompt distills the frontend-design skill's principles so
+// every user (BYO key or free trial) gets that design quality. Uses the
+// non-streaming 'complete' path on trial to dodge the Edge ~150s streaming cap.
+
+const SITE_DESIGN_SYSTEM = `You are a world-class frontend designer. Produce a single, complete, self-contained HTML document for a one-page personal portfolio site.
+
+Design bar:
+- Commit to ONE bold, cohesive aesthetic direction with a clear point of view.
+- Distinctive typography — pair a characterful display font with a refined body font (Google Fonts <link> allowed). Never Inter/Roboto/Arial/system defaults.
+- Atmospheric backgrounds (gradient meshes, grain, geometric texture), not flat fills. Dominant color with sharp accents.
+- Considered spatial composition; tasteful CSS-only motion (a staggered page-load reveal beats scattered micro-interactions). Fully responsive.
+- Accessible: semantic HTML, sufficient contrast, focus states.
+- Avoid generic AI aesthetics (purple-on-white gradients, cookie-cutter hero+cards).
+
+Output ONLY the raw HTML document, starting with <!DOCTYPE html>. Inline all CSS in a <style> tag. No external JS, no markdown fences, no commentary.`
+
+export function bespokeWebsitePrompt({ resumeText, jd, candidateName, links = [], reference = '' }) {
+  return `Design and build the personal website for this candidate. Use only truthful facts from the source — never invent employers, titles, dates, or metrics.
+
+CANDIDATE NAME: ${candidateName || '(infer from source)'}
+${jd ? `TARGET ROLE (tune positioning toward this):\n${jd}\n` : ''}
+SOURCE MATERIAL:
+${resumeText}
+${links.length ? `\nLINKS TO INCLUDE: ${links.join(', ')}` : ''}
+${reference ? `\nDESIGN/CONTENT REFERENCE — mirror its visual feel, tone, and structure (do NOT copy its text or facts verbatim):\n${reference.slice(0, 4000)}\n` : ''}
+Include: a hero with name + headline, an about section, highlights/impact, experience, projects (if any), skills, education, and contact with the links. Return ONLY the full HTML document.`
+}
+
+// Pull a complete HTML document out of a model response (strips ``` fences /
+// any preamble the model may add despite instructions).
+function extractHtmlDoc(text) {
+  let t = String(text || '').trim()
+  const fence = t.match(/```(?:html)?\s*([\s\S]*?)```/i)
+  if (fence) t = fence[1].trim()
+  const start = t.search(/<!DOCTYPE|<html/i)
+  if (start > 0) t = t.slice(start)
+  return t
+}
+
+export async function buildBespokeWebsite({ resumeText, jd, candidateName, links, reference }) {
+  const prompt = bespokeWebsitePrompt({ resumeText, jd, candidateName, links, reference })
+  if (getActiveKey()) {
+    const text = await getProvider(getProviderId()).complete({
+      prompt: `${SITE_DESIGN_SYSTEM}\n\n${prompt}`,
+      maxTokens: 8192, key: getActiveKey(), model: getModel(),
+    })
+    return extractHtmlDoc(text)
+  }
+  if (TRIAL_URL) {
+    const res = await fetch(TRIAL_URL, {
+      method: 'POST', headers: await trialHeaders(),
+      body: JSON.stringify({ kind: 'complete', system_prompt: SITE_DESIGN_SYSTEM, messages: [{ role: 'user', content: prompt }], max_tokens: 8192 }),
+    })
+    if (!res.ok) throw await readError(res, 'Trial error')
+    return extractHtmlDoc((await res.json()).text || '')
   }
   throw new Error('Add your API key in Settings to build a website.')
 }

@@ -1,7 +1,9 @@
 import { useState, useRef, useMemo } from 'react'
 import { X, Upload, Loader2, Download, Sparkles, FileText, AlertCircle, Image as ImageIcon, Check } from 'lucide-react'
 import { buildResume, QuotaError } from '../lib/api.js'
+import { track } from '../lib/analytics.js'
 import { saveResume, resumeToText } from '../lib/resumes.js'
+import SavedResumePicker from './SavedResumePicker.jsx'
 import { extractPDFText } from '../lib/pdf.js'
 import { useSettings } from '../settings.jsx'
 import { useLang } from '../i18n.jsx'
@@ -78,6 +80,7 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
   const [uploads, setUploads] = useState([]) // {name}
   const [linkedin, setLinkedin] = useState('')
   const [layout, setLayout] = useState('designed') // 'designed' | 'ats'
+  const [tailor, setTailor] = useState(true) // tailor hard to the selected role vs. general
   const [palette, setPalette] = useState('blue')
   const [photo, setPhoto] = useState(null) // data URL
   const [length, setLength] = useState(2)
@@ -118,8 +121,9 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
     try {
       const resumeText = uploadedText.trim() || analysisToResume(analysis)
       const links = linkedin.trim() ? [linkedin.trim()] : []
-      const result = await buildResume({ resumeText, jd, length, candidateName: analysis.metadata?.candidateName, links })
+      const result = await buildResume({ resumeText, jd, length, tailor, candidateName: analysis.metadata?.candidateName, links })
       setResume(result)
+      track('resume_built', { layout, length, tailor })
       // Keep the built résumé in the user's library so it can be re-applied to
       // other roles. Stable id per analysis → regenerating updates the same entry.
       try {
@@ -148,7 +152,22 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
     const w = window.open('', '_blank')
     if (!w) { setError(t('Allow pop-ups to download the PDF.')); return }
     w.document.write(html); w.document.close()
-    setTimeout(() => { try { w.focus(); w.print() } catch {} }, 500)
+    // Auto-fit: after layout settles, measure the rendered height and gently zoom
+    // down so the résumé lands within the chosen page count (1 or 2). We only ever
+    // shrink — never enlarge — and stop at a readable floor so it never looks tiny.
+    setTimeout(() => {
+      try {
+        // Approx usable px per US-Letter page at 96dpi (ATS has .42in margins;
+        // the designed layout is full-bleed with internal padding).
+        const pagePx = layout === 'ats' ? 975 : 1015
+        const contentH = w.document.body.scrollHeight
+        if (contentH > 0) {
+          const fit = Math.max(0.6, Math.min(1, (length * pagePx) / contentH))
+          if (fit < 0.999) w.document.body.style.zoom = String(fit)
+        }
+      } catch {}
+      try { w.focus(); w.print() } catch {}
+    }, 500)
   }
 
   const Opt = ({ active, onClick, children }) => (
@@ -191,6 +210,7 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
               {t('Pick another analysis from the menu at the top, or upload a résumé to use as the basis instead.')}
             </p>
             <div className="flex flex-wrap items-center gap-2 mt-2.5">
+              <SavedResumePicker onPick={(text, rec) => { setUploadedText(text); setUploads([{ name: rec.name }]) }} />
               <button onClick={() => fileRef.current?.click()} disabled={uploads.length >= 3}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium disabled:opacity-40"
                 style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>
@@ -208,6 +228,20 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>{t('LinkedIn URL')}</label>
             <input value={linkedin} onChange={e => setLinkedin(e.target.value)} placeholder="linkedin.com/in/you" className="w-full text-sm px-3 py-2" style={field} />
+          </div>
+
+          {/* Tailoring emphasis */}
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>{t('Tailoring')}</label>
+            <div className="flex gap-1.5">
+              <Opt active={tailor} onClick={() => setTailor(true)}>{t('Tailor to this role')}</Opt>
+              <Opt active={!tailor} onClick={() => setTailor(false)}>{t('General')}</Opt>
+            </div>
+            <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
+              {tailor
+                ? t('Mirrors the job’s keywords and leads with the most relevant experience.')
+                : t('A strong all-purpose résumé, not aimed at any one posting.')}
+            </p>
           </div>
 
           {/* Layout + Length */}

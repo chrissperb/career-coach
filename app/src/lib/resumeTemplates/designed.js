@@ -43,7 +43,7 @@ export function render(r = {}, { palette = 'blue', photo = null } = {}) {
 :root{--navy:${p.navy};--accent:${p.accent};--sidebar:${p.sidebar};--text:${p.text};--muted:${p.muted};--star:${p.star};}
 @page{size:letter;margin:0;}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:'DM Sans',system-ui,sans-serif;color:var(--text);font-size:9.5pt;line-height:1.5;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+body{font-family:'DM Sans',system-ui,sans-serif;color:var(--text);font-size:9.5pt;line-height:1.5;background:#fff;orphans:2;widows:2;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 .header{background:var(--navy);color:#fff;padding:.32in .42in;display:flex;align-items:center;justify-content:space-between;gap:1rem;}
 .header-name{font-size:23pt;font-weight:700;letter-spacing:-.02em;line-height:1.05;}
 .header-title{font-size:10pt;font-weight:300;color:rgba(255,255,255,.82);margin-top:.18rem;}
@@ -52,7 +52,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;color:var(--text);font-size:9.5p
 .body{display:grid;grid-template-columns:1.85fr 1fr;}
 .col-left{padding:.24in .26in .24in .42in;}
 .col-right{background:var(--sidebar);padding:.24in .26in;}
-.section-label{font-size:7pt;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);border-bottom:1.5px solid var(--accent);padding-bottom:.16rem;margin-bottom:.32rem;margin-top:.02in;}
+.section-label{font-size:7pt;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);border-bottom:1.5px solid var(--accent);padding-bottom:.16rem;margin-bottom:.32rem;margin-top:.02in;break-after:avoid;page-break-after:avoid;}
 .col-left .section-label:first-child,.col-right .section-label:first-child{margin-top:0;}
 .summary p{font-size:9pt;line-height:1.55;margin-bottom:.14in;}
 .job{margin-bottom:.16in;break-inside:avoid;}
@@ -63,7 +63,8 @@ body{font-family:'DM Sans',system-ui,sans-serif;color:var(--text);font-size:9.5p
 .job-meta strong{font-weight:600;color:var(--text);}
 .job-bullets{padding-left:.16in;margin:0;}
 .job-bullets li{font-size:9pt;line-height:1.5;margin-bottom:.04in;}
-.edu-item{margin-bottom:.08in;}
+.edu-item{margin-bottom:.08in;break-inside:avoid;}
+.achievement,.cert-item{break-inside:avoid;}
 .edu-degree{font-size:9pt;font-weight:600;}
 .edu-school{font-size:8pt;color:var(--muted);}
 .sidebar-section{margin-bottom:.18in;}

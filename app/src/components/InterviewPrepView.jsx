@@ -6,6 +6,7 @@ import { useSettings } from '../settings.jsx'
 import { getProvider } from '../lib/providers/index.js'
 import { useDictation, sttSupported } from '../hooks/useSpeech.js'
 import { useLang } from '../i18n.jsx'
+import { track } from '../lib/analytics.js'
 import InterviewMode from './InterviewMode.jsx'
 import InterviewRolodex from './InterviewRolodex.jsx'
 import Upskilling, { scoreBand } from './Upskilling.jsx'
@@ -537,7 +538,7 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
 
           {/* Live Interview Mode launcher — the 🗂 badge opens the pinned-interview rolodex */}
           <button
-            onClick={() => setPanel('interview')}
+            onClick={() => { track('interview_started'); setPanel('interview') }}
             disabled={!canCall}
             data-tour="interview-mode"
             className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm"

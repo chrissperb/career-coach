@@ -6,9 +6,11 @@ Run with: uvicorn main:app --reload
 """
 import asyncio
 import json
+import logging
 import os
 import re
 import shutil
+import time
 from typing import Optional
 from urllib.parse import urlparse, unquote
 
@@ -27,6 +29,27 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ── Observability ────────────────────────────────────────────────────────────
+# Per-request latency/status logging. Distributed tracing (Datadog APM) is layered
+# on by running uvicorn under `ddtrace-run` (see start.sh), which auto-instruments
+# FastAPI — no code change needed beyond this structured log line.
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+logger = logging.getLogger("career_coach")
+
+
+@app.middleware("http")
+async def log_requests(request, call_next):
+    start = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        ms = (time.perf_counter() - start) * 1000
+        logger.exception("request_failed path=%s ms=%.1f", request.url.path, ms)
+        raise
+    ms = (time.perf_counter() - start) * 1000
+    logger.info("request path=%s status=%s ms=%.1f", request.url.path, response.status_code, ms)
+    return response
 
 CLAUDE_BIN = shutil.which("claude") or "claude"
 

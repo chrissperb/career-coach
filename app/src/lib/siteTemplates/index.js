@@ -2,13 +2,17 @@ import { render as coder } from './coder.js'
 import { render as pm } from './pm.js'
 import { render as firstTimer } from './firstTimer.js'
 import { render as executive } from './executive.js'
+import { render as starwars } from './starwars.js'
+import { render as marvel } from './marvel.js'
 
-// Order follows the product spec: Coder, PM, First-timer, Executive.
+// Order follows the product spec: Coder, PM, First-timer, Executive, + themed.
 export const SITE_TEMPLATES = [
   { id: 'coder', name: 'Coder', desc: 'Hacker / terminal', render: coder },
   { id: 'pm', name: 'PM', desc: 'Elegant career journey', render: pm },
   { id: 'firstTimer', name: 'First-timer', desc: 'Ivy League / Academic', render: firstTimer },
   { id: 'executive', name: 'Executive', desc: 'Senior leadership', render: executive },
+  { id: 'starwars', name: 'Galactic', desc: 'Star Wars / sci-fi', render: starwars },
+  { id: 'marvel', name: 'Comic', desc: 'Marvel / comic book', render: marvel },
 ]
 
 export function renderSite(id, site, opts) {

@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@datadog/browser-logs": "^7.2.0",
+    "@datadog/browser-rum": "^7.2.0",
     "@supabase/supabase-js": "^2.107.0",
     "lucide-react": "^0.441.0",
     "pdfjs-dist": "^5.7.284",
