@@ -1,5 +1,5 @@
 import { useState, useRef, useMemo } from 'react'
-import { X, Loader2, Download, Sparkles, Globe, AlertCircle, Image as ImageIcon, Link2, Wand2 } from 'lucide-react'
+import { X, Loader2, Download, Sparkles, Globe, AlertCircle, Image as ImageIcon, Link2, Wand2, ExternalLink } from 'lucide-react'
 import { buildWebsite, buildBespokeWebsite, QuotaError } from '../lib/api.js'
 import { track } from '../lib/analytics.js'
 import StartingBlock from './StartingBlock.jsx'
@@ -8,7 +8,7 @@ import { extractPDFText } from '../lib/pdf.js'
 import { useSettings } from '../settings.jsx'
 import { useLang } from '../i18n.jsx'
 import { TRIAL_URL } from '../config.js'
-import { SITE_TEMPLATES, renderSite } from '../lib/siteTemplates/index.js'
+import { SITE_TEMPLATES, renderSite, withShareMeta } from '../lib/siteTemplates/index.js'
 
 function analysisToJD(a) {
   if (a.sourceJD) return a.sourceJD
@@ -63,6 +63,7 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
 
   const bespoke = template === 'bespoke'
   const candidateName = analysis.metadata?.candidateName
+  const siteSlug = (candidateName || 'you').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'you'
 
   async function generate() {
     if (!canBuild) { onOpenSettings?.(); return }
@@ -95,9 +96,11 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
   // (real content once generated, a labelled sample beforehand).
   const built = bespoke ? !!bespokeHtml : !!site
   const html = useMemo(() => {
-    if (bespoke) return bespokeHtml || renderSite('executive', sample(analysis), { photo })
+    if (bespoke) return bespokeHtml
+      ? withShareMeta(bespokeHtml, { name: candidateName, headline: analysis.metadata?.jobTitle })
+      : renderSite('executive', sample(analysis), { photo })
     return renderSite(template, site || sample(analysis), { photo })
-  }, [bespoke, bespokeHtml, template, site, photo, analysis])
+  }, [bespoke, bespokeHtml, template, site, photo, analysis, candidateName])
 
   function download() {
     const blob = new Blob([html], { type: 'text/html' })
@@ -189,6 +192,14 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
             {built && <button onClick={download} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold" style={{ background: '#15803d', color: '#fff' }}><Download className="w-3.5 h-3.5" /> {t('Download .html')}</button>}
           </div>
           <iframe title="site-preview" srcDoc={html} className="w-full flex-1 rounded bg-white" style={{ minHeight: '62vh', border: '1px solid var(--border-card)', opacity: built ? 1 : 0.85 }} />
+
+          {built && (
+            <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer"
+              className="mt-3 inline-flex items-center justify-center gap-2 py-2.5 rounded-lg font-semibold text-sm transition-all hover:opacity-90"
+              style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+              <ExternalLink className="w-4 h-4" /> {t('Customize & publish {name}.netlify.app for free', { name: siteSlug })}
+            </a>
+          )}
         </div>
       </div>
     </div>

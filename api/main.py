@@ -226,9 +226,11 @@ class AnalyzeRequest(BaseModel):
     job_description: str
     resume_text: str
     candidate_name: Optional[str] = "Candidate"
+    lang: Optional[str] = "en"
 
 class SkillsMatchRequest(BaseModel):
     analysis: dict
+    lang: Optional[str] = "en"
 
 
 class ChatMessage(BaseModel):
@@ -366,6 +368,12 @@ async def analyze(request: AnalyzeRequest):
         job_description=request.job_description,
         resume_text=request.resume_text,
     )
+    if request.lang == "pt":
+        prompt += (
+            "\n\nIMPORTANT — LANGUAGE: Write every human-readable text value in "
+            "Brazilian Portuguese (pt-BR). Keep all JSON keys and enum values "
+            "(matchLevel, overallMatchLevel, category) EXACTLY in English."
+        )
     try:
         text = await run_claude(prompt)
     except Exception as e:
@@ -461,6 +469,11 @@ async def interview_questions(request: SkillsMatchRequest):
         overall_match_level=meta.get("overallMatchLevel", "unknown"),
         responsibilities=resp_summary,
     )
+    if request.lang == "pt":
+        prompt += (
+            '\n\nWrite the "question" and "why" fields in Brazilian Portuguese '
+            '(pt-BR). Keep the "category" field EXACTLY in English.'
+        )
 
     try:
         text = await run_claude(prompt)
