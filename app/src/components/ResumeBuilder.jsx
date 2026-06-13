@@ -1,9 +1,9 @@
 import { useState, useRef, useMemo } from 'react'
-import { X, Upload, Loader2, Download, Sparkles, FileText, AlertCircle, Image as ImageIcon, Check } from 'lucide-react'
+import { X, Loader2, Download, Sparkles, FileText, AlertCircle, Image as ImageIcon, Check } from 'lucide-react'
 import { buildResume, QuotaError } from '../lib/api.js'
 import { track } from '../lib/analytics.js'
 import { saveResume, resumeToText } from '../lib/resumes.js'
-import SavedResumePicker from './SavedResumePicker.jsx'
+import StartingBlock from './StartingBlock.jsx'
 import { extractPDFText } from '../lib/pdf.js'
 import { useSettings } from '../settings.jsx'
 import { useLang } from '../i18n.jsx'
@@ -66,11 +66,6 @@ function sketchify(html) {
   return html.replace('</head>', `${style}</head>`).replace('</body>', `<div class="draft-stamp">sample · sketch</div></body>`)
 }
 
-const field = {
-  background: 'var(--bg-input)', border: '1px solid var(--border-input)', borderRadius: '6px',
-  color: 'var(--text-primary)', outline: 'none',
-}
-
 export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
   const { t } = useLang()
   const { hasKey } = useSettings()
@@ -80,7 +75,7 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
   const [uploads, setUploads] = useState([]) // {name}
   const [linkedin, setLinkedin] = useState('')
   const [layout, setLayout] = useState('designed') // 'designed' | 'ats'
-  const [tailor, setTailor] = useState(true) // tailor hard to the selected role vs. general
+  const [tailor, setTailor] = useState(false) // general by default; opt in to role-tailoring
   const [palette, setPalette] = useState('blue')
   const [photo, setPhoto] = useState(null) // data URL
   const [length, setLength] = useState(2)
@@ -184,7 +179,6 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
         <div className="flex items-center gap-2">
           <FileText className="w-5 h-5" style={{ color: '#92400e' }} />
           <span className="font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '22px', color: 'var(--text-primary)' }}>{t('Resume Builder')}</span>
-          <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded" style={{ background: '#fbbf24', color: '#2c1f14' }}>Pro</span>
         </div>
         <button onClick={onClose} aria-label={t('Close')} className="w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', color: 'var(--text-secondary)' }}>
           <X className="w-4 h-4" />
@@ -194,56 +188,6 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 min-h-0">
         {/* Controls */}
         <div className="overflow-y-auto p-5 space-y-4" style={{ borderRight: '1px solid var(--border-card)' }}>
-          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-            {t('Tailors a résumé to')} <strong style={{ color: 'var(--text-primary)' }}>{analysis.metadata?.jobTitle}</strong> {t('at')} {analysis.metadata?.company}.
-          </p>
-
-          {/* Source */}
-          <div style={{ ...field, padding: '12px' }}>
-            <div className="flex items-center gap-2 mb-1.5">
-              <FileText className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-              <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                {uploads.length ? t('Using uploaded résumé') : t('Using this analysis')}
-              </span>
-            </div>
-            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              {t('Pick another analysis from the menu at the top, or upload a résumé to use as the basis instead.')}
-            </p>
-            <div className="flex flex-wrap items-center gap-2 mt-2.5">
-              <SavedResumePicker onPick={(text, rec) => { setUploadedText(text); setUploads([{ name: rec.name }]) }} />
-              <button onClick={() => fileRef.current?.click()} disabled={uploads.length >= 3}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium disabled:opacity-40"
-                style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>
-                <Upload className="w-3 h-3" /> {t('Upload résumé')} ({uploads.length}/3)
-              </button>
-              {uploads.map((u, i) => <span key={i} className="text-xs truncate max-w-[130px]" style={{ color: 'var(--text-muted)' }}>{u.name}</span>)}
-              {uploads.length > 0 && (
-                <button onClick={() => { setUploads([]); setUploadedText('') }} className="text-xs underline" style={{ color: 'var(--text-muted)' }}>{t('clear')}</button>
-              )}
-              <input ref={fileRef} type="file" accept=".pdf,.txt" multiple onChange={onFiles} className="hidden" />
-            </div>
-          </div>
-
-          {/* LinkedIn */}
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>{t('LinkedIn URL')}</label>
-            <input value={linkedin} onChange={e => setLinkedin(e.target.value)} placeholder="linkedin.com/in/you" className="w-full text-sm px-3 py-2" style={field} />
-          </div>
-
-          {/* Tailoring emphasis */}
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>{t('Tailoring')}</label>
-            <div className="flex gap-1.5">
-              <Opt active={tailor} onClick={() => setTailor(true)}>{t('Tailor to this role')}</Opt>
-              <Opt active={!tailor} onClick={() => setTailor(false)}>{t('General')}</Opt>
-            </div>
-            <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
-              {tailor
-                ? t('Mirrors the job’s keywords and leads with the most relevant experience.')
-                : t('A strong all-purpose résumé, not aimed at any one posting.')}
-            </p>
-          </div>
-
           {/* Layout + Length */}
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -260,6 +204,24 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
                 <Opt active={length === 2} onClick={() => setLength(2)}>{t('2 pages')}</Opt>
               </div>
             </div>
+          </div>
+
+          {/* Tailoring emphasis — General by default */}
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>{t('Tailoring')}</label>
+            <div className="flex gap-1.5">
+              <Opt active={!tailor} onClick={() => setTailor(false)}>{t('General')}</Opt>
+              <Opt active={tailor} onClick={() => setTailor(true)}>{t('Tailor to this role')}</Opt>
+            </div>
+            <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
+              {tailor ? (
+                <>
+                  {t('Tailored to')} <strong style={{ color: 'var(--text-secondary)' }}>{analysis.metadata?.jobTitle}</strong>
+                  {analysis.metadata?.company ? <> {t('at')} <strong style={{ color: 'var(--text-secondary)' }}>{analysis.metadata.company}</strong></> : null}
+                  {' — '}{t('mirrors the job’s keywords and leads with the most relevant experience.')}
+                </>
+              ) : t('A strong all-purpose résumé, not aimed at any one posting.')}
+            </p>
           </div>
 
           {layout === 'designed' && (
@@ -292,6 +254,17 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
               </div>
             </>
           )}
+
+          {/* Starting Block — source material + links, last before Generate */}
+          <StartingBlock
+            uploads={uploads}
+            fileRef={fileRef}
+            onFiles={onFiles}
+            onPickSaved={(text, rec) => { setUploadedText(text); setUploads([{ name: rec.name }]) }}
+            onClear={() => { setUploads([]); setUploadedText('') }}
+            linkedin={linkedin}
+            setLinkedin={setLinkedin}
+          />
 
           {error && <p className="text-xs flex items-center gap-1.5" style={{ color: '#b91c1c' }}><AlertCircle className="w-3.5 h-3.5" /> {error}</p>}
 

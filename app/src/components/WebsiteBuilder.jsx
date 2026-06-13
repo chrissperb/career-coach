@@ -1,8 +1,8 @@
 import { useState, useRef, useMemo } from 'react'
-import { X, Upload, Loader2, Download, Sparkles, Globe, AlertCircle, Image as ImageIcon, Link2, Wand2 } from 'lucide-react'
+import { X, Loader2, Download, Sparkles, Globe, AlertCircle, Image as ImageIcon, Link2, Wand2 } from 'lucide-react'
 import { buildWebsite, buildBespokeWebsite, QuotaError } from '../lib/api.js'
 import { track } from '../lib/analytics.js'
-import SavedResumePicker from './SavedResumePicker.jsx'
+import StartingBlock from './StartingBlock.jsx'
 import { fetchURLText } from '../lib/fetchUrl.js'
 import { extractPDFText } from '../lib/pdf.js'
 import { useSettings } from '../settings.jsx'
@@ -70,17 +70,21 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
     try {
       const resumeText = uploadedText.trim() || analysisToResume(analysis)
       const links = linkedin.trim() ? [linkedin.trim()] : []
-      // Reference is best-effort: a fetch failure shouldn't block generation.
-      let reference = ''
-      if (referenceUrl.trim()) {
-        try { reference = await fetchURLText(referenceUrl.trim()) } catch { /* continue without */ }
-      }
       if (bespoke) {
+        // The reference can be a URL (we fetch it) or a free-text idea (used as-is).
+        // Best-effort: a fetch failure shouldn't block generation.
+        let reference = ''
+        const ref = referenceUrl.trim()
+        if (ref) {
+          if (/^https?:\/\//i.test(ref)) { try { reference = await fetchURLText(ref) } catch { /* continue without */ } }
+          else reference = ref
+        }
         setBespokeHtml(await buildBespokeWebsite({ resumeText, jd, candidateName, links, reference }))
+        track('website_built', { template, bespoke, hasReference: !!reference })
       } else {
-        setSite(await buildWebsite({ resumeText, jd, candidateName, links, reference }))
+        setSite(await buildWebsite({ resumeText, jd, candidateName, links }))
+        track('website_built', { template, bespoke, hasReference: false })
       }
-      track('website_built', { template, bespoke, hasReference: !!reference })
     } catch (err) {
       setError(err instanceof QuotaError ? `${err.message} ${t('Add your own API key in Settings for unlimited.')}` : err.message)
       if (err instanceof QuotaError) onOpenSettings?.()
@@ -109,7 +113,6 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
         <div className="flex items-center gap-2">
           <Globe className="w-5 h-5" style={{ color: '#92400e' }} />
           <span className="font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '22px', color: 'var(--text-primary)' }}>{t('Website Builder')}</span>
-          <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded" style={{ background: '#fbbf24', color: '#2c1f14' }}>Pro</span>
         </div>
         <button onClick={onClose} aria-label={t('Close')} className="w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', color: 'var(--text-secondary)' }}><X className="w-4 h-4" /></button>
       </div>
@@ -130,43 +133,28 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
                 )
               })}
             </div>
-            {/* Bespoke: the model designs a one-off site (frontend-design quality). */}
+            {/* "Based on a true story": a one-off AI-designed site, optionally guided
+                by a site or idea the candidate likes (frontend-design quality). */}
             <button onClick={() => setTemplate('bespoke')} className="mt-1.5 w-full text-left px-3 py-2.5 rounded-md transition-all flex items-center gap-2.5"
               style={bespoke ? { background: '#4338ca', color: '#eef2ff' } : { background: 'var(--bg-input)', color: 'var(--text-primary)', border: '1px solid var(--border-input)' }}>
               <Wand2 className="w-4 h-4 shrink-0" />
               <span>
-                <span className="text-sm font-semibold block">{t('Bespoke — AI-designed')}</span>
-                <span className="text-[11px]" style={{ opacity: 0.8 }}>{t('A unique one-off design, not a template')}</span>
+                <span className="text-sm font-semibold block">{t('Based on a true story')}</span>
+                <span className="text-[11px]" style={{ opacity: 0.8 }}>{t('A custom design from a site or idea you like')}</span>
               </span>
             </button>
+            {bespoke && (
+              <div className="mt-2">
+                <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+                  <Link2 className="w-3.5 h-3.5" /> {t('Reference site or idea')}
+                </label>
+                <input value={referenceUrl} onChange={e => setReferenceUrl(e.target.value)} placeholder={t('A site you like, or describe the vibe…')} className="w-full text-sm px-3 py-2" style={field} />
+                <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>{t('Paste a URL we’ll read, or just describe the look — your facts, its vibe. Leave blank for a fresh design.')}</p>
+              </div>
+            )}
           </div>
 
-          <div style={{ ...field, padding: '12px' }}>
-            <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{uploads.length ? t('Using uploaded résumé') : t('Using this analysis')}</span>
-            <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>{t('Pick another analysis from the menu at the top, or upload a résumé to use as the basis instead.')}</p>
-            <div className="flex flex-wrap items-center gap-2 mt-2.5">
-              <SavedResumePicker onPick={(text, rec) => { setUploadedText(text); setUploads([{ name: rec.name }]) }} />
-              <button onClick={() => fileRef.current?.click()} disabled={uploads.length >= 3} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium disabled:opacity-40" style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>
-                <Upload className="w-3 h-3" /> {t('Upload résumé')} ({uploads.length}/3)
-              </button>
-              {uploads.map((u, i) => <span key={i} className="text-xs truncate max-w-[130px]" style={{ color: 'var(--text-muted)' }}>{u.name}</span>)}
-              <input ref={fileRef} type="file" accept=".pdf,.txt" multiple onChange={onFiles} className="hidden" />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>{t('LinkedIn URL')}</label>
-            <input value={linkedin} onChange={e => setLinkedin(e.target.value)} placeholder="linkedin.com/in/you" className="w-full text-sm px-3 py-2" style={field} />
-          </div>
-
-          <div>
-            <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-              <Link2 className="w-3.5 h-3.5" /> {t('Reference site (optional)')}
-            </label>
-            <input value={referenceUrl} onChange={e => setReferenceUrl(e.target.value)} placeholder="https://a-site-you-like.com" className="w-full text-sm px-3 py-2" style={field} />
-            <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>{t('We’ll read it and echo its tone & structure — your facts, its vibe.')}</p>
-          </div>
-
+          {/* Photo — sits right under the style picker */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>{t('Photo')}</label>
             <div className="flex items-center gap-2">
@@ -177,6 +165,16 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
               <input ref={photoRef} type="file" accept="image/*" onChange={onPhoto} className="hidden" />
             </div>
           </div>
+
+          {/* Starting Block — source material + links, last before Generate */}
+          <StartingBlock
+            uploads={uploads}
+            fileRef={fileRef}
+            onFiles={onFiles}
+            onPickSaved={(text, rec) => { setUploadedText(text); setUploads([{ name: rec.name }]) }}
+            linkedin={linkedin}
+            setLinkedin={setLinkedin}
+          />
 
           {error && <p className="text-xs flex items-center gap-1.5" style={{ color: '#b91c1c' }}><AlertCircle className="w-3.5 h-3.5" /> {error}</p>}
 
