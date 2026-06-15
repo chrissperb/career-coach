@@ -18,7 +18,7 @@ export const SITE_TEMPLATES = [
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
 // Career Coach share banner — gives shared links a nice large preview card.
-const SHARE_BANNER = 'https://fefoabreu.me/career-coach/og-image.png'
+const SHARE_BANNER = 'https://careercoach.ai/og-image.png'
 
 // Open Graph + Twitter tags so a shared link renders a rich preview (name +
 // headline + banner) on LinkedIn, X, WhatsApp, etc. Injected for every template.
