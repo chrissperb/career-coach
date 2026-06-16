@@ -373,6 +373,13 @@ const PT = {
     'Cole o LinkedIn de cada pessoa e marque o papel dela. Lemos o nome pelo link — não conseguimos abrir o LinkedIn em si, então adicione uma nota para deixar mais preciso.',
   'Add interviewer': 'Adicionar entrevistador',
   'Add end client': 'Adicionar cliente final',
+  'Add referral': 'Adicionar indicação',
+  'Interview Dossier': 'Dossiê da Entrevista',
+  'Open LinkedIn': 'Abrir LinkedIn',
+  'Open website': 'Abrir site',
+  'Who could open a door for you? (optional)': 'Quem poderia abrir uma porta para você? (opcional)',
+  'Add the LinkedIn page of anyone in your network connected to this role or company. We’ll remind you who to ask for a warm intro, inside intel, or a referral.':
+    'Adicione o LinkedIn de qualquer pessoa da sua rede ligada a esta vaga ou empresa. Vamos lembrar a quem pedir uma apresentação, informações internas ou uma indicação.',
   'Where would you be deployed? (optional)': 'Onde você seria alocado? (opcional)',
   'Placed or contracted by a firm to work at a client? Add the client’s website so the package covers that company, its industry, and how to work in that space.':
     'Alocado ou contratado por uma empresa para trabalhar em um cliente? Adicione o site do cliente para o pacote cobrir essa empresa, o setor dela e como atuar nesse espaço.',

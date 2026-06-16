@@ -1,10 +1,45 @@
-import { useState, useEffect, useMemo } from 'react'
-import { X, Plus, Trash2, Copy, Check, Download, RefreshCw, Loader2, Sparkles, ChevronRight, Linkedin, Building2, Printer } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { X, Plus, Trash2, Copy, Check, Download, RefreshCw, Loader2, Sparkles, ChevronRight, Linkedin, Building2, Printer, Users } from 'lucide-react'
 import { completeChat, prepPackageSystemPrompt } from '../lib/api.js'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { useSettings } from '../settings.jsx'
 import { useLang } from '../i18n.jsx'
 import { nameFromLinkedIn, nameFromDomain } from '../lib/contacts.js'
+import { overallScore } from '../lib/score.js'
+import ScoreGauge from './ScoreGauge.jsx'
+
+// Normalize a pasted URL into an openable href (adds https:// when missing).
+const externalHref = url => {
+  const u = (url || '').trim()
+  if (!u) return null
+  return /^https?:\/\//i.test(u) ? u : `https://${u}`
+}
+
+// The leading icon doubles as a link once a URL is entered: click to open it.
+function FieldLink({ url, icon: Icon, color, title }) {
+  const href = externalHref(url)
+  if (!href) return <Icon className="w-4 h-4 shrink-0" style={{ color, opacity: 0.45 }} />
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" title={title}
+      className="shrink-0 transition-opacity hover:opacity-70" style={{ color }}>
+      <Icon className="w-4 h-4" />
+    </a>
+  )
+}
+
+// Saved packages used to embed a "# Interview Dossier …" H1 + a bold context line.
+// That now lives in the styled paper header, so strip it from the body for both
+// old (pre-generated) and new packages.
+function stripLeadingDossierTitle(md) {
+  const lines = (md || '').replace(/\r/g, '').split('\n')
+  let i = 0
+  while (i < lines.length && lines[i].trim() === '') i++
+  if (!(i < lines.length && /^#\s+.*interview dossier/i.test(lines[i]))) return md
+  i++
+  while (i < lines.length && lines[i].trim() === '') i++
+  if (i < lines.length && /^\*\*.*\*\*\s*$/.test(lines[i].trim())) i++   // drop the bold Candidate | Role | Job# line
+  return lines.slice(i).join('\n').trimStart()
+}
 
 const ROLES = ['Recruiter', 'Hiring Manager', 'Team Lead', 'Panel Interviewer', 'Skip-level / Bar Raiser', 'Other']
 const pkgKey = id => `prep_pkg_${id}`
@@ -22,23 +57,42 @@ function loadPeople(id) {
 // unordered lists, tables, blockquotes, and rules — so the package reads like a
 // real briefing you just pulled from a folder. ──
 const INK = '#33291a', INK_HEAD = '#4a3413', MUTED = '#7a6b50', RULE = '#d9c9a3', TH_BG = '#efe4c8'
+const LINK_STYLE = { color: '#1d4ed8', textDecoration: 'underline', textDecorationColor: '#9bb4e6', textUnderlineOffset: '2px', fontWeight: 'inherit' }
+const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+// Turn any mention of a known contact's name into a link to their LinkedIn /
+// website, so panelists, referrals, and end clients are clickable right in the
+// dossier. `links` is [{name, href}]. Pushes nodes onto `nodes` with running keys.
+function renderText(text, links, nodes, kref) {
+  if (!links?.length) { nodes.push(<span key={kref.k++}>{text}</span>); return }
+  const sorted = [...links].sort((a, b) => b.name.length - a.name.length)
+  const re = new RegExp(`(${sorted.map(l => escapeRe(l.name)).join('|')})`, 'g')
+  for (const part of text.split(re)) {
+    if (!part) continue
+    const link = sorted.find(l => l.name === part)
+    nodes.push(link
+      ? <a key={kref.k++} href={link.href} target="_blank" rel="noopener noreferrer" style={LINK_STYLE}>{part}</a>
+      : <span key={kref.k++}>{part}</span>)
+  }
+}
 // Faint fractal-noise grain so the sheet reads like real paper.
 const PAPER_NOISE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E\")"
 // A patchy alpha mask so the stamp's ink looks eroded/distressed like real rubber.
 const STAMP_DISTRESS = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='48'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5' numOctaves='2' stitchTiles='stitch' result='t'/%3E%3CfeComponentTransfer in='t'%3E%3CfeFuncA type='discrete' tableValues='1 1 0 1 1 1 0 1 1 1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3C/svg%3E\")"
 
-function mdInline(text) {
+function mdInline(text, links = []) {
   const nodes = []
-  let rest = text, k = 0
+  const kref = { k: 0 }
+  let rest = text
   const re = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/
   while (rest.length) {
     const mt = rest.match(re)
-    if (!mt) { nodes.push(<span key={k++}>{rest}</span>); break }
-    if (mt.index > 0) nodes.push(<span key={k++}>{rest.slice(0, mt.index)}</span>)
+    if (!mt) { renderText(rest, links, nodes, kref); break }
+    if (mt.index > 0) renderText(rest.slice(0, mt.index), links, nodes, kref)
     const tok = mt[0]
-    if (tok.startsWith('**')) nodes.push(<strong key={k++}>{tok.slice(2, -2)}</strong>)
-    else if (tok.startsWith('`')) nodes.push(<code key={k++} className="px-1 py-0.5 rounded text-[0.85em]" style={{ background: TH_BG }}>{tok.slice(1, -1)}</code>)
-    else nodes.push(<em key={k++}>{tok.slice(1, -1)}</em>)
+    if (tok.startsWith('**')) nodes.push(<strong key={kref.k++}>{mdInline(tok.slice(2, -2), links)}</strong>)
+    else if (tok.startsWith('`')) nodes.push(<code key={kref.k++} className="px-1 py-0.5 rounded text-[0.85em]" style={{ background: TH_BG }}>{tok.slice(1, -1)}</code>)
+    else nodes.push(<em key={kref.k++}>{mdInline(tok.slice(1, -1), links)}</em>)
     rest = rest.slice(mt.index + tok.length)
   }
   return nodes
@@ -47,7 +101,7 @@ const splitRow = l => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').
 const isRow = l => /^\s*\|.*\|\s*$/.test(l)
 const isSep = l => /^[\s|:-]+$/.test(l) && l.includes('-') && l.includes('|')
 
-function MarkdownDoc({ text }) {
+function MarkdownDoc({ text, links = [] }) {
   const lines = (text || '').replace(/\r/g, '').split('\n')
   const out = []
   let i = 0, key = 0
@@ -61,8 +115,8 @@ function MarkdownDoc({ text }) {
       out.push(
         <div key={key++} className="my-4 overflow-x-auto">
           <table className="w-full text-sm border-collapse" style={{ color: INK }}>
-            <thead><tr>{header.map((c, j) => <th key={j} className="text-left font-bold px-3 py-1.5 border" style={{ borderColor: RULE, background: TH_BG }}>{mdInline(c)}</th>)}</tr></thead>
-            <tbody>{rows.map((r, ri) => <tr key={ri}>{r.map((c, j) => <td key={j} className="px-3 py-1.5 border align-top" style={{ borderColor: RULE }}>{mdInline(c)}</td>)}</tr>)}</tbody>
+            <thead><tr>{header.map((c, j) => <th key={j} className="text-left font-bold px-3 py-1.5 border" style={{ borderColor: RULE, background: TH_BG }}>{mdInline(c, links)}</th>)}</tr></thead>
+            <tbody>{rows.map((r, ri) => <tr key={ri}>{r.map((c, j) => <td key={j} className="px-3 py-1.5 border align-top" style={{ borderColor: RULE }}>{mdInline(c, links)}</td>)}</tr>)}</tbody>
           </table>
         </div>
       )
@@ -71,23 +125,23 @@ function MarkdownDoc({ text }) {
     const h = line.match(/^(#{1,6})\s+(.*)/)
     if (h) {
       const lvl = h[1].length, txt = h[2]
-      if (lvl <= 1) out.push(<h1 key={key++} className="text-2xl font-bold mt-1 mb-3" style={{ color: INK_HEAD }}>{mdInline(txt)}</h1>)
-      else if (lvl === 2) out.push(<h2 key={key++} className="text-lg font-bold mt-6 mb-2 pb-1" style={{ color: INK_HEAD, borderBottom: `2px solid ${RULE}` }}>{mdInline(txt)}</h2>)
-      else out.push(<h3 key={key++} className="text-sm font-bold uppercase tracking-wide mt-4 mb-1" style={{ color: '#9a6b1e' }}>{mdInline(txt)}</h3>)
+      if (lvl <= 1) out.push(<h1 key={key++} className="text-2xl font-bold mt-1 mb-3" style={{ color: INK_HEAD }}>{mdInline(txt, links)}</h1>)
+      else if (lvl === 2) out.push(<h2 key={key++} className="text-lg font-bold mt-6 mb-2 pb-1" style={{ color: INK_HEAD, borderBottom: `2px solid ${RULE}` }}>{mdInline(txt, links)}</h2>)
+      else out.push(<h3 key={key++} className="text-sm font-bold uppercase tracking-wide mt-4 mb-1" style={{ color: '#9a6b1e' }}>{mdInline(txt, links)}</h3>)
       i++; continue
     }
     if (/^\s*([-*_])\1{2,}\s*$/.test(line)) { out.push(<hr key={key++} className="my-5" style={{ border: 0, borderTop: `1px solid ${RULE}` }} />); i++; continue }
     if (/^\s*>\s?/.test(line)) {
       const buf = []
       while (i < lines.length && /^\s*>\s?/.test(lines[i])) { buf.push(lines[i].replace(/^\s*>\s?/, '')); i++ }
-      out.push(<blockquote key={key++} className="my-3 pl-3 py-1 text-sm italic" style={{ borderLeft: '4px solid #d9a441', color: MUTED }}>{mdInline(buf.join(' '))}</blockquote>)
+      out.push(<blockquote key={key++} className="my-3 pl-3 py-1 text-sm italic" style={{ borderLeft: '4px solid #d9a441', color: MUTED }}>{mdInline(buf.join(' '), links)}</blockquote>)
       continue
     }
     if (/^\s*([-*+]|\d+\.)\s+/.test(line)) {
       const ordered = /^\s*\d+\.\s+/.test(line)
       const items = []
       while (i < lines.length && /^\s*([-*+]|\d+\.)\s+/.test(lines[i])) { items.push(lines[i].replace(/^\s*([-*+]|\d+\.)\s+/, '')); i++ }
-      const inner = items.map((it, j) => <li key={j} className="my-1 leading-relaxed">{mdInline(it)}</li>)
+      const inner = items.map((it, j) => <li key={j} className="my-1 leading-relaxed">{mdInline(it, links)}</li>)
       out.push(ordered
         ? <ol key={key++} className="list-decimal pl-6 my-2 space-y-0.5" style={{ color: INK }}>{inner}</ol>
         : <ul key={key++} className="list-disc pl-6 my-2 space-y-0.5" style={{ color: INK }}>{inner}</ul>)
@@ -96,7 +150,7 @@ function MarkdownDoc({ text }) {
     if (line.trim() === '') { i++; continue }
     const para = [line]; i++
     while (i < lines.length && lines[i].trim() !== '' && !/^(#{1,6}\s|\s*([-*+]|\d+\.)\s|\s*>|\s*\|)/.test(lines[i]) && !/^\s*([-*_])\1{2,}\s*$/.test(lines[i])) { para.push(lines[i]); i++ }
-    out.push(<p key={key++} className="text-sm leading-relaxed my-2" style={{ color: INK }}>{mdInline(para.join(' '))}</p>)
+    out.push(<p key={key++} className="text-sm leading-relaxed my-2" style={{ color: INK }}>{mdInline(para.join(' '), links)}</p>)
   }
   return <div>{out}</div>
 }
@@ -187,11 +241,15 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
   const { hasKey } = useSettings()
   const canCall = IS_LOCAL || hasKey || !!TRIAL_URL
   const m = analysis.metadata || {}
+  // Use the SAME computed score as the Analysis-tab gauge (from the 1-5 dots,
+  // honoring user adjustments) so the two screens always agree. Fall back to the
+  // model's stored score only when there are no scored items.
+  const pct = overallScore(analysis) ?? (typeof m.overallScore === 'number' ? m.overallScore : null)
 
   const savedPlan = analysis.prepPackage || (() => { try { return localStorage.getItem(pkgKey(analysis.id)) || '' } catch { return '' } })()
   const [people, setPeople] = useState(() => analysis.prepPeople?.length ? analysis.prepPeople : loadPeople(analysis.id))
   const [clients, setClients] = useState(() => analysis.prepClients || [])
-  const [notes, setNotes] = useState(analysis.prepNotes || '')
+  const [referrals, setReferrals] = useState(() => analysis.prepReferrals || [])
   const [plan, setPlan] = useState(savedPlan)
   const [generatedAt, setGeneratedAt] = useState(analysis.prepGeneratedAt || '')
   const [editing, setEditing] = useState(!savedPlan)
@@ -213,6 +271,10 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
   function addClient() { setClients(prev => [...prev, { url: '' }]) }
   function removeClient(i) { setClients(prev => prev.filter((_, idx) => idx !== i)) }
 
+  function setReferral(i, url) { setReferrals(prev => prev.map((r, idx) => idx === i ? { url } : r)) }
+  function addReferral() { setReferrals(prev => [...prev, { url: '' }]) }
+  function removeReferral(i) { setReferrals(prev => prev.filter((_, idx) => idx !== i)) }
+
   async function generate() {
     if (!canCall) { onOpenSettings?.(); return }
     const enriched = people
@@ -221,9 +283,12 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
     const enrichedClients = clients
       .filter(c => c.url.trim())
       .map(c => ({ url: c.url.trim(), name: nameFromDomain(c.url) }))
+    const enrichedReferrals = referrals
+      .filter(r => r.url.trim())
+      .map(r => ({ url: r.url.trim(), name: nameFromLinkedIn(r.url) }))
     setLoading(true); setError(''); setPlan(''); setEditing(false)
     try {
-      const systemPrompt = prepPackageSystemPrompt(analysis, enriched, notes, enrichedClients)
+      const systemPrompt = prepPackageSystemPrompt(analysis, enriched, enrichedClients, enrichedReferrals)
       // NON-STREAMING by design: streaming long docs through the trial Edge Function
       // trickles under its CPU throttle and is killed at the ~150s wall clock (verified),
       // so the package arrived truncated. A single complete() call (like the résumé
@@ -251,7 +316,7 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
       setGeneratedAt(when)
       // Persist on the analysis so it's saved + synced and reused as-is until the
       // user edits the panel and regenerates.
-      onSave?.({ ...analysis, prepPackage: text, prepPeople: people, prepClients: clients, prepNotes: notes, prepGeneratedAt: when })
+      onSave?.({ ...analysis, prepPackage: text, prepPeople: people, prepClients: clients, prepReferrals: referrals, prepGeneratedAt: when })
       try {
         localStorage.setItem(pkgKey(analysis.id), text)
         localStorage.setItem(peopleKey(analysis.id), JSON.stringify(people))
@@ -320,7 +385,7 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
                 return (
                   <div key={i} className="flex items-center gap-2">
                     <div className="flex-1 min-w-0 flex items-center gap-2 rounded-lg bg-surface-800 border border-slate-700/60 px-3 py-2">
-                      <Linkedin className="w-4 h-4 text-sky-400 shrink-0" />
+                      <FieldLink url={p.url} icon={Linkedin} color="#38bdf8" title={t('Open LinkedIn')} />
                       <input
                         value={p.url}
                         onChange={e => setPerson(i, { url: e.target.value })}
@@ -351,6 +416,9 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
               <button onClick={addClient} className="text-xs text-emerald-300 hover:text-emerald-200 inline-flex items-center gap-1.5">
                 <Plus className="w-3.5 h-3.5" /> {t('Add end client')}
               </button>
+              <button onClick={addReferral} className="text-xs text-violet-300 hover:text-violet-200 inline-flex items-center gap-1.5">
+                <Plus className="w-3.5 h-3.5" /> {t('Add referral')}
+              </button>
             </div>
 
             {/* End client / deployment (staffing or consulting placement) */}
@@ -364,7 +432,7 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
                     return (
                       <div key={i} className="flex items-center gap-2">
                         <div className="flex-1 min-w-0 flex items-center gap-2 rounded-lg bg-surface-800 border border-slate-700/60 px-3 py-2">
-                          <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                          <FieldLink url={c.url} icon={Building2} color="#34d399" title={t('Open website')} />
                           <input
                             value={c.url}
                             onChange={e => setClient(i, e.target.value)}
@@ -383,14 +451,35 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
               </div>
             )}
 
-            <label className="block text-xs text-slate-400 mt-5 mb-1.5">{t('Notes (optional)')}</label>
-            <textarea
-              value={notes}
-              onChange={e => setNotes(e.target.value)}
-              rows={3}
-              placeholder={t('Anything you know — their background, mutual context, what the day looks like…')}
-              className="w-full rounded-lg bg-surface-800 border border-slate-700/60 text-sm text-slate-200 placeholder:text-slate-600 px-3 py-2 focus:outline-none resize-none"
-            />
+            {/* Network / referrals — who in your circle could open a door */}
+            {referrals.length > 0 && (
+              <div className="mt-5">
+                <p className="text-sm text-slate-300 mb-1">{t('Who could open a door for you? (optional)')}</p>
+                <p className="text-xs text-slate-500 mb-3">{t('Add the LinkedIn page of anyone in your network connected to this role or company. We’ll remind you who to ask for a warm intro, inside intel, or a referral.')}</p>
+                <div className="space-y-2.5">
+                  {referrals.map((r, i) => {
+                    const nm = nameFromLinkedIn(r.url)
+                    return (
+                      <div key={i} className="flex items-center gap-2">
+                        <div className="flex-1 min-w-0 flex items-center gap-2 rounded-lg bg-surface-800 border border-slate-700/60 px-3 py-2">
+                          <FieldLink url={r.url} icon={Linkedin} color="#a78bfa" title={t('Open LinkedIn')} />
+                          <input
+                            value={r.url}
+                            onChange={e => setReferral(i, e.target.value)}
+                            placeholder="https://www.linkedin.com/in/your-contact/"
+                            className="flex-1 min-w-0 bg-transparent text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none"
+                          />
+                          {nm && <span className="text-xs text-slate-400 shrink-0 hidden sm:inline">{nm}</span>}
+                        </div>
+                        <button onClick={() => removeReferral(i)} title={t('Remove')} className="text-slate-500 hover:text-rose-400 shrink-0 p-1">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
 
             {error && <p className="text-xs text-rose-300/80 mt-3">{error}</p>}
 
@@ -419,8 +508,8 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
             <div className="prep-no-print absolute -inset-x-2 -top-1 bottom-3 rounded-lg" style={{ background: 'linear-gradient(160deg,#e6d199,#dcc184)' }} />
             <div className="prep-no-print absolute -top-2 left-8 h-4 w-36 rounded-t-md" style={{ background: '#e6d199' }} />
             <div id="prep-paper" className="relative rounded-md p-7 sm:p-10" style={{ background: '#faf6ea', backgroundImage: `${PAPER_NOISE}, linear-gradient(180deg, rgba(255,255,255,0.45), rgba(255,250,235,0) 24%)`, boxShadow: '0 12px 34px rgba(0,0,0,0.4), inset 0 0 80px rgba(120,90,40,0.08)' }}>
-              {/* Letterhead */}
-              <div className="flex items-center justify-between gap-3 mb-6 pb-3" style={{ borderBottom: `3px double #cdb277` }}>
+              {/* Brand row */}
+              <div className="flex items-center justify-between gap-3 mb-5">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-md flex items-center justify-center" style={{ background: '#fbbf24', color: '#2c1f14', fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: 18 }}>CC</div>
                   <div className="leading-tight">
@@ -428,12 +517,57 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
                     <div className="text-[10px] uppercase tracking-wider" style={{ color: '#9a7b48' }}>{t('Prep Package')}</div>
                   </div>
                 </div>
-                <div className="text-[10px] text-right leading-tight" style={{ color: '#9a7b48' }}>
-                  {m.candidateName && <div className="font-semibold" style={{ color: '#7a6033' }}>{m.candidateName}</div>}
-                  {generatedAt && <div>{fmtWhen(generatedAt)}</div>}
-                </div>
+                {generatedAt && <div className="text-[10px] leading-tight text-right" style={{ color: '#9a7b48' }}>{fmtWhen(generatedAt)}</div>}
               </div>
-              <MarkdownDoc text={plan} />
+
+              {/* "INTERVIEW DOSSIER" — Special Delivery rubber stamp, centered hero */}
+              <div className="flex justify-center mb-5">
+                <span
+                  className="select-none text-center"
+                  style={{
+                    transform: 'rotate(-1.5deg)',
+                    color: 'rgba(178,38,30,0.92)',
+                    border: '3px solid rgba(178,38,30,0.82)',
+                    borderRadius: 5,
+                    padding: '6px 18px',
+                    fontWeight: 800,
+                    fontSize: 22,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.16em',
+                    lineHeight: 1.05,
+                    mixBlendMode: 'multiply',
+                    WebkitMaskImage: STAMP_DISTRESS, maskImage: STAMP_DISTRESS,
+                    WebkitMaskSize: 'cover', maskSize: 'cover',
+                  }}
+                >
+                  {t('Interview Dossier')}
+                </span>
+              </div>
+
+              {/* Match-score summary — continuity from the analysis, in the header */}
+              <div className="mb-6 pb-4" style={{ borderBottom: '3px double #cdb277' }}>
+                <div className="flex items-start justify-between gap-4 flex-wrap">
+                  <div className="min-w-0">
+                    {m.candidateName && <div style={{ fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: 24, color: '#5b4423', lineHeight: 1.1 }}>{m.candidateName}</div>}
+                    <div className="text-sm" style={{ color: '#7a6b50' }}>
+                      {[m.jobTitle, m.company, m.jobNumber && `Job ${m.jobNumber}`].filter(Boolean).join(' · ')}
+                    </div>
+                  </div>
+                  {pct != null && (
+                    <ScoreGauge score={pct} size={116} track="#e7d8b0" textColor="#5b4423" subColor="#9a7b48" />
+                  )}
+                </div>
+                {m.executiveSummary && <p className="text-sm leading-relaxed mt-3" style={{ color: INK }}>{m.executiveSummary}</p>}
+              </div>
+
+              <MarkdownDoc
+                text={stripLeadingDossierTitle(plan)}
+                links={[
+                  ...people.map(p => ({ name: nameFromLinkedIn(p.url), href: externalHref(p.url) })),
+                  ...referrals.map(r => ({ name: nameFromLinkedIn(r.url), href: externalHref(r.url) })),
+                  ...clients.map(c => ({ name: nameFromDomain(c.url), href: externalHref(c.url) })),
+                ].filter(l => l.name && l.href)}
+              />
               {loading && (
                 <p className="flex items-center gap-2 mt-4 text-xs" style={{ color: '#9a7b48' }}>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('Continuing the package…')}

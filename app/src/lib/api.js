@@ -266,7 +266,7 @@ Keep it tight.${getLang() === 'pt' ? ' Responda inteiramente em português (pt-B
 
 // Interview Prep Package — one-shot, deeply-tailored Markdown game plan for the
 // role + the panel, via the generic chat endpoint (no new backend "kind").
-export function prepPackageSystemPrompt(analysis, people = [], notes = '', clients = []) {
+export function prepPackageSystemPrompt(analysis, people = [], clients = [], referrals = []) {
   const m = analysis.metadata || {}
   const all = [
     ...(analysis.responsibilities || []),
@@ -286,11 +286,25 @@ export function prepPackageSystemPrompt(analysis, people = [], notes = '', clien
   const clientBlock = endClients.length
     ? endClients.map(c => `- ${c.name || '(end client)'}${c.url ? ` (${c.url})` : ''}`).join('\n')
     : ''
+  const network = referrals.filter(r => r.url || r.name)
+  const networkBlock = network.length
+    ? network.map(r => `- ${r.name || '(name unknown)'}${r.url ? ` (${r.url})` : ''}`).join('\n')
+    : ''
   const lang = getLang() === 'pt' ? '\nWrite the ENTIRE package in Brazilian Portuguese (pt-BR).' : ''
+
+  // Dynamic section numbering — End-client and Network sections are conditional.
+  let n = 0
+  const sections = []
+  sections.push(`## ${++n}. The role, in plain terms — 4-6 bullets: what they're REALLY hiring for and what success looks like`)
+  sections.push(`## ${++n}. ${m.company || 'Company'} & the industry — what the company does and how it makes money, scale, current strategic context you know, the industry dynamics & lingo likely to come up, and 2-3 bullets on how they typically interview (format/rubric only — no question lists)`)
+  if (endClients.length) sections.push(`## ${++n}. End client snapshot — for EACH end client: industry, business model, rough size, what working there is like, and how to carry yourself as a placed/contract resource`)
+  sections.push(`## ${++n}. The panel — for EACH person: **Name (Role)** — likely focus & what they'll probe (2 bullets), 1-2 talking points tailored to them (grounded in the candidate's real background), one smart question to ask THEM, and a 2-item LinkedIn check`)
+  if (network.length) sections.push(`## ${++n}. Leverage your network — for EACH person below: **Name** — how they plausibly connect to ${m.company || 'this company'} or this role, and ONE specific, respectful ask (a warm intro to someone on the panel, inside intel on the team/process, or a referral). Keep it grounded; if you can't infer a real connection, say exactly what to confirm on their LinkedIn first.`)
+  sections.push(`## ${++n}. Quick-glance card — 3 strengths to lead with (one line each, with the metric), one honest line for handling the main gap, and 3 day-of reminders`)
 
   return `You are an elite, brutally practical interview-prep coach. Produce a COMPACT INTERVIEW DOSSIER in clean Markdown for ${m.candidateName || 'the candidate'} interviewing for ${m.jobTitle || 'the role'}${m.company ? ` at ${m.company}` : ''}.
 
-PURPOSE: a 1-2 page printable quick-reference the candidate keeps at hand before and DURING the interview — focused on what's helpful to know about the ROLE, the COMPANY & INDUSTRY, and the PEOPLE on the panel.
+PURPOSE: a 1-2 page printable quick-reference the candidate keeps at hand before and DURING the interview — focused on what's helpful to know about the ROLE, the COMPANY & INDUSTRY, the PEOPLE on the panel${network.length ? ', and WHO IN THEIR NETWORK they can leverage' : ''}.
 DO NOT include: fit-gap analysis, STAR story libraries, rehearsal question banks, or upskilling plans — the platform already provides all of those elsewhere. No filler, no pep talk.
 TARGET LENGTH: 600-850 words TOTAL. Short bullets over paragraphs. Bold the key terms so it scans at a glance mid-interview.
 
@@ -308,21 +322,16 @@ ${panel}
 ${clientBlock ? `\n=== END CLIENT(S) / DEPLOYMENT ===
 Staffing/consulting placement: the candidate would work AT the end client(s) below via ${m.company || 'the firm'}.
 ${clientBlock}` : ''}
-
-=== CANDIDATE NOTES ===
-${notes || '(none provided)'}
+${networkBlock ? `\n=== NETWORK / POSSIBLE REFERRALS ===
+People in the candidate's network who might help — open a door, share intel, or refer. Remind the candidate exactly how to leverage each, but ONLY where a plausible, grounded connection exists.
+${networkBlock}` : ''}
 
 RULES:
-- Real knowledge only. Use what you actually know about ${m.company || 'the company'} and its industry; never invent facts. You CANNOT browse the web — for named panelists, infer likely focus from their role/title and give a 2-item "verify on their LinkedIn" check.
+- Real knowledge only. Use what you actually know about ${m.company || 'the company'} and its industry; never invent facts. You CANNOT browse the web — for named people, infer likely focus from their role/title and give a 2-item "verify on their LinkedIn" check.
 - If the candidate's background vocabulary differs from this company's, include ONE mini translation table (max 4 rows). Otherwise skip it.
 
-Produce EXACTLY these Markdown sections, nothing more:
-# Interview Dossier — ${m.jobTitle || 'Role'}${m.company ? ` @ ${m.company}` : ''}
-(one bold line: Candidate | Role | Job #)
-## 1. The role, in plain terms — 4-6 bullets: what they're REALLY hiring for and what success looks like
-## 2. ${m.company || 'Company'} & the industry — what the company does and how it makes money, scale, current strategic context you know, the industry dynamics & lingo likely to come up, and 2-3 bullets on how they typically interview (format/rubric only — no question lists)
-${endClients.length ? `## 3. End client snapshot — for EACH end client: industry, business model, rough size, what working there is like, and how to carry yourself as a placed/contract resource\n` : ''}## ${endClients.length ? '4' : '3'}. The panel — for EACH person: **Name (Role)** — likely focus & what they'll probe (2 bullets), 1-2 talking points tailored to them (grounded in the candidate's real background), one smart question to ask THEM, and a 2-item LinkedIn check
-## ${endClients.length ? '5' : '4'}. Quick-glance card — 3 strengths to lead with (one line each, with the metric), one honest line for handling the main gap, and 3 day-of reminders
+Produce EXACTLY these Markdown sections, nothing more. Do NOT add a top-level (#) title or a candidate/role/Job# header line — start directly at section 1:
+${sections.join('\n')}
 
 CRITICAL: finish with this exact line (it marks the dossier as complete):
 *— End of Prep Package —*
