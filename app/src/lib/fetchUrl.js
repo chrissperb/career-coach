@@ -14,6 +14,35 @@ function htmlToText(html) {
     .trim()
 }
 
+// Most ATS career pages (iCIMS, Greenhouse, Workday…) render the body via JS but
+// still embed a complete JSON-LD JobPosting. Recover the real description from it
+// before falling back to scraping visible text (which is often just page chrome).
+function jobPostingFromHtml(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const find = node => {
+    if (Array.isArray(node)) { for (const n of node) { const h = find(n); if (h) return h } }
+    else if (node && typeof node === 'object') {
+      const types = [].concat(node['@type'] || [])
+      if (types.includes('JobPosting')) return node
+      for (const v of Object.values(node)) { const h = find(v); if (h) return h }
+    }
+    return null
+  }
+  for (const el of doc.querySelectorAll('script[type="application/ld+json"]')) {
+    let posting
+    try { posting = find(JSON.parse(el.textContent)) } catch { continue }
+    if (!posting) continue
+    const descDoc = new DOMParser().parseFromString(posting.description || '', 'text/html')
+    const desc = (descDoc.body?.textContent || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim()
+    if (desc.length < 200) continue
+    const company = typeof posting.hiringOrganization === 'object'
+      ? posting.hiringOrganization?.name : posting.hiringOrganization
+    const header = [posting.title && `Job Title: ${posting.title}`, company && `Company: ${company}`].filter(Boolean)
+    return (header.length ? header.join('\n') + '\n\n' : '') + desc
+  }
+  return null
+}
+
 export async function fetchURLText(url) {
   if (IS_LOCAL) {
     const res = await fetch('/api/fetch-url', {
@@ -49,7 +78,7 @@ export async function fetchURLText(url) {
     const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`, { signal: w.signal })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const { contents } = await res.json()
-    const text = htmlToText(contents || '')
+    const text = jobPostingFromHtml(contents || '') || htmlToText(contents || '')
     if (text.length < 80) throw new Error('Very little text found — the page may need a login, or block scrapers. Try uploading a PDF or pasting the text.')
     return text
   } catch (err) {

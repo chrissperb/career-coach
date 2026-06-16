@@ -85,7 +85,9 @@ async function callClaude(body: Record<string, unknown>) {
 
 const extractJson = (t: string) => {
   const m = t.match(/\{[\s\S]*\}/)
-  if (!m) throw new Error('No JSON in model response')
+  // No JSON means the model returned prose instead — usually because the JD or
+  // resume it was given had no usable content (e.g. a URL that scraped to chrome).
+  if (!m) throw new Error("Couldn't read a usable job description or resume. If you pasted a URL, the page may render via JavaScript or block scrapers — paste the text directly or upload a PDF instead.")
   return JSON.parse(m[0])
 }
 

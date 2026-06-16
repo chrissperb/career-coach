@@ -22,7 +22,7 @@ export class QuotaError extends Error {
 
 function extractJson(text) {
   const m = text.match(/\{[\s\S]*\}/)
-  if (!m) throw new Error('No structured data in the response — please try again.')
+  if (!m) throw new Error("Couldn't read a usable job description or resume. If you pasted a URL, the page may render via JavaScript or block scrapers — paste the text directly or upload a PDF instead.")
   return JSON.parse(m[0])
 }
 
