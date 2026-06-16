@@ -298,6 +298,57 @@ def _html_to_text(html: str) -> str:
     return text.strip()
 
 
+def _jsonld_jobposting(html: str) -> Optional[str]:
+    """Pull a JobPosting out of any embedded JSON-LD. Most ATS career pages
+    (iCIMS, Greenhouse, Workday, etc.) render the body via JavaScript but still
+    ship a complete <script type="application/ld+json"> JobPosting, so this
+    recovers the real description when the visible HTML is just page chrome.
+    Returns clean text, or None if no substantive posting is found."""
+    from html import unescape
+
+    def find_posting(node):
+        if isinstance(node, dict):
+            types = node.get("@type")
+            types = types if isinstance(types, list) else [types]
+            if "JobPosting" in types:
+                return node
+            for v in node.values():
+                hit = find_posting(v)
+                if hit:
+                    return hit
+        elif isinstance(node, list):
+            for v in node:
+                hit = find_posting(v)
+                if hit:
+                    return hit
+        return None
+
+    blocks = re.findall(
+        r'<script[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script>',
+        html, re.S | re.I,
+    )
+    for block in blocks:
+        try:
+            posting = find_posting(json.loads(block.strip()))
+        except (json.JSONDecodeError, ValueError):
+            continue
+        if not posting:
+            continue
+        desc = re.sub(r"<[^>]+>", " ", unescape(posting.get("description") or ""))
+        desc = re.sub(r"[ \t]+", " ", desc)
+        desc = re.sub(r"\n{3,}", "\n\n", desc).strip()
+        if len(desc) < 200:          # too thin to trust — fall back to HTML scrape
+            continue
+        org = posting.get("hiringOrganization")
+        company = org.get("name") if isinstance(org, dict) else org
+        header = [
+            f"Job Title: {posting['title']}" if posting.get("title") else "",
+            f"Company: {company}" if company else "",
+        ]
+        return "\n".join(h for h in header if h) + ("\n\n" if any(header) else "") + desc
+    return None
+
+
 class FetchURLRequest(BaseModel):
     url: str
 
@@ -344,6 +395,12 @@ async def fetch_url(request: FetchURLRequest):
     if resp.status_code != 200:
         raise HTTPException(status_code=502, detail=f"Page returned HTTP {resp.status_code}")
 
+    # Prefer a structured JobPosting (JSON-LD) when present — it survives
+    # JS-rendered pages whose visible HTML is only navigation/footer chrome.
+    jobposting = _jsonld_jobposting(resp.text)
+    if jobposting:
+        return {"text": jobposting, "chars": len(jobposting), "source": "jsonld"}
+
     text = _html_to_text(resp.text)
     if len(text) < 80:
         raise HTTPException(
@@ -379,10 +436,14 @@ async def analyze(request: AnalyzeRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-    import re
     match = re.search(r"\{[\s\S]*\}", text)
     if not match:
-        raise HTTPException(status_code=500, detail="No JSON in response")
+        # The model returned prose instead of JSON — almost always because the JD
+        # or resume had no usable content (e.g. a URL that scraped to page chrome).
+        raise HTTPException(
+            status_code=422,
+            detail="Couldn't read a usable job description or resume. If you pasted a URL, the page may render via JavaScript or block scrapers — paste the text directly or upload a PDF instead.",
+        )
     try:
         result = json.loads(match.group())
     except json.JSONDecodeError as e:
@@ -443,7 +504,7 @@ Return ONLY the JSON."""
 
     m = re.search(r"\{[\s\S]*\}", text)
     if not m:
-        raise HTTPException(status_code=500, detail="No JSON in response")
+        raise HTTPException(status_code=502, detail="The model did not return a valid result. Please try again.")
     try:
         return json.loads(m.group())
     except json.JSONDecodeError as e:
@@ -482,7 +543,7 @@ async def interview_questions(request: SkillsMatchRequest):
 
     m = re.search(r"\{[\s\S]*\}", text)
     if not m:
-        raise HTTPException(status_code=500, detail="No JSON in response")
+        raise HTTPException(status_code=502, detail="The model did not return a valid result. Please try again.")
     try:
         return json.loads(m.group())
     except json.JSONDecodeError as e:
