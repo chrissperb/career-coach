@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { Building2, Calendar, MapPin, Search, ExternalLink, GraduationCap, TrendingUp, ChevronRight } from 'lucide-react'
 import AssessmentCard from './AssessmentCard.jsx'
+import ScoreGauge from './ScoreGauge.jsx'
 import { getScoreConfig } from './ScoreBadge.jsx'
 import { SampleBanner, SampleStamp } from './SampleWatermark.jsx'
 import { scoreBand } from './Upskilling.jsx'
@@ -28,35 +29,6 @@ const SCORE_FILTERS = [
   { id: '3', label: 'Partial' },
   { id: '1,2', label: 'Gaps' },
 ]
-
-function ScoreGauge({ score }) {
-  const { t } = useLang()
-  const radius = 52
-  const circumference = 2 * Math.PI * radius
-  const filled = (score / 100) * circumference
-  const color = score >= 90 ? '#16a34a' : score >= 70 ? '#2563eb' : score >= 50 ? '#d97706' : '#dc2626'
-
-  return (
-    <div className="relative w-36 h-36 shrink-0">
-      <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
-        <circle cx="60" cy="60" r={radius} fill="none" style={{ stroke: 'var(--track)' }} strokeWidth="10" />
-        <circle
-          cx="60" cy="60" r={radius}
-          fill="none"
-          stroke={color}
-          strokeWidth="10"
-          strokeLinecap="round"
-          strokeDasharray={`${filled} ${circumference}`}
-          style={{ transition: 'stroke-dasharray 1s ease' }}
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-3xl font-bold" style={{ color: 'var(--text-primary)' }}>{score}%</span>
-        <span className="text-xs" style={{ color: 'var(--text-secondary)', fontFamily: 'Caveat, cursive', fontSize: '14px' }}>{t('match')}</span>
-      </div>
-    </div>
-  )
-}
 
 function StatBar({ label, items }) {
   const { t } = useLang()
