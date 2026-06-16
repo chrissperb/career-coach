@@ -16,6 +16,17 @@ const PT = {
   'Switch to Portuguese': 'Mudar para português',
   'Switch to English': 'Mudar para inglês',
 
+  // Genie menu (the Coach's Lamp)
+  'Open menu': 'Abrir menu',
+  'Synced': 'Sincronizado',
+  'Sign in to sync': 'Entrar para sincronizar',
+  'Companion': 'Copiloto',
+  'Companion on': 'Copiloto ativo',
+  'Light mode': 'Modo claro',
+  'Dark mode': 'Modo escuro',
+  'English': 'English',
+  'Português': 'Português',
+
   // Tour
   'Welcome to Career Coach': 'Bem-vindo ao Career Coach',
   'Your match Analysis, Interview Prep, Pro tools, and starting a New Analysis. Let me show you around.':

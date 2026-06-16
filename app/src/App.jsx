@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Moon, Sun, HelpCircle, Settings as SettingsIcon, User as UserIcon, Cloud, CloudOff, Sparkles, Compass } from 'lucide-react'
+import { User as UserIcon, Sparkles } from 'lucide-react'
 import AnalysisView from './components/AnalysisView.jsx'
 import InterviewPrepView from './components/InterviewPrepView.jsx'
 import ProView from './components/ProView.jsx'
@@ -8,6 +8,7 @@ import AnalysisPicker from './components/AnalysisPicker.jsx'
 import Tour, { TOUR_FLAG } from './components/Tour.jsx'
 import Companion, { COMPANION_FLAG } from './components/Companion.jsx'
 import SettingsModal from './components/Settings.jsx'
+import GenieMenu from './components/GenieMenu.jsx'
 import Upgrade from './components/Upgrade.jsx'
 import RolePrompt from './components/RolePrompt.jsx'
 import { useLang } from './i18n.jsx'
@@ -201,82 +202,31 @@ export default function App() {
           ))}
         </nav>
 
+        {/* Job picker — promoted to prime real estate now that the controls
+            live in the lamp. */}
         <div className="flex items-center gap-2" style={{ perspective: '500px' }}>
           {analyses.length > 1 && (
             <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} />
           )}
-
-          {/* Sync status (Pro) */}
-          {authEnabled && (
-            <button
-              onClick={() => (user ? setShowSettings(true) : signInWithGoogle())}
-              title={user ? t('Synced to your account') : t('Sign in to sync across devices')}
-              className="w-9 h-9 rounded-lg flex items-center justify-center transition-all hover:opacity-80"
-              style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: user ? '#6ee7b7' : '#b8906a' }}
-            >
-              {user ? <Cloud className="w-4 h-4" /> : <CloudOff className="w-4 h-4" />}
-            </button>
-          )}
-
-          {/* Take a tour */}
-          <button
-            onClick={() => setShowTour(true)}
-            title={t('Take a tour')}
-            className="w-9 h-9 rounded-lg flex items-center justify-center transition-all hover:opacity-80"
-            style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
-          >
-            <HelpCircle className="w-4 h-4" />
-          </button>
-
-          {/* Companion Mode toggle */}
-          <button
-            onClick={() => setCompanionMode(companion !== 'true')}
-            title={companion === 'true' ? t('Companion Mode on — click to turn off') : t('Turn on Companion Mode')}
-            aria-pressed={companion === 'true'}
-            className="w-9 h-9 rounded-lg flex items-center justify-center transition-all hover:opacity-80"
-            style={companion === 'true'
-              ? { background: 'var(--accent)', border: '1px solid var(--accent)', color: 'var(--accent-contrast)' }
-              : { background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
-          >
-            <Compass className="w-4 h-4" />
-          </button>
-
-          {/* Dark / Light toggle */}
-          <button
-            onClick={() => setDarkMode(d => !d)}
-            title={darkMode ? t('Switch to light mode') : t('Switch to dark mode')}
-            className="w-9 h-9 rounded-lg flex items-center justify-center transition-all hover:opacity-80"
-            style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
-          >
-            {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-
-          {/* Language toggle EN / PT-BR (flag chip, flips on switch) */}
-          <button
-            key={lang}
-            onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')}
-            title={lang === 'pt' ? t('Switch to English') : t('Switch to Portuguese')}
-            className="flag-flip w-9 h-9 rounded-lg flex items-center justify-center transition-colors hover:opacity-80"
-            style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)' }}
-          >
-            <span aria-hidden="true" style={{ fontSize: '17px', lineHeight: 1 }}>
-              {lang === 'pt' ? '🇧🇷' : '🇺🇸'}
-            </span>
-          </button>
-
-          {/* Settings / account */}
-          <button
-            onClick={() => setShowSettings(true)}
-            title={t('Settings')}
-            className="h-9 px-2.5 rounded-lg flex items-center gap-1.5 transition-all hover:opacity-80"
-            style={{ background: 'var(--bg-header-nav)', border: '1px solid var(--border-header)', color: '#d4a56a' }}
-          >
-            {authEnabled && user ? <UserIcon className="w-4 h-4" /> : <SettingsIcon className="w-4 h-4" />}
-            {authEnabled && user && <span className="text-xs max-w-[80px] truncate">{user.email?.split('@')[0]}</span>}
-            {isPro && <span className="text-[9px] font-bold uppercase tracking-wider px-1 py-0.5 rounded" style={{ background: '#fbbf24', color: '#2c1f14' }}>Pro</span>}
-          </button>
         </div>
       </header>
+
+      {/* The Coach's Lamp — floating control wheel (replaces the old top-right cluster) */}
+      <GenieMenu
+        t={t}
+        darkMode={darkMode}
+        onToggleTheme={() => setDarkMode(d => !d)}
+        lang={lang}
+        onToggleLang={() => setLang(lang === 'pt' ? 'en' : 'pt')}
+        companion={companion}
+        onToggleCompanion={setCompanionMode}
+        onTour={() => setShowTour(true)}
+        authEnabled={authEnabled}
+        user={user}
+        onSync={() => (user ? setShowSettings(true) : signInWithGoogle())}
+        onSettings={() => setShowSettings(true)}
+        isPro={isPro}
+      />
 
       {recruiterCandidate && (
         <div className="px-6 py-2 flex items-center justify-between text-sm" style={{ background: '#1e3a8a', color: '#dbeafe' }}>
