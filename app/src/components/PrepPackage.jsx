@@ -508,8 +508,8 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
             <div className="prep-no-print absolute -inset-x-2 -top-1 bottom-3 rounded-lg" style={{ background: 'linear-gradient(160deg,#e6d199,#dcc184)' }} />
             <div className="prep-no-print absolute -top-2 left-8 h-4 w-36 rounded-t-md" style={{ background: '#e6d199' }} />
             <div id="prep-paper" className="relative rounded-md p-7 sm:p-10" style={{ background: '#faf6ea', backgroundImage: `${PAPER_NOISE}, linear-gradient(180deg, rgba(255,255,255,0.45), rgba(255,250,235,0) 24%)`, boxShadow: '0 12px 34px rgba(0,0,0,0.4), inset 0 0 80px rgba(120,90,40,0.08)' }}>
-              {/* Brand row */}
-              <div className="flex items-center justify-between gap-3 mb-5">
+              {/* Brand row — logo left, dossier stamp + date stacked top-right */}
+              <div className="flex items-start justify-between gap-3 mb-5">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-md flex items-center justify-center" style={{ background: '#fbbf24', color: '#2c1f14', fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: 18 }}>CC</div>
                   <div className="leading-tight">
@@ -517,47 +517,45 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
                     <div className="text-[10px] uppercase tracking-wider" style={{ color: '#9a7b48' }}>{t('Prep Package')}</div>
                   </div>
                 </div>
-                {generatedAt && <div className="text-[10px] leading-tight text-right" style={{ color: '#9a7b48' }}>{fmtWhen(generatedAt)}</div>}
-              </div>
-
-              {/* "INTERVIEW DOSSIER" — Special Delivery rubber stamp, centered hero */}
-              <div className="flex justify-center mb-5">
-                <span
-                  className="select-none text-center"
-                  style={{
-                    transform: 'rotate(-1.5deg)',
-                    color: 'rgba(178,38,30,0.92)',
-                    border: '3px solid rgba(178,38,30,0.82)',
-                    borderRadius: 5,
-                    padding: '6px 18px',
-                    fontWeight: 800,
-                    fontSize: 22,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.16em',
-                    lineHeight: 1.05,
-                    mixBlendMode: 'multiply',
-                    WebkitMaskImage: STAMP_DISTRESS, maskImage: STAMP_DISTRESS,
-                    WebkitMaskSize: 'cover', maskSize: 'cover',
-                  }}
-                >
-                  {t('Interview Dossier')}
-                </span>
-              </div>
-
-              {/* Match-score summary — continuity from the analysis, in the header */}
-              <div className="mb-6 pb-4" style={{ borderBottom: '3px double #cdb277' }}>
-                <div className="flex items-start justify-between gap-4 flex-wrap">
-                  <div className="min-w-0">
-                    {m.candidateName && <div style={{ fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: 24, color: '#5b4423', lineHeight: 1.1 }}>{m.candidateName}</div>}
-                    <div className="text-sm" style={{ color: '#7a6b50' }}>
-                      {[m.jobTitle, m.company, m.jobNumber && `Job ${m.jobNumber}`].filter(Boolean).join(' · ')}
-                    </div>
-                  </div>
-                  {pct != null && (
-                    <ScoreGauge score={pct} size={116} track="#e7d8b0" textColor="#5b4423" subColor="#9a7b48" />
-                  )}
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <span
+                    className="select-none text-center"
+                    style={{
+                      transform: 'rotate(-2.5deg)',
+                      color: 'rgba(178,38,30,0.92)',
+                      border: '3px solid rgba(178,38,30,0.82)',
+                      borderRadius: 5,
+                      padding: '5px 14px',
+                      fontWeight: 800,
+                      fontSize: 18,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.14em',
+                      lineHeight: 1.05,
+                      mixBlendMode: 'multiply',
+                      WebkitMaskImage: STAMP_DISTRESS, maskImage: STAMP_DISTRESS,
+                      WebkitMaskSize: 'cover', maskSize: 'cover',
+                    }}
+                  >
+                    {t('Interview Dossier')}
+                  </span>
+                  {generatedAt && <div className="text-[10px] leading-tight" style={{ color: '#9a7b48' }}>{fmtWhen(generatedAt)}</div>}
                 </div>
-                {m.executiveSummary && <p className="text-sm leading-relaxed mt-3" style={{ color: INK }}>{m.executiveSummary}</p>}
+              </div>
+
+              {/* Match-score summary — the gauge is floated so the candidate
+                  summary text wraps around its ring and reads as one block. */}
+              <div className="mb-6 pb-4" style={{ borderBottom: '3px double #cdb277' }}>
+                {pct != null && (
+                  <div className="float-right ml-5 mb-1" style={{ shapeOutside: 'circle(52%)', WebkitShapeOutside: 'circle(52%)' }}>
+                    <ScoreGauge score={pct} size={108} track="#e7d8b0" textColor="#5b4423" subColor="#9a7b48" />
+                  </div>
+                )}
+                {m.candidateName && <div style={{ fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: 24, color: '#5b4423', lineHeight: 1.1 }}>{m.candidateName}</div>}
+                <div className="text-sm" style={{ color: '#7a6b50' }}>
+                  {[m.jobTitle, m.company, m.jobNumber && `Job ${m.jobNumber}`].filter(Boolean).join(' · ')}
+                </div>
+                {m.executiveSummary && <p className="text-sm leading-relaxed mt-2" style={{ color: INK }}>{m.executiveSummary}</p>}
+                <div style={{ clear: 'both' }} />
               </div>
 
               <MarkdownDoc
