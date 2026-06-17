@@ -17,6 +17,13 @@ import { loadInterviews } from '../lib/interviews.js'
 const questionsKey = id => `interviewer_questions_${id}`
 const pinsKey = id => `interviewer_pins_${id}`
 
+// Shared surface/ink styles so the warm theme tokens drive this view in BOTH
+// light and dark mode. (It previously used a fixed cool/navy palette —
+// bg-surface-*, border-slate-*, text-slate-*, indigo-* — which left the whole
+// view as dark panels dropped into the light theme.)
+const SURFACE = { background: 'var(--bg-card)', borderColor: 'var(--border-card)' }
+const INSET = { background: 'var(--bg-input)', borderColor: 'var(--border-card)' }
+
 function loadPins(id) {
   try {
     const stored = localStorage.getItem(pinsKey(id))
@@ -110,8 +117,8 @@ function QuestionsCarousel({ questions, loading, error, onRegenerate, onRefine, 
   if (loading && !total) {
     return (
       <div className="w-full max-w-xl text-center py-12">
-        <RefreshCw className="w-6 h-6 text-indigo-400 animate-spin mx-auto" />
-        <p className="text-sm text-slate-500 mt-3">{t('Preparing questions tailored to this role…')}</p>
+        <RefreshCw className="w-6 h-6 animate-spin mx-auto" style={{ color: 'var(--accent)' }} />
+        <p className="text-sm mt-3" style={{ color: 'var(--text-secondary)' }}>{t('Preparing questions tailored to this role…')}</p>
       </div>
     )
   }
@@ -119,10 +126,10 @@ function QuestionsCarousel({ questions, loading, error, onRegenerate, onRefine, 
     return (
       <div className="w-full max-w-xl text-center py-12">
         {error
-          ? <p className="text-sm text-rose-400/80">{error}</p>
-          : <p className="text-sm text-slate-500">{canGenerate ? t('No questions yet.') : t('Add your API key in the sidebar to generate questions.')}</p>}
+          ? <p className="text-sm" style={{ color: '#dc2626' }}>{error}</p>
+          : <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{canGenerate ? t('No questions yet.') : t('Add your API key in the sidebar to generate questions.')}</p>}
         {canGenerate && (
-          <button onClick={onRegenerate} className="mt-3 text-xs text-indigo-400 hover:text-indigo-300 inline-flex items-center gap-1.5">
+          <button onClick={onRegenerate} className="mt-3 text-xs inline-flex items-center gap-1.5 hover:opacity-80" style={{ color: 'var(--accent)' }}>
             <Sparkles className="w-3.5 h-3.5" /> {error ? t('Try again') : t('Generate questions')}
           </button>
         )}
@@ -146,12 +153,12 @@ function QuestionsCarousel({ questions, loading, error, onRegenerate, onRefine, 
       {/* Header */}
       <div className="flex items-center justify-between mb-5 px-1">
         <div className="flex items-center gap-2">
-          <HelpCircle className="w-5 h-5 text-indigo-400" />
-          <h3 className="text-slate-200" style={{ fontFamily: 'Caveat, cursive', fontSize: '24px', fontWeight: 700, letterSpacing: '0.02em' }}>
+          <HelpCircle className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+          <h3 style={{ fontFamily: 'Caveat, cursive', fontSize: '24px', fontWeight: 700, letterSpacing: '0.02em', color: 'var(--text-primary)' }}>
             {t('Questions for the Interviewer')}
           </h3>
         </div>
-        <button onClick={onRegenerate} disabled={loading} title={t('Regenerate')} className="text-slate-500 hover:text-indigo-400 disabled:opacity-40 transition-colors flex items-center gap-1.5 text-xs">
+        <button onClick={onRegenerate} disabled={loading} title={t('Regenerate')} className="disabled:opacity-40 transition-colors flex items-center gap-1.5 text-xs hover:opacity-80" style={{ color: 'var(--text-secondary)' }}>
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> {t('Regenerate')}
         </button>
       </div>
@@ -159,7 +166,8 @@ function QuestionsCarousel({ questions, loading, error, onRegenerate, onRefine, 
       {/* Card with flanking arrows */}
       <div className="flex items-center gap-2 sm:gap-3">
         <button onClick={() => go(-1)} aria-label="Previous question"
-          className="shrink-0 w-9 h-9 rounded-full bg-surface-800 border border-slate-700/60 text-slate-400 hover:text-slate-100 hover:border-indigo-500/50 flex items-center justify-center transition-all">
+          className="shrink-0 w-9 h-9 rounded-full border flex items-center justify-center transition-all hover:opacity-80"
+          style={{ ...INSET, color: 'var(--text-secondary)' }}>
           <ChevronLeft className="w-5 h-5" />
         </button>
 
@@ -215,7 +223,8 @@ function QuestionsCarousel({ questions, loading, error, onRegenerate, onRefine, 
         </div>
 
         <button onClick={() => go(1)} aria-label="Next question"
-          className="shrink-0 w-9 h-9 rounded-full bg-surface-800 border border-slate-700/60 text-slate-400 hover:text-slate-100 hover:border-indigo-500/50 flex items-center justify-center transition-all">
+          className="shrink-0 w-9 h-9 rounded-full border flex items-center justify-center transition-all hover:opacity-80"
+          style={{ ...INSET, color: 'var(--text-secondary)' }}>
           <ChevronRight className="w-5 h-5" />
         </button>
       </div>
@@ -226,10 +235,10 @@ function QuestionsCarousel({ questions, loading, error, onRegenerate, onRefine, 
           {ordered.map((_, i) => (
             <button key={i} onClick={() => { setIndex(i); setCopied(false) }} aria-label={`Go to question ${i + 1}`}
               className="rounded-full transition-all"
-              style={{ width: i === index ? '18px' : '7px', height: '7px', backgroundColor: i === index ? '#818cf8' : 'rgba(148,163,184,0.35)' }} />
+              style={{ width: i === index ? '18px' : '7px', height: '7px', backgroundColor: i === index ? 'var(--accent)' : 'var(--track)' }} />
           ))}
         </div>
-        <span className="text-xs text-slate-500">{index + 1} / {total} · {t('use ← → to browse')}</span>
+        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{index + 1} / {total} · {t('use ← → to browse')}</span>
       </div>
     </div>
   )
@@ -254,7 +263,10 @@ function FullscreenCueCards({ questions, pins, onTogglePin, onClose, loading, on
     return (
       <button
         onClick={() => setFilter(id)}
-        className={`px-3 py-1 rounded-md transition-colors ${active ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}
+        className="px-3 py-1 rounded-md transition-colors"
+        style={active
+          ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
+          : { color: 'var(--text-secondary)' }}
       >
         {children}
       </button>
@@ -262,22 +274,23 @@ function FullscreenCueCards({ questions, pins, onTogglePin, onClose, loading, on
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-surface-900/95 backdrop-blur-sm flex flex-col">
+    <div className="fixed inset-0 z-50 backdrop-blur-sm flex flex-col" style={{ background: 'color-mix(in srgb, var(--bg-page) 95%, transparent)' }}>
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-700/50 shrink-0">
+      <div className="flex items-center justify-between gap-3 px-6 py-4 border-b shrink-0" style={{ borderColor: 'var(--border-card)' }}>
         <div className="flex items-center gap-2">
-          <StickyNote className="w-5 h-5 text-indigo-400" />
-          <h2 className="text-slate-100" style={{ fontFamily: 'Caveat, cursive', fontSize: '26px', fontWeight: 700, letterSpacing: '0.02em' }}>
+          <StickyNote className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+          <h2 style={{ fontFamily: 'Caveat, cursive', fontSize: '26px', fontWeight: 700, letterSpacing: '0.02em', color: 'var(--text-primary)' }}>
             {t('Question Cue Cards')}
           </h2>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex items-center rounded-lg bg-surface-800 border border-slate-700/50 p-0.5 text-xs font-medium">
+          <div className="flex items-center rounded-lg border p-0.5 text-xs font-medium" style={INSET}>
             <FilterBtn id="all">{t('All')} {ordered.length}</FilterBtn>
             <FilterBtn id="pinned">📌 {t('Pinned')} {pinnedList.length}</FilterBtn>
           </div>
           <button onClick={onClose} aria-label={t('Close cue cards')} title={t('Close (Esc)')}
-            className="w-9 h-9 rounded-full bg-surface-800 border border-slate-700/60 text-slate-400 hover:text-slate-100 hover:border-indigo-500/50 flex items-center justify-center transition-all">
+            className="w-9 h-9 rounded-full border flex items-center justify-center transition-all hover:opacity-80"
+            style={{ ...INSET, color: 'var(--text-secondary)' }}>
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -288,19 +301,19 @@ function FullscreenCueCards({ questions, pins, onTogglePin, onClose, loading, on
         {shown.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center gap-3 px-6">
             {filter === 'pinned' ? (
-              <p className="text-sm text-slate-400 max-w-sm">
+              <p className="text-sm max-w-sm" style={{ color: 'var(--text-secondary)' }}>
                 {t('No pinned questions yet. Tap the pin on any cue card to save your favorites here for quick reference during the interview.')}
               </p>
             ) : loading ? (
               <>
-                <RefreshCw className="w-6 h-6 text-indigo-400 animate-spin" />
-                <p className="text-sm text-slate-500">{t('Generating questions…')}</p>
+                <RefreshCw className="w-6 h-6 animate-spin" style={{ color: 'var(--accent)' }} />
+                <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{t('Generating questions…')}</p>
               </>
             ) : (
               <>
-                <p className="text-sm text-slate-400">{t('No questions yet.')}</p>
+                <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{t('No questions yet.')}</p>
                 {onRegenerate && (
-                  <button onClick={onRegenerate} className="text-xs text-indigo-400 hover:text-indigo-300 inline-flex items-center gap-1.5">
+                  <button onClick={onRegenerate} className="text-xs inline-flex items-center gap-1.5 hover:opacity-80" style={{ color: 'var(--accent)' }}>
                     <Sparkles className="w-3.5 h-3.5" /> {t('Generate questions')}
                   </button>
                 )}
@@ -358,16 +371,20 @@ function Message({ msg }) {
   const isUser = msg.role === 'user'
   return (
     <div className={`flex gap-3 ${isUser ? 'flex-row-reverse' : ''}`}>
-      <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
-        isUser ? 'bg-indigo-600 text-white' : 'bg-surface-700 text-slate-300'
-      }`}>
+      <div
+        className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
+        style={isUser
+          ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
+          : { background: 'var(--bg-input)', color: 'var(--text-secondary)' }}
+      >
         {isUser ? 'Me' : 'AI'}
       </div>
-      <div className={`max-w-[75%] px-4 py-3 rounded-2xl text-sm leading-relaxed ${
-        isUser
-          ? 'bg-indigo-600 text-white rounded-tr-sm'
-          : 'bg-surface-800 text-slate-300 rounded-tl-sm border border-slate-700/50'
-      } ${msg.streaming ? 'typing-cursor' : ''}`}>
+      <div
+        className={`max-w-[80%] px-4 py-3 rounded-2xl text-sm leading-relaxed border ${isUser ? 'rounded-tr-sm' : 'rounded-tl-sm'} ${msg.streaming ? 'typing-cursor' : ''}`}
+        style={isUser
+          ? { background: 'var(--accent)', color: 'var(--accent-contrast)', borderColor: 'transparent' }
+          : { background: 'var(--bg-card)', color: 'var(--text-primary)', borderColor: 'var(--border-card)' }}
+      >
         <div className="prose-chat whitespace-pre-wrap">{msg.content}</div>
       </div>
     </div>
@@ -496,52 +513,60 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
 
   return (
     <>
-    <div className="flex h-[calc(100vh-57px)]">
+    {/* Stacks on mobile (sidebar on top, chat below) so the chat isn't crushed
+        into a sliver; side-by-side from sm up. */}
+    <div className="flex flex-col sm:flex-row sm:h-[calc(100vh-57px)]">
       {/* Sidebar */}
-      <aside className="w-72 border-r border-slate-700/50 bg-surface-900 flex flex-col overflow-hidden shrink-0">
-        <div className="p-4 border-b border-slate-700/50">
-          <h2 className="text-sm font-semibold text-slate-300">{t('Interview Prep')}</h2>
-          <p className="text-xs text-slate-500 mt-1">{analysis.metadata.jobTitle} {t('at')} {analysis.metadata.company}</p>
+      <aside
+        className="w-full sm:w-72 flex flex-col sm:overflow-hidden shrink-0 border-b sm:border-b-0 sm:border-r"
+        style={SURFACE}
+      >
+        <div className="p-4 border-b" style={{ borderColor: 'var(--border-card)' }}>
+          <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{t('Interview Prep')}</h2>
+          <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>{analysis.metadata.jobTitle} {t('at')} {analysis.metadata.company}</p>
         </div>
 
         {/* Model status — full key management lives in Settings */}
         {IS_LOCAL ? (
-          <div className="p-3 border-b border-slate-700/50">
-            <span className="text-xs text-emerald-400">✓ Claude Code OAuth</span>
-            <p className="text-xs text-slate-600 mt-0.5">{t('Using your Claude Code session')}</p>
+          <div className="p-3 border-b" style={{ borderColor: 'var(--border-card)' }}>
+            <span className="text-xs text-emerald-500">✓ Claude Code OAuth</span>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{t('Using your Claude Code session')}</p>
           </div>
         ) : (
-          <button onClick={onOpenSettings} className="w-full text-left p-3 border-b border-slate-700/50 hover:bg-surface-800 transition-colors">
+          <button onClick={onOpenSettings} className="w-full text-left p-3 border-b hover:opacity-80 transition-opacity" style={{ borderColor: 'var(--border-card)' }}>
             {hasKey ? (
-              <span className="text-xs text-emerald-400">{t('Using {provider} · your key', { provider: getProvider(provider).label })}</span>
+              <span className="text-xs text-emerald-500">{t('Using {provider} · your key', { provider: getProvider(provider).label })}</span>
             ) : (
-              <span className="text-xs text-indigo-300">{t('✦ Free tier active')}</span>
+              <span className="text-xs" style={{ color: 'var(--accent-hover)' }}>{t('✦ Free tier active')}</span>
             )}
-            <span className="block text-xs text-slate-500 mt-0.5">{t('Tap to change provider or key')}</span>
+            <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{t('Tap to change provider or key')}</span>
           </button>
         )}
 
-        {/* Starters */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-1">
+        {/* Launchers + starters */}
+        <div className="flex-1 sm:overflow-y-auto p-3 space-y-1">
           {/* Question Cue Cards launcher */}
           <button
             onClick={() => setShowCueCards(true)}
             data-tour="cue-cards"
-            className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-medium text-slate-200 bg-surface-800 hover:bg-surface-700 border border-slate-700/50 hover:border-indigo-500/40 transition-colors flex items-center gap-2"
+            className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-medium border transition-all hover:opacity-90 flex items-center gap-2"
+            style={{ ...INSET, color: 'var(--text-primary)' }}
           >
-            <StickyNote className="w-4 h-4 text-indigo-400 shrink-0" />
+            <StickyNote className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
             {t('Question Cue Cards')}
             {pins.length > 0 && (
-              <span className="ml-auto text-[10px] text-indigo-200 bg-indigo-500/20 rounded-full px-1.5 py-0.5 shrink-0">{pins.length} 📌</span>
+              <span className="ml-auto text-[10px] rounded-full px-1.5 py-0.5 shrink-0" style={{ background: 'color-mix(in srgb, var(--accent) 22%, transparent)', color: 'var(--accent)' }}>{pins.length} 📌</span>
             )}
           </button>
 
-          {/* Live Interview Mode launcher — the 🗂 badge opens the pinned-interview rolodex */}
+          {/* Live Interview Mode — the marquee action, so it stays the one filled
+              accent (warm) button. The 🗂 badge opens the pinned-interview rolodex. */}
           <button
             onClick={() => { track('interview_started'); setPanel('interview') }}
             disabled={!canCall}
             data-tour="interview-mode"
-            className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm"
+            className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm hover:opacity-90"
+            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
           >
             <Video className="w-4 h-4 shrink-0" />
             {t('Live Interview Mode')}
@@ -550,64 +575,69 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
                 role="button"
                 title={t('Browse your pinned interviews')}
                 onClick={e => { e.stopPropagation(); setShowRolodex(true) }}
-                className="ml-auto text-[10px] bg-white/25 hover:bg-white/40 rounded-full px-1.5 py-0.5 shrink-0 cursor-pointer transition-colors"
+                className="ml-auto text-[10px] rounded-full px-1.5 py-0.5 shrink-0 cursor-pointer transition-colors"
+                style={{ background: 'color-mix(in srgb, var(--accent-contrast) 25%, transparent)' }}
               >{interviewCount} 🗂</span>
             )}
           </button>
 
-          {/* Upskilling / Growth Opportunity — framing depends on the match score;
+          {/* Upskilling / Growth Opportunity — semantic color keyed to the match
+              score (mirrors the Analysis CTA): green = growth, amber = needs work,
               greyed out for expert matches (85%+) who don't need it. */}
           {band === 'expert' ? (
             <button
               disabled
               title={t('You’re an expert match for this role — no upskilling needed.')}
-              className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-slate-300 bg-surface-800 border border-slate-700/50 opacity-50 cursor-not-allowed flex items-center gap-2"
+              className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold border opacity-50 cursor-not-allowed flex items-center gap-2"
+              style={{ ...INSET, color: 'var(--text-secondary)' }}
             >
               <GraduationCap className="w-4 h-4 shrink-0" />
               {t('Upskilling')}
-              <span className="ml-auto text-[9px] uppercase tracking-wider text-emerald-300">{t('Expert')}</span>
+              <span className="ml-auto text-[9px] uppercase tracking-wider text-emerald-500">{t('Expert')}</span>
             </button>
-          ) : band === 'growth' ? (
-            <button
-              onClick={() => setPanel('upskilling')}
-              className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 transition-all flex items-center gap-2 shadow-sm"
-            >
-              <TrendingUp className="w-4 h-4 shrink-0" />
-              {t('Growth Opportunity')}
-            </button>
-          ) : (
-            <button
-              onClick={() => setPanel('upskilling')}
-              className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 transition-all flex items-center gap-2 shadow-sm"
-            >
-              <GraduationCap className="w-4 h-4 shrink-0" />
-              {t('Upskilling')}
-            </button>
-          )}
+          ) : (() => {
+            const growth = band === 'growth'
+            const accent = growth ? '#059669' : '#d97706'
+            return (
+              <button
+                onClick={() => setPanel('upskilling')}
+                className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 hover:opacity-90"
+                style={{ background: `${accent}1f`, border: `1px solid ${accent}55`, color: accent }}
+              >
+                {growth ? <TrendingUp className="w-4 h-4 shrink-0" /> : <GraduationCap className="w-4 h-4 shrink-0" />}
+                {growth ? t('Growth Opportunity') : t('Upskilling')}
+              </button>
+            )
+          })()}
 
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 mt-1 px-1">{t('Quick Start')}</p>
-          {STARTER_PROMPTS.map(s => (
-            <button
-              key={s.label}
-              onClick={() => sendMessage(s.prompt)}
-              disabled={loading}
-              className="w-full text-left px-3 py-2.5 rounded-lg text-xs text-slate-400 hover:text-slate-200 hover:bg-surface-800 transition-colors flex items-center gap-2 group"
-            >
-              <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-indigo-400 shrink-0" />
-              {t(s.label)}
-            </button>
-          ))}
+          {/* Quick Start starters are also offered in the main empty-state grid,
+              so on mobile we hide this redundant list to keep the sidebar short. */}
+          <div className="hidden sm:block space-y-1">
+            <p className="text-xs font-semibold uppercase tracking-wider mb-2 mt-1 px-1" style={{ color: 'var(--text-muted)' }}>{t('Quick Start')}</p>
+            {STARTER_PROMPTS.map(s => (
+              <button
+                key={s.label}
+                onClick={() => sendMessage(s.prompt)}
+                disabled={loading}
+                className="w-full text-left px-3 py-2.5 rounded-lg text-xs transition-colors flex items-center gap-2 group hover:opacity-90"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                <ChevronRight className="w-3 h-3 shrink-0" style={{ color: 'var(--accent)' }} />
+                {t(s.label)}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="p-3 border-t border-slate-700/50">
-          <button onClick={reset} className="w-full flex items-center justify-center gap-2 text-xs text-slate-500 hover:text-slate-300 transition-colors py-2">
+        <div className="p-3 border-t" style={{ borderColor: 'var(--border-card)' }}>
+          <button onClick={reset} className="w-full flex items-center justify-center gap-2 text-xs transition-colors py-2 hover:opacity-80" style={{ color: 'var(--text-secondary)' }}>
             <RefreshCw className="w-3.5 h-3.5" /> {t('New Session')}
           </button>
         </div>
       </aside>
 
       {/* Chat / Live Interview (rendered in-place to keep the site chrome) */}
-      <div className="flex-1 flex flex-col min-w-0 relative">
+      <div className="flex-1 flex flex-col min-w-0 relative min-h-[70vh] sm:min-h-0">
         {panel === 'interview' ? (
           <InterviewMode analysis={analysis} onClose={() => setPanel(null)} />
         ) : panel === 'upskilling' ? (
@@ -630,15 +660,15 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
               />
 
               {/* Interview Prep Package — manila "special delivery" envelope */}
-              <div className="w-full flex flex-col items-center gap-3 border-t border-slate-700/40 pt-8">
+              <div className="w-full flex flex-col items-center gap-3 border-t pt-8" style={{ borderColor: 'var(--border-card)' }}>
                 <PrepPackageCard onOpen={() => setShowPrep(true)} />
               </div>
 
               {/* Mock interview entry */}
-              <div className="w-full max-w-md flex flex-col items-center gap-4 border-t border-slate-700/40 pt-8">
+              <div className="w-full max-w-md flex flex-col items-center gap-4 border-t pt-8" style={{ borderColor: 'var(--border-card)' }}>
                 <div className="text-center">
-                  <h3 className="text-base font-semibold text-slate-300">{t('Or run a mock interview')}</h3>
-                  <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                  <h3 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>{t('Or run a mock interview')}</h3>
+                  <p className="text-xs mt-1.5 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                     {t('The coach has full context of the job description and your resume. Pick a starter or type below.')}
                   </p>
                 </div>
@@ -647,7 +677,8 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
                     <button
                       key={s.label}
                       onClick={() => sendMessage(s.prompt)}
-                      className="text-left px-4 py-3 rounded-xl bg-surface-800 border border-slate-700/50 hover:border-indigo-500/50 text-sm text-slate-400 hover:text-slate-200 transition-all"
+                      className="text-left px-4 py-3 rounded-xl border text-sm transition-all hover:opacity-90"
+                      style={{ ...INSET, color: 'var(--text-secondary)' }}
                     >
                       {t(s.label)}
                     </button>
@@ -666,8 +697,8 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
         )}
 
         {/* Input */}
-        <div className="border-t border-slate-700/50 p-4">
-          <div className="flex items-end gap-3 bg-surface-800 border border-slate-700 rounded-xl px-4 py-3 focus-within:border-indigo-500 transition-colors">
+        <div className="border-t p-4" style={{ borderColor: 'var(--border-card)' }}>
+          <div className="flex items-end gap-3 border rounded-xl px-4 py-3 transition-colors focus-within:border-[var(--accent)]" style={INSET}>
             <textarea
               ref={inputRef}
               value={input + (dictation.listening && dictation.interim ? ` ${dictation.interim}` : '')}
@@ -680,30 +711,31 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
               }}
               placeholder={t('Type your answer or question... (Enter to send, Shift+Enter for new line)')}
               rows={2}
-              className="flex-1 bg-transparent text-sm text-slate-300 placeholder:text-slate-600 focus:outline-none resize-none"
+              className="flex-1 bg-transparent text-sm focus:outline-none resize-none"
+              style={{ color: 'var(--text-primary)' }}
             />
             {sttSupported && (
               <button
                 onClick={dictation.toggle}
                 title={dictation.listening ? t('Stop dictation') : t('Dictate your answer')}
-                className={`p-2 rounded-lg transition-colors shrink-0 ${
-                  dictation.listening
-                    ? 'bg-rose-600 hover:bg-rose-500 text-white animate-pulse'
-                    : 'bg-surface-700 hover:bg-surface-600 text-slate-300'
-                }`}
+                className="p-2 rounded-lg transition-colors shrink-0"
+                style={dictation.listening
+                  ? { background: '#e11d48', color: '#fff' }
+                  : { background: 'var(--bg-card)', color: 'var(--text-secondary)' }}
               >
-                <Mic className="w-4 h-4" />
+                <Mic className={`w-4 h-4 ${dictation.listening ? 'animate-pulse' : ''}`} />
               </button>
             )}
             <button
               onClick={() => sendMessage(input)}
               disabled={loading || !input.trim()}
-              className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white p-2 rounded-lg transition-colors shrink-0"
+              className="disabled:opacity-40 disabled:cursor-not-allowed p-2 rounded-lg transition-colors shrink-0 hover:opacity-90"
+              style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
             >
               <Send className="w-4 h-4" />
             </button>
           </div>
-          <p className="text-xs text-slate-600 mt-2 text-center">
+          <p className="text-xs mt-2 text-center" style={{ color: 'var(--text-muted)' }}>
             {dictation.listening
               ? t('🎙 Listening… speak your answer, then press send.')
               : t('Tip: use the mic to dictate, or try Live Interview Mode for a realistic, on-camera practice run.')}
