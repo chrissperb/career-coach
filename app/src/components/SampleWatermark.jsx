@@ -10,7 +10,7 @@ export function SampleBanner({ onStart }) {
 
   return (
     <div
-      className="flex items-center gap-3 rounded-lg px-4 py-2.5"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-4 py-2.5"
       style={{ background: 'var(--bg-tint)', border: '1px solid var(--border-tint)' }}
     >
       <span
@@ -19,13 +19,15 @@ export function SampleBanner({ onStart }) {
       >
         <Sparkles className="w-3 h-3" /> {t('Sample')}
       </span>
-      <p className="text-sm flex-1 min-w-0" style={{ color: 'var(--text-tint)' }}>
+      {/* On mobile the copy drops to its own full-width row so it never gets
+          crushed into a one-word column between the chip and the buttons. */}
+      <p className="text-sm order-last sm:order-none basis-full sm:basis-0 sm:flex-1 min-w-0" style={{ color: 'var(--text-tint)' }}>
         {t("You're viewing a sample analysis so you can explore everything.")}{' '}
         <span className="hidden sm:inline">{t("When you're ready, run one on your own job + resume.")}</span>
       </p>
       <button
         onClick={onStart}
-        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all hover:opacity-90"
+        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all hover:opacity-90 ml-auto sm:ml-0"
         style={{ background: '#92400e', color: '#fef9ec' }}
       >
         {t('New Analysis')} <ArrowRight className="w-3.5 h-3.5" />

@@ -165,23 +165,31 @@ export default function App() {
     <div className="min-h-screen flex flex-col">
       {/* Top bar */}
       <header
-        className="px-6 py-3 flex items-center justify-between sticky top-0 z-40"
+        className="px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 sticky top-0 z-40"
         style={{ background: 'var(--bg-header)', borderBottom: '2px solid var(--border-header)' }}
       >
-        <div className="flex items-center gap-3">
-          <div
-            className="w-8 h-8 rounded flex items-center justify-center text-sm font-bold"
-            style={{ background: '#fbbf24', color: '#2c1f14', fontFamily: 'Caveat, cursive', fontSize: '16px', fontWeight: 700 }}
-          >
-            CC
+        {/* Brand row — on mobile the job picker rides alongside it to save a row. */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div
+              className="w-8 h-8 rounded flex items-center justify-center text-sm font-bold shrink-0"
+              style={{ background: '#fbbf24', color: '#2c1f14', fontFamily: 'Caveat, cursive', fontSize: '16px', fontWeight: 700 }}
+            >
+              CC
+            </div>
+            <span className="font-semibold" style={{ color: '#fef9ec', fontFamily: 'Caveat, cursive', fontSize: '20px', letterSpacing: '0.03em' }}>
+              Career Coach
+            </span>
           </div>
-          <span className="font-semibold" style={{ color: '#fef9ec', fontFamily: 'Caveat, cursive', fontSize: '20px', letterSpacing: '0.03em' }}>
-            Career Coach
-          </span>
+          {analyses.length > 1 && (
+            <div className="sm:hidden" style={{ perspective: '500px' }}>
+              <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} />
+            </div>
+          )}
         </div>
 
         <nav
-          className="flex items-center gap-0.5 p-1 rounded-lg"
+          className="flex items-center gap-0.5 p-1 rounded-lg overflow-x-auto no-scrollbar self-stretch sm:self-auto"
           style={{ background: 'var(--bg-header-nav)' }}
           data-tour="nav"
         >
@@ -190,7 +198,7 @@ export default function App() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               data-tour={tab.id === 'new' ? 'tab-new' : undefined}
-              className="px-4 py-2 rounded-md text-sm font-semibold transition-all flex items-center gap-1.5"
+              className="px-4 py-2 rounded-md text-sm font-semibold transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap"
               style={activeTab === tab.id
                 ? { background: '#fbbf24', color: '#2c1f14' }
                 : { color: tab.id === 'pro' ? '#fbbf24' : 'var(--text-header-muted)' }
@@ -202,9 +210,9 @@ export default function App() {
           ))}
         </nav>
 
-        {/* Job picker — promoted to prime real estate now that the controls
-            live in the lamp. */}
-        <div className="flex items-center gap-2" style={{ perspective: '500px' }}>
+        {/* Job picker — prime real estate on desktop now that the controls
+            live in the lamp. (Mobile renders it up in the brand row.) */}
+        <div className="hidden sm:flex items-center gap-2" style={{ perspective: '500px' }}>
           {analyses.length > 1 && (
             <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} />
           )}
