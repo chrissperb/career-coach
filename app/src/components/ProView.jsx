@@ -60,28 +60,31 @@ export default function ProView({ analysis, onOpenSettings, proAction, analyses 
   return (
     <div className="flex h-[calc(100vh-57px)]">
       {/* Sidebar */}
-      <aside className="w-72 border-r border-slate-700/50 bg-surface-900 flex flex-col overflow-hidden shrink-0">
-        <div className="p-4 border-b border-slate-700/50">
-          <h2 className="text-sm font-semibold text-slate-300 flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-amber-400" /> {t('Pro Tools')}
+      <aside
+        className="w-72 flex flex-col overflow-hidden shrink-0"
+        style={{ background: 'var(--bg-card)', borderRight: '1px solid var(--border-card)' }}
+      >
+        <div className="p-4" style={{ borderBottom: '1px solid var(--border-card)' }}>
+          <h2 className="text-sm font-semibold flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>
+            <Sparkles className="w-4 h-4" style={{ color: 'var(--accent)' }} /> {t('Pro Tools')}
           </h2>
-          <p className="text-xs text-slate-500 mt-1">{analysis.metadata.jobTitle} {t('at')} {analysis.metadata.company}</p>
+          <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>{analysis.metadata.jobTitle} {t('at')} {analysis.metadata.company}</p>
         </div>
 
         {/* Model status — full key management lives in Settings */}
         {IS_LOCAL ? (
-          <div className="p-3 border-b border-slate-700/50">
-            <span className="text-xs text-emerald-400">✓ Claude Code OAuth</span>
-            <p className="text-xs text-slate-600 mt-0.5">{t('Using your Claude Code session')}</p>
+          <div className="p-3" style={{ borderBottom: '1px solid var(--border-card)' }}>
+            <span className="text-xs text-emerald-500">✓ Claude Code OAuth</span>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{t('Using your Claude Code session')}</p>
           </div>
         ) : (
-          <button onClick={onOpenSettings} className="w-full text-left p-3 border-b border-slate-700/50 hover:bg-surface-800 transition-colors">
+          <button onClick={onOpenSettings} className="w-full text-left p-3 transition-colors hover:opacity-80" style={{ borderBottom: '1px solid var(--border-card)' }}>
             {hasKey ? (
-              <span className="text-xs text-emerald-400">{t('Using {provider} · your key', { provider: getProvider(provider).label })}</span>
+              <span className="text-xs text-emerald-500">{t('Using {provider} · your key', { provider: getProvider(provider).label })}</span>
             ) : (
-              <span className="text-xs text-indigo-300">{t('✦ Free tier active')}</span>
+              <span className="text-xs" style={{ color: 'var(--accent-hover)' }}>{t('✦ Free tier active')}</span>
             )}
-            <span className="block text-xs text-slate-500 mt-0.5">{t('Tap to change provider or key')}</span>
+            <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{t('Tap to change provider or key')}</span>
           </button>
         )}
 
@@ -89,14 +92,20 @@ export default function ProView({ analysis, onOpenSettings, proAction, analyses 
           {PRO_TOOLS.map(tool => {
             const Icon = tool.icon
             const disabled = tool.needsKey && !canCall
+            const selected = panel === tool.id
             return (
               <button
                 key={tool.id}
                 onClick={() => open(tool)}
                 disabled={disabled}
-                className={`w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r ${tool.grad} disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm ${panel === tool.id ? 'ring-2 ring-white/40' : ''}`}
+                className="w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2.5"
+                style={selected
+                  ? { background: 'var(--bg-tint)', border: '1px solid var(--accent)', color: 'var(--text-primary)' }
+                  : { background: 'var(--bg-input)', border: '1px solid var(--border-card)', color: 'var(--text-primary)' }}
               >
-                <Icon className="w-4 h-4 shrink-0" />
+                <span className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: `${tool.accent}22`, color: tool.accent }}>
+                  <Icon className="w-4 h-4" />
+                </span>
                 {t(tool.label)}
               </button>
             )
@@ -116,10 +125,10 @@ export default function ProView({ analysis, onOpenSettings, proAction, analyses 
           <div className="flex-1 overflow-y-auto">
             <div className="max-w-3xl mx-auto px-6 py-12">
               <div className="text-center mb-10">
-                <h2 className="text-slate-100" style={{ fontFamily: 'Caveat, cursive', fontSize: '34px', fontWeight: 700, letterSpacing: '0.02em' }}>
+                <h2 style={{ fontFamily: 'Caveat, cursive', fontSize: '34px', fontWeight: 700, letterSpacing: '0.02em', color: 'var(--text-primary)' }}>
                   {t('Pro Tools')}
                 </h2>
-                <p className="text-sm text-slate-400 mt-2 max-w-md mx-auto leading-relaxed">
+                <p className="text-sm mt-2 max-w-md mx-auto leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                   {t('Premium tools to take your application further. Pick one to get started.')}
                 </p>
               </div>
@@ -133,24 +142,25 @@ export default function ProView({ analysis, onOpenSettings, proAction, analyses 
                       key={tool.id}
                       onClick={() => open(tool)}
                       disabled={disabled}
-                      className="text-left p-5 rounded-2xl bg-surface-800 border border-slate-700/50 hover:border-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all group"
+                      className="text-left p-5 rounded-2xl disabled:opacity-40 disabled:cursor-not-allowed transition-all hover:-translate-y-0.5"
+                      style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', boxShadow: '0 2px 10px rgba(0,0,0,0.08)' }}
                     >
                       <div className="flex items-center gap-3 mb-3">
                         <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: `${tool.accent}22`, color: tool.accent }}>
                           <Icon className="w-5 h-5" />
                         </div>
-                        <h3 className="text-sm font-semibold text-slate-200">{t(tool.label)}</h3>
+                        <h3 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{t(tool.label)}</h3>
                       </div>
-                      <p className="text-xs text-slate-500 leading-relaxed">{t(tool.blurb)}</p>
+                      <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{t(tool.blurb)}</p>
                     </button>
                   )
                 })}
               </div>
 
               {!canCall && (
-                <p className="text-center text-xs text-slate-500 mt-8">
+                <p className="text-center text-xs mt-8" style={{ color: 'var(--text-muted)' }}>
                   {t('Résumé and Website builders need a model connection — ')}
-                  <button onClick={onOpenSettings} className="text-indigo-400 hover:text-indigo-300 underline">{t('add your API key')}</button>.
+                  <button onClick={onOpenSettings} className="underline" style={{ color: 'var(--accent)' }}>{t('add your API key')}</button>.
                 </p>
               )}
             </div>

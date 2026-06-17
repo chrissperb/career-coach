@@ -114,14 +114,14 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
       {/* Summary card */}
       <div style={paperCard} className="p-6 relative overflow-hidden" data-tour="summary">
         {isSample && <SampleStamp />}
-        <div className="flex items-start gap-8 relative">
-          <div data-tour="gauge"><ScoreGauge score={overallScore} /></div>
+        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 sm:gap-8 relative">
+          <div data-tour="gauge" className="shrink-0"><ScoreGauge score={overallScore} /></div>
 
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 w-full text-center sm:text-left">
             <div className="flex items-start justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-3 flex-wrap">
-                  <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>{metadata.jobTitle}</h1>
+              <div className="min-w-0">
+                <div className="flex items-center justify-center sm:justify-start gap-3 flex-wrap">
+                  <h1 className="text-xl sm:text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>{metadata.jobTitle}</h1>
                   <span
                     className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold"
                     style={{ background: verdict.bg, color: verdict.fg, border: `1px solid ${verdict.border}` }}
@@ -129,7 +129,7 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
                     {t(verdict.label)}
                   </span>
                 </div>
-                <div className="flex items-center gap-4 mt-2 text-sm flex-wrap" style={{ color: 'var(--text-secondary)' }}>
+                <div className="flex items-center justify-center sm:justify-start gap-x-4 gap-y-1 mt-2 text-sm flex-wrap" style={{ color: 'var(--text-secondary)' }}>
                   <span className="flex items-center gap-1.5"><Building2 className="w-4 h-4" />{metadata.company}</span>
                   {metadata.location && <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" />{metadata.location}</span>}
                   <span className="flex items-center gap-1.5"><Calendar className="w-4 h-4" />{t('Analyzed')} {metadata.analysisDate}</span>
@@ -166,9 +166,11 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
               </div>
             </div>
 
+            {/* Calmer than a full amber fill: a left accent rule keeps the
+                summary readable while letting the score ring + verdict lead. */}
             <p
-              className="mt-4 text-sm leading-relaxed p-3 rounded"
-              style={{ color: 'var(--text-tint)', background: 'var(--bg-tint)', border: '1px solid var(--border-tint)' }}
+              className="mt-4 text-sm leading-relaxed text-left pl-3.5"
+              style={{ color: 'var(--text-secondary)', borderLeft: '3px solid var(--border-tint)' }}
             >
               {metadata.executiveSummary}
             </p>
@@ -194,7 +196,7 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
               )
             })()}
 
-            <div className="mt-5 grid grid-cols-3 gap-6">
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-3 text-left">
               <StatBar label="Responsibilities" items={responsibilities} />
               <StatBar label="Required Quals" items={requiredQualifications} />
               <StatBar label="Preferred Quals" items={preferredQualifications} />
