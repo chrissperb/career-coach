@@ -10,6 +10,58 @@ const PT = {
   'Switch analysis': 'Trocar de análise',
   'Pro': 'Pro',
   '+ New Analysis': '+ Nova Análise',
+  'New analysis': 'Nova análise',
+  'Builder': 'Construtor',
+  'Switch journey': 'Trocar de jornada',
+  'Back to journeys': 'Voltar às jornadas',
+
+  // Job picker — hide / restore
+  'Hide': 'Ocultar',
+  'Show': 'Mostrar',
+  "I'll get them next time": 'Na próxima vai!',
+  'Swipe right to bring one back': 'Arraste para a direita para trazer de volta',
+
+  // New Analysis — cancel mid-run
+  'Cancel analysis': 'Cancelar análise',
+  'Cancel this analysis?': 'Cancelar esta análise?',
+  'The match in progress will be discarded.': 'A análise em andamento será descartada.',
+  'Keep going': 'Continuar',
+  'Yes, cancel': 'Sim, cancelar',
+
+  // Journey landing ("Choose your journey")
+  'Free to start · paid only for recruiters': 'Grátis para começar · pago só para recrutadores',
+  'Choose your journey': 'Escolha sua jornada',
+  'One coach, three paths. Score your fit, prep to win, and land the role — then pay it forward for the next person in line.':
+    'Um coach, três caminhos. Avalie sua compatibilidade, prepare-se para vencer e conquiste a vaga — depois retribua para a próxima pessoa da fila.',
+  'Free · pay it forward': 'Grátis · retribua depois',
+  'The Comeback': 'A Retomada',
+  'I was just laid off': 'Acabei de ser demitido',
+  'Years of real experience, suddenly between roles. Revamp your résumé, stand up a personal site, and get your story straight — fast.':
+    'Anos de experiência real, de repente entre empregos. Renove seu currículo, crie um site pessoal e organize sua história — rápido.',
+  'Fit-gap analysis on any job': 'Análise de compatibilidade em qualquer vaga',
+  'Tailored, ATS-ready résumé': 'Currículo sob medida, pronto para ATS',
+  'A portfolio site that positions you': 'Um site de portfólio que te posiciona',
+  'Start my comeback': 'Começar minha retomada',
+  'The Job Search': 'A Busca por Emprego',
+  'I’m actively applying': 'Estou me candidatando ativamente',
+  'Score every role, close your gaps, and walk into each interview with a plan — cue cards, a live mock, and a Special-Delivery prep dossier.':
+    'Avalie cada vaga, feche suas lacunas e entre em cada entrevista com um plano — cartões de apoio, um simulado ao vivo e um dossiê de preparação "Entrega Especial".',
+  'Question cue cards & live mock': 'Cartões de perguntas e simulado ao vivo',
+  'The “Special Delivery” Prep Package': 'O Pacote de Preparação "Entrega Especial"',
+  'Interview tracker rolodex': 'Rolodex de acompanhamento de entrevistas',
+  'Prep my next interview': 'Preparar minha próxima entrevista',
+  'The Recruiter': 'O Recrutador',
+  'I place candidates': 'Eu coloco candidatos',
+  'Capture every role across your clients, pool your candidates, and see exactly how each one stacks up — and how to prep them to win.':
+    'Capture cada vaga dos seus clientes, reúna seus candidatos e veja exatamente como cada um se compara — e como prepará-los para vencer.',
+  'Roles across all your clients': 'Vagas de todos os seus clientes',
+  'Rank candidates vs. any JD': 'Classifique candidatos para qualquer vaga',
+  'Generate interview kits at scale': 'Gere kits de entrevista em escala',
+  'Open Recruiter Mode': 'Abrir o Modo Recrutador',
+  'Free until you land the job': 'Grátis até você conseguir a vaga',
+  'Every candidate tool is free — no limits, no paywall. When you get the offer, come back and donate to fund the next person’s search. The only paid tier is Recruiter Mode.':
+    'Toda ferramenta para candidatos é grátis — sem limites, sem paywall. Quando receber a proposta, volte e doe para financiar a busca da próxima pessoa. O único plano pago é o Modo Recrutador.',
+
   'Take a tour': 'Fazer um tour',
   'Switch to light mode': 'Mudar para o modo claro',
   'Switch to dark mode': 'Mudar para o modo escuro',
@@ -130,6 +182,64 @@ const PT = {
   'Resume': 'Currículo',
   'Upload PDF': 'Enviar PDF',
   'From URL': 'De uma URL',
+
+  // New Analysis modal + storytelling loader
+  'Fetch': 'Buscar',
+  'Captured': 'Capturado',
+  'That link returned very little text (only {n} characters) — the page is likely JavaScript-rendered or behind a login. Open it and save it as a PDF, then upload that instead.':
+    'Esse link retornou pouquíssimo texto (apenas {n} caracteres) — a página provavelmente é renderizada via JavaScript ou exige login. Abra-a e salve como PDF, depois envie esse arquivo.',
+  'That PDF had very little readable text (only {n} characters) — it may be a scanned image. Try a text-based PDF.':
+    'Esse PDF tinha pouquíssimo texto legível (apenas {n} caracteres) — pode ser uma imagem digitalizada. Use um PDF baseado em texto.',
+  'Job description': 'Descrição da vaga',
+  'Choose a résumé': 'Escolha um currículo',
+  'Run analysis': 'Rodar análise',
+  'add a job description and a résumé to begin': 'adicione uma descrição de vaga e um currículo para começar',
+  'Reading the job description…': 'Lendo a descrição da vaga…',
+  'Pulling out responsibilities, must-haves, and nice-to-haves.': 'Extraindo responsabilidades, requisitos e diferenciais.',
+  'Matching your experience…': 'Comparando sua experiência…',
+  'Lining your résumé up against every requirement.': 'Alinhando seu currículo com cada requisito.',
+  'Scoring the fit…': 'Calculando a compatibilidade…',
+  'Where you shine, where to prepare.': 'Onde você brilha, onde se preparar.',
+  'Pinning it to the board…': 'Fixando no quadro…',
+  'Laying out your post-it match cards.': 'Organizando seus cartões de compatibilidade.',
+  'Your analysis is ready': 'Sua análise está pronta',
+  'Opening your match board…': 'Abrindo seu quadro de compatibilidade…',
+  'Hang tight — a thorough match can take up to a minute.': 'Aguarde — uma análise detalhada pode levar até um minuto.',
+  'Something went wrong — please try again.': 'Algo deu errado — tente novamente.',
+  'Résumé': 'Currículo',
+
+  // Analysis → Interview Prep handoff
+  // Recruiter workspace
+  'candidates': 'candidatos',
+  'Candidate': 'Candidato',
+  'Match': 'Compatibilidade',
+  'Status': 'Status',
+  'Interview kit': 'Kit de entrevista',
+  'Work as': 'Atuar como',
+  'Back to journey select': 'Voltar à seleção de jornada',
+  'Top match': 'Melhor compatível',
+  'Strong': 'Forte',
+  'Maybe': 'Talvez',
+  'Stretch': 'Desafio',
+  'No roles yet': 'Nenhuma vaga ainda',
+  'Add a candidate analysis to start building your pipeline.': 'Adicione uma análise de candidato para começar a montar seu pipeline.',
+  'Untitled role': 'Vaga sem título',
+
+  // Sign in to sync
+  'Sync across devices': 'Sincronize entre dispositivos',
+  'Sign in to keep your analyses, résumés, and prep in sync everywhere. Free — no API key needed.':
+    'Entre para manter suas análises, currículos e preparação em sincronia em todos os lugares. Grátis — sem necessidade de chave de API.',
+  'Continue with Google': 'Continuar com o Google',
+  'Continue with Apple': 'Continuar com a Apple',
+  'By continuing you agree to the Terms and Privacy Policy.': 'Ao continuar, você concorda com os Termos e a Política de Privacidade.',
+  'Sync isn’t configured in this environment.': 'A sincronização não está configurada neste ambiente.',
+  'You’re all synced': 'Tudo sincronizado',
+  'Your analyses, résumés, and prep sync across devices': 'Suas análises, currículos e preparação sincronizam entre dispositivos',
+
+  'Prep for this interview': 'Preparar para esta entrevista',
+  'strong fit — now get ready to win it': 'ótima compatibilidade — agora prepare-se para conquistá-la',
+  'solid fit — let’s get you interview-ready': 'boa compatibilidade — vamos te deixar pronto para a entrevista',
+  'close the gaps, then prep to impress': 'feche as lacunas e prepare-se para impressionar',
   'Clear text': 'Limpar texto',
   'empty': 'vazio',
   'Both fields are required — provide a job description and a resume.':

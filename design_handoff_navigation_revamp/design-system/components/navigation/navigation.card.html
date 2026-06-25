@@ -1,0 +1,52 @@
+<!-- @dsCard group="Components" viewport="700x320" name="Navigation — Tabs & Coach's Lamp" subtitle="The workflow tab rail + the floating genie control wheel" -->
+<!doctype html>
+<html class="dark">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>
+  body { margin: 0; padding: 0; }
+  .header { background: var(--bg-header); border-bottom: 2px solid var(--border-header); padding: 14px 24px; display: flex; align-items: center; gap: 18px; }
+  .tile { width: 34px; height: 34px; border-radius: var(--radius-sm); background: #fbbf24; color: #2c1f14; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: 17px; }
+  .word { font-family: var(--font-display); font-size: 21px; color: #fef9ec; letter-spacing: .03em; }
+  .stage { position: relative; height: 240px; }
+  .hint { position: absolute; left: 24px; bottom: 16px; font-family: var(--font-display); font-size: 16px; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+  const { TabNav, CoachLamp, Icon } = window.CareerCoach20_a155a5
+  function Demo() {
+    const [tab, setTab] = React.useState('analysis')
+    const items = [
+      { key:'sync',      label:'Sign in to sync', icon:<Icon name="user" size={18}/>, tint:'#d4a56a' },
+      { key:'tour',      label:'Take a tour',      icon:<Icon name="help-circle" size={18}/> },
+      { key:'companion', label:'Companion on',     icon:<Icon name="compass" size={18}/>, active:true },
+      { key:'theme',     label:'Light mode',       icon:<Icon name="sun" size={18}/> },
+      { key:'lang',      label:'Português',        flag:'🇧🇷' },
+      { key:'settings',  label:'Settings',         icon:<Icon name="settings" size={18}/>, badge:'Pro' },
+    ]
+    return (
+      <div>
+        <div className="header">
+          <div style={{display:'flex', alignItems:'center', gap:11}}>
+            <div className="tile">CC</div><span className="word">Career Coach</span>
+          </div>
+          <TabNav activeId={tab} onChange={setTab} />
+        </div>
+        <div className="stage">
+          <CoachLamp items={items} fixed={false} />
+          <span className="hint">hover the lamp on the right →</span>
+        </div>
+      </div>
+    )
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<Demo />)
+</script>
+</body>
+</html>

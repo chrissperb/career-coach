@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { LanguageProvider } from './i18n.jsx'
 import { AuthProvider } from './auth.jsx'
 import { ProProvider } from './pro.jsx'
@@ -12,14 +13,16 @@ initAnalytics()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <LanguageProvider>
-      <AuthProvider>
-        <ProProvider>
-          <SettingsProvider>
-            <App />
-          </SettingsProvider>
-        </ProProvider>
-      </AuthProvider>
-    </LanguageProvider>
+    <ErrorBoundary>
+      <LanguageProvider>
+        <AuthProvider>
+          <ProProvider>
+            <SettingsProvider>
+              <App />
+            </SettingsProvider>
+          </ProProvider>
+        </AuthProvider>
+      </LanguageProvider>
+    </ErrorBoundary>
   </StrictMode>,
 )

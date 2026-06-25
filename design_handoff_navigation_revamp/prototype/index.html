@@ -1,0 +1,117 @@
+<!-- @dsCard group="Workflow App" viewport="1280x760" name="Career Coach — App (Landing → Workflow)" subtitle="Choose your journey → candidate workflow (orig nav + job picker) or recruiter" -->
+<!doctype html>
+<html class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Career Coach — App</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>
+  body { margin: 0; }
+  .cc-header { position: sticky; top: 0; z-index: 40; background: var(--bg-header); border-bottom: 2px solid var(--border-header); padding: 11px 24px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .cc-brand { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
+  .cc-tile { width: 34px; height: 34px; border-radius: var(--radius-sm); background: #fbbf24; color: #2c1f14; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: 17px; }
+  .cc-word { font-family: var(--font-display); font-size: 20px; color: #fef9ec; letter-spacing: .03em; white-space: nowrap; }
+  .cc-new { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: var(--radius-md); border: none; cursor: pointer; background: #fbbf24; color: #2c1f14; font-family: var(--font-body); font-size: 13.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="seed.jsx"></script>
+<script type="text/babel" src="Landing.jsx"></script>
+<script type="text/babel" src="JobPicker.jsx"></script>
+<script type="text/babel" src="AnalysisScreen.jsx"></script>
+<script type="text/babel" src="InterviewPrepScreen.jsx"></script>
+<script type="text/babel" src="BuilderScreen.jsx"></script>
+<script type="text/babel" src="RecruiterApp.jsx"></script>
+<script type="text/babel" src="PrepPackageOverlay.jsx"></script>
+<script type="text/babel" src="NewAnalysisModal.jsx"></script>
+<script type="text/babel" src="CueCards.jsx"></script>
+<script type="text/babel" src="Rolodex.jsx"></script>
+<script type="text/babel" src="SignIn.jsx"></script>
+<script type="text/babel">
+  const { TabNav, CoachLamp, Icon } = window.CareerCoach20_a155a5
+
+  // No "New Analysis" tab — it's a pop-up now. Builder is its own module.
+  const TABS = [
+    { id: 'analysis', label: 'Analysis' },
+    { id: 'prep', label: 'Interview Prep' },
+    { id: 'builder', label: 'Builder' },
+  ]
+
+  function CandidateApp({ initialTab, onSignIn }) {
+    const [tab, setTab] = React.useState(initialTab || 'analysis')
+    const [jobId, setJobId] = React.useState(window.CC_SEED.jobs[0].id)
+    const [prep, setPrep] = React.useState(false)
+    const [newOpen, setNewOpen] = React.useState(false)
+    const [cue, setCue] = React.useState(false)
+    const [rolo, setRolo] = React.useState(false)
+    const job = window.CC_SEED.jobs.find(j => j.id === jobId)
+
+    return (
+      <React.Fragment>
+        <header className="cc-header">
+          <div className="cc-brand"><div className="cc-tile">CC</div><span className="cc-word">Career Coach</span></div>
+          <TabNav tabs={TABS} activeId={tab} onChange={setTab} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button className="cc-new" onClick={() => setNewOpen(true)} title="Start a new analysis"><Icon name="plus" size={16} /> New analysis</button>
+            <window.JobPicker jobs={window.CC_SEED.jobs} activeId={jobId} onSelect={setJobId} />
+          </div>
+        </header>
+        <main>
+          {tab === 'analysis' && <window.AnalysisScreen job={job} onNewAnalysis={() => setNewOpen(true)} onPrep={() => setTab('prep')} />}
+          {tab === 'prep' && <window.InterviewPrepScreen job={job} onOpenPrep={() => setPrep(true)} onNewAnalysis={() => setNewOpen(true)} onOpenCueCards={() => setCue(true)} onOpenRolodex={() => setRolo(true)} />}
+          {tab === 'builder' && <window.BuilderScreen job={job} />}
+        </main>
+        {prep && <window.PrepPackageOverlay onClose={() => setPrep(false)} />}
+        {newOpen && <window.NewAnalysisModal onClose={() => setNewOpen(false)} onComplete={() => { setNewOpen(false); setJobId(window.CC_SEED.jobs[0].id); setTab('analysis') }} />}
+        {cue && <window.CueCards onClose={() => setCue(false)} />}
+        {rolo && <window.Rolodex onClose={() => setRolo(false)} />}
+      </React.Fragment>
+    )
+  }
+
+  function App() {
+    const [route, setRoute] = React.useState('landing') // landing | candidate | recruiter
+    const [initialTab, setInitialTab] = React.useState('analysis')
+    const [dark, setDark] = React.useState(true)
+    const [signedIn, setSignedIn] = React.useState(false)
+    const [signInOpen, setSignInOpen] = React.useState(false)
+    React.useEffect(() => { document.documentElement.classList.toggle('dark', dark) }, [dark])
+
+    // Coach's Lamp — kept as-is. BYO-key gone: the account puck is now Sign in to sync.
+    const lampItems = [
+      { key:'sync',      label: signedIn ? 'Synced' : 'Sign in to sync', icon:<Icon name="user" size={18}/>, active: signedIn, tint:'#d4a56a', onClick:() => setSignInOpen(true) },
+      { key:'tour',      label:'Take a tour',      icon:<Icon name="help-circle" size={18}/> },
+      { key:'companion', label:'Companion on',     icon:<Icon name="compass" size={18}/>, active:true },
+      { key:'theme',     label: dark ? 'Light mode' : 'Dark mode', icon:<Icon name={dark ? 'sun' : 'moon'} size={18}/>, onClick:() => setDark(d => !d) },
+      { key:'lang',      label:'Português',        flag:'🇧🇷' },
+    ]
+
+    // Journey routing: comeback → builder; job-search → analysis; recruiter → recruiter.
+    function choose(journey, persona) {
+      if (journey === 'recruiter') { setRoute('recruiter'); return }
+      setInitialTab(persona === 'comeback' ? 'builder' : 'analysis')
+      setRoute('candidate')
+    }
+
+    if (route === 'landing') return <window.Landing onChoose={choose} />
+
+    return (
+      <div style={{ minHeight: '100vh' }}>
+        {route === 'candidate'
+          ? <CandidateApp initialTab={initialTab} onSignIn={() => setSignInOpen(true)} />
+          : <window.RecruiterApp onExit={() => setRoute('landing')} />}
+        <CoachLamp items={lampItems} />
+        {signInOpen && <window.SignIn onClose={() => { setSignedIn(true); setSignInOpen(false) }} />}
+      </div>
+    )
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />)
+</script>
+</body>
+</html>

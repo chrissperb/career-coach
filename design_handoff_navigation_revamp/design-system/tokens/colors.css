@@ -1,0 +1,119 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Career Coach — Color tokens
+   "Coaching desk" world: warm parchment body, always-dark header, amber accent.
+   Dark mode is the DEFAULT; light is opt-out. Roles match the shipped app
+   (app/src/index.css) so a revamp lands as a near token-swap.
+   ────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ── Base palette — warm parchment ("paper") ─────────────────────────── */
+  --paper-50:  #fefdf9;
+  --paper-100: #faf6ee;
+  --paper-200: #f2ead8;
+  --paper-300: #e6d9c2;
+  --paper-400: #d4c3a0;
+  --paper-500: #b8a07c;
+  --paper-600: #8c7556;
+  --paper-700: #5c3d20;
+  --paper-800: #2c1f14;
+  --paper-900: #1c1410;
+
+  /* ── Base palette — amber (signature accent) ─────────────────────────── */
+  --amber-300: #fbbf24;   /* brand "CC" tile, active nav pill (fixed in both themes) */
+  --amber-400: #f59e0b;
+  --amber-500: #d97706;
+  --amber-600: #b45309;
+
+  /* ── Data / status hues (meaning-bearing; keep thresholds, restyle hue) ─ */
+  --data-green: #16a34a;  /* score ≥ 90 · Exceptional */
+  --data-blue:  #2563eb;  /* score ≥ 70 · Strong */
+  --data-amber: #d97706;  /* score ≥ 50 · Partial */
+  --data-red:   #dc2626;  /* score < 50 · Gap */
+
+  /* ── Semantic roles — LIGHT theme (opt-out) ──────────────────────────── */
+  --bg-page:      #e2d9cc;   /* app background (carries a dot-grid) */
+  --bg-page-dot:  #c8bfb2;   /* radial dot color */
+
+  --surface-card:   #fffdf7;
+  --border-card:    #e6d9c2;
+
+  --surface-input:  #fafaf5;
+  --border-input:   #e0d5c1;
+
+  --text-primary:   #2c1f14;
+  --text-secondary: #8c7556;
+  --text-muted:     #b8a07c;
+
+  --surface-tint:   #fef9ec;  /* callout / banner fill */
+  --border-tint:    #fde68a;
+  --text-tint:      #5c3d20;
+
+  --track:          #d6cfc4;  /* progress bars, empty dots, gauge track */
+
+  /* Header is intentionally ALWAYS dark (warm near-black) in both themes */
+  --bg-header:        #2c1f14;
+  --bg-header-nav:    #1c1209;
+  --border-header:    #4a3020;
+  --text-header:      #fef9ec;
+  --text-header-muted:#c89a64;
+
+  /* Accent — CTAs, active states, focus ring */
+  --accent:          #d97706;
+  --accent-hover:    #f59e0b;
+  --accent-contrast: #fffdf7;
+
+  --scrollbar-track:       #e2d9cc;
+  --scrollbar-thumb:       #c8bfb2;
+  --scrollbar-thumb-hover: #b0a699;
+
+  /* ── Post-it / sticky-note themes (fixed light tints, both modes) ─────── */
+  --postit-yellow-bg:     #fefce8;  --postit-yellow-strip: #fbbf24;  --postit-yellow-ink: #78350f;
+  --postit-green-bg:      #f0fdf4;  --postit-green-strip:  #4ade80;  --postit-green-ink:  #166534;
+  --postit-purple-bg:     #fdf4ff;  --postit-purple-strip: #c084fc;  --postit-purple-ink: #581c87;
+  --postit-blue-bg:       #eff6ff;  --postit-blue-strip:   #60a5fa;  --postit-blue-ink:   #1e40af;
+
+  /* ── Manila / paper props (Prep Package "special delivery" theme) ─────── */
+  --manila-fold:   #e0c98c;
+  --manila-cover:  #ecdcb0;
+  --manila-edge:   #cdb277;
+  --manila-ink:    #5b4423;
+  --paper-sheet:   #faf6ea;
+  --stamp-red:     #b2261e;
+}
+
+/* ── Semantic roles — DARK theme (DEFAULT) ─────────────────────────────── */
+.dark,
+:root.dark {
+  --bg-page:      #1c1410;
+  --bg-page-dot:  #251a12;
+
+  --surface-card:   #2d1f16;
+  --border-card:    #3d2b1f;
+
+  --surface-input:  #231812;
+  --border-input:   #4a3020;
+
+  --text-primary:   #f0e4d0;
+  --text-secondary: #c09a70;
+  --text-muted:     #7a6050;
+
+  --surface-tint:   #2d1e00;
+  --border-tint:    #7c3d10;
+  --text-tint:      #e6b870;
+
+  --track:          #4a3528;
+
+  --bg-header:        #120c08;
+  --bg-header-nav:    #0e0906;
+  --border-header:    #3d2510;
+  --text-header:      #fef9ec;
+  --text-header-muted:#c69256;
+
+  --accent:          #f59e0b;
+  --accent-hover:    #fbbf24;
+  --accent-contrast: #1c1410;
+
+  --scrollbar-track:       #1c1410;
+  --scrollbar-thumb:       #3d2b1f;
+  --scrollbar-thumb-hover: #5a3d28;
+}

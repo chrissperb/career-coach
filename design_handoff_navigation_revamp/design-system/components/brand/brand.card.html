@@ -1,0 +1,66 @@
+<!-- @dsCard group="Components" viewport="700x560" name="Brand — Post-it, Score Ring, Prep Package" subtitle="The signature elements: the data card, the match ring, the manila folder" -->
+<!doctype html>
+<html class="dark">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>
+  body { margin: 0; padding: 26px; }
+  .lbl { font-family: var(--font-body); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin: 0 0 12px; }
+  .block { margin-bottom: 26px; }
+  .row { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .postit-grid { display: grid; grid-template-columns: repeat(2, minmax(0,260px)); gap: 16px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+  const { ScoreGauge, ScoreBadge, ScoreDots, PostitCard, ManilaCard, StampLabel } = window.CareerCoach20_a155a5
+
+  function Demo() {
+    return (
+      <div>
+        <div className="block">
+          <p className="lbl">Score ring · fit chips · dots</p>
+          <div className="row">
+            <ScoreGauge score={96} size={120} />
+            <ScoreGauge score={72} size={120} />
+            <ScoreGauge score={44} size={120} />
+            <div style={{display:'flex', flexDirection:'column', gap:10}}>
+              <div className="row"><ScoreBadge score={5} /><ScoreBadge score={4} /><ScoreBadge score={3} /><ScoreBadge score={1} /></div>
+              <ScoreDots score={4} interactive />
+            </div>
+          </div>
+        </div>
+
+        <div className="block">
+          <p className="lbl">Post-it assessment cards</p>
+          <div className="postit-grid">
+            <PostitCard category="responsibility" title="Establish a robust delivery rhythm" score={5}
+              resumeExamples={['10 years as Principal PM driving MCEM governance and orchestration','WW-ORB and DRM Panelist: active seat at ISD’s global forums','Implemented DRM/WW-ORB scheduler globally']} />
+            <PostitCard category="required" title="10+ years program management" score={4}
+              resumeExamples={['Decade of delivery leadership at Microsoft ISD','Owned multi-client portfolios end to end']} />
+          </div>
+        </div>
+
+        <div className="block">
+          <p className="lbl">Prep Package folder · stamps</p>
+          <div className="row" style={{alignItems:'flex-start'}}>
+            <ManilaCard />
+            <div style={{display:'flex', flexDirection:'column', gap:14, paddingTop:6}}>
+              <StampLabel size="lg" rotate={-3}>Interview Dossier</StampLabel>
+              <StampLabel size="md" rotate={-6}>Special Delivery</StampLabel>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<Demo />)
+</script>
+</body>
+</html>

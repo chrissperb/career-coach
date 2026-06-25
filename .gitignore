@@ -35,3 +35,7 @@ npm-debug.log*
 # Internal business strategy — keep OUT of the public repo
 BUSINESS.md
 pu2-email-reply.html
+
+# Source archive for the 2.0 handoff (kept out of git)
+CareerCoach 2.0.zip
+*.zip
