@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from 'react'
+import { useState, useRef, useMemo, useEffect } from 'react'
 import { X, Loader2, Download, Sparkles, Globe, AlertCircle, Image as ImageIcon, Link2, Wand2, ExternalLink } from 'lucide-react'
 import { buildWebsite, buildBespokeWebsite, QuotaError } from '../lib/api.js'
 import { track } from '../lib/analytics.js'
@@ -32,6 +32,45 @@ const sample = a => ({
 
 const field = { background: 'var(--bg-input)', border: '1px solid var(--border-input)', borderRadius: '6px', color: 'var(--text-primary)', outline: 'none' }
 
+// Bespoke pre-generation preview: a blank "open canvas" that signals the site
+// will be designed from the reference URL / idea the user provides.
+const escHtml = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+function openCanvas(ref = '') {
+  const r = (ref || '').trim()
+  const isUrl = /^https?:\/\//i.test(r)
+  const hint = r
+    ? `Designing from your reference:<br><span class="ref">${escHtml(r.length > 80 ? r.slice(0, 79) + '…' : r)}</span>`
+    : 'Share a site you like or describe the vibe in the box, and we’ll design one from scratch.'
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px;font-family:'Inter',system-ui,sans-serif;
+  background:#fbfbfd;background-image:radial-gradient(#e6e6ef 1.1px,transparent 1.1px);background-size:22px 22px;color:#2b2b3a}
+.frame{width:100%;max-width:560px;text-align:center;border:2px dashed #c4c4d6;border-radius:20px;padding:54px 34px;background:rgba(255,255,255,.7);
+  position:relative;overflow:hidden}
+.frame::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(99,91,255,.06) 50%,transparent 70%);
+  animation:shine 3.2s ease-in-out infinite}
+@keyframes shine{0%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
+.badge{width:64px;height:64px;border-radius:18px;margin:0 auto 18px;display:flex;align-items:center;justify-content:center;font-size:30px;
+  background:#eef0ff;border:1px solid #d9ddff;box-shadow:0 8px 24px rgba(67,56,202,.14)}
+h1{font-family:'Caveat',cursive;font-size:42px;line-height:1;color:#4338ca;margin-bottom:8px}
+.sub{font-size:15px;line-height:1.6;color:#5b5b6e;max-width:420px;margin:0 auto 18px}
+.hint{font-size:13.5px;color:#6c6c80;line-height:1.6}
+.ref{display:inline-block;margin-top:6px;font-weight:600;color:#4338ca;word-break:break-all}
+.tags{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.tag{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#7a7a90;background:#f1f1f6;border:1px solid #e4e4ee;border-radius:999px;padding:5px 11px}
+</style></head>
+<body><div class="frame">
+  <div class="badge">🪄</div>
+  <h1>Your open canvas</h1>
+  <p class="sub">“Based on a true story” designs a one-of-a-kind site, made for you${isUrl ? ' from the site you shared' : ''}.</p>
+  <p class="hint">${hint}</p>
+  <div class="tags"><span class="tag">Your facts</span><span class="tag">Its vibe</span><span class="tag">Hit generate</span></div>
+</div></body></html>`
+}
+
 export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
   const { t } = useLang()
   const { hasKey } = useSettings()
@@ -43,6 +82,8 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
   const [referenceUrl, setReferenceUrl] = useState('')
   const [template, setTemplate] = useState('coder') // theme id | 'bespoke'
   const [photo, setPhoto] = useState(null)
+  // Themed templates (Star Wars, GoT, F1) carry an in-chip variant toggle.
+  const [variant, setVariant] = useState(null)
   const [loading, setLoading] = useState(false)
   const [site, setSite] = useState(null)            // content JSON (themed path)
   const [bespokeHtml, setBespokeHtml] = useState('') // full HTML (AI-designed path)
@@ -60,6 +101,12 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
     }
   }
   function onPhoto(e) { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => setPhoto(r.result); r.readAsDataURL(f) }
+
+  // Default to the chosen template's first variant (null if it has none).
+  useEffect(() => {
+    const tpl = SITE_TEMPLATES.find(x => x.id === template)
+    setVariant(tpl?.variants?.[0]?.id || null)
+  }, [template])
 
   const bespoke = template === 'bespoke'
   const candidateName = analysis.metadata?.candidateName
@@ -80,10 +127,12 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
           if (/^https?:\/\//i.test(ref)) { try { reference = await fetchURLText(ref) } catch { /* continue without */ } }
           else reference = ref
         }
-        setBespokeHtml(await buildBespokeWebsite({ resumeText, jd, candidateName, links, reference }))
+        // Website content is built from the résumé itself — NOT tailored to a role
+        // (unlike Resume Builder's tailor option). So no JD is passed.
+        setBespokeHtml(await buildBespokeWebsite({ resumeText, candidateName, links, reference }))
         track('website_built', { template, bespoke, hasReference: !!reference })
       } else {
-        setSite(await buildWebsite({ resumeText, jd, candidateName, links }))
+        setSite(await buildWebsite({ resumeText, candidateName, links }))
         track('website_built', { template, bespoke, hasReference: false })
       }
     } catch (err) {
@@ -98,9 +147,9 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
   const html = useMemo(() => {
     if (bespoke) return bespokeHtml
       ? withShareMeta(bespokeHtml, { name: candidateName, headline: analysis.metadata?.jobTitle })
-      : renderSite('executive', sample(analysis), { photo })
-    return renderSite(template, site || sample(analysis), { photo })
-  }, [bespoke, bespokeHtml, template, site, photo, analysis, candidateName])
+      : openCanvas(referenceUrl)
+    return renderSite(template, site || sample(analysis), { photo, variant })
+  }, [bespoke, bespokeHtml, template, site, photo, variant, referenceUrl, analysis, candidateName])
 
   function download() {
     const blob = new Blob([html], { type: 'text/html' })
@@ -126,15 +175,31 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
         <div className="overflow-y-auto p-5 space-y-4" style={{ borderRight: '1px solid var(--border-card)' }}>
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>{t('Style')}</label>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5 items-start">
               {SITE_TEMPLATES.map(tpl => {
                 const active = template === tpl.id
                 return (
-                  <button key={tpl.id} onClick={() => setTemplate(tpl.id)} className="text-left px-3 py-2 rounded-md transition-all"
+                  <div key={tpl.id} role="button" tabIndex={0} onClick={() => setTemplate(tpl.id)}
+                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTemplate(tpl.id) } }}
+                    className="text-left px-3 py-2 rounded-md transition-all cursor-pointer"
                     style={active ? { background: '#92400e', color: '#fef9ec' } : { background: 'var(--bg-input)', color: 'var(--text-primary)', border: '1px solid var(--border-input)' }}>
                     <div className="text-sm font-semibold">{tpl.name}</div>
                     <div className="text-[11px]" style={{ opacity: 0.75 }}>{tpl.desc}</div>
-                  </button>
+                    {/* Variant toggle lives INSIDE the selected chip. */}
+                    {active && tpl.variants && (
+                      <div className="mt-2 flex flex-wrap gap-1" onClick={e => e.stopPropagation()}>
+                        {tpl.variants.map(v => (
+                          <button key={v.id} onClick={() => setVariant(v.id)}
+                            className="px-2 py-1 rounded text-[11px] font-semibold transition-all"
+                            style={variant === v.id
+                              ? { background: v.on, color: '#fff' }
+                              : { background: 'rgba(255,255,255,0.16)', color: '#fef9ec', border: '1px solid rgba(255,255,255,0.3)' }}>
+                            {v.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )
               })}
             </div>

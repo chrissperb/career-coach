@@ -4,15 +4,23 @@ import { render as firstTimer } from './firstTimer.js'
 import { render as executive } from './executive.js'
 import { render as starwars } from './starwars.js'
 import { render as marvel } from './marvel.js'
+import { render as got } from './got.js'
+import { render as f1 } from './f1.js'
 
 // Order follows the product spec: Coder, PM, First-timer, Executive, + themed.
+// `variants` (optional) drive an in-chip sub-toggle that reskins the template.
 export const SITE_TEMPLATES = [
   { id: 'coder', name: 'Coder', desc: 'Hacker / terminal', render: coder },
   { id: 'pm', name: 'PM', desc: 'Elegant career journey', render: pm },
-  { id: 'firstTimer', name: 'First-timer', desc: 'Ivy League / Academic', render: firstTimer },
+  { id: 'firstTimer', name: 'First-timer', desc: 'Stanford / collegiate', render: firstTimer },
   { id: 'executive', name: 'Executive', desc: 'Senior leadership', render: executive },
-  { id: 'starwars', name: 'Star Wars', desc: 'From a galaxy far far away', render: starwars },
+  { id: 'starwars', name: 'Star Wars', desc: 'From a galaxy far far away', render: starwars,
+    variants: [{ id: 'jedi', label: 'Jedi Order', on: '#1e3a8a' }, { id: 'empire', label: 'Empire', on: '#7f1d1d' }] },
   { id: 'marvel', name: 'Marvel Universe', desc: 'Comic Books', render: marvel },
+  { id: 'got', name: 'Game of Thrones', desc: 'Claim the Iron Throne', render: got,
+    variants: [{ id: 'stark', label: 'House Stark', on: '#3a4a5a' }, { id: 'targaryen', label: 'House Targaryen', on: '#8a1212' }] },
+  { id: 'f1', name: 'Drive to Survive', desc: 'Formula 1 themed', render: f1,
+    variants: [{ id: 'senna', label: 'Senna McLaren', on: '#ff8000' }, { id: 'lauda', label: 'Lauda Ferrari', on: '#dc0000' }, { id: 'hayes', label: 'Hayes APXGP', on: '#b8860b' }] },
 ]
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
