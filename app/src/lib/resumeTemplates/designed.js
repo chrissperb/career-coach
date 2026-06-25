@@ -49,9 +49,13 @@ body{font-family:'DM Sans',system-ui,sans-serif;color:var(--text);font-size:9.5p
 .header-title{font-size:10pt;font-weight:300;color:rgba(255,255,255,.82);margin-top:.18rem;}
 .header-contact{display:flex;flex-wrap:wrap;gap:.2rem .9rem;margin-top:.4rem;font-size:8pt;color:rgba(255,255,255,.7);}
 .header-photo{width:88px;height:88px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.35);flex-shrink:0;}
-.body{display:grid;grid-template-columns:1.85fr 1fr;}
+/* The sidebar tint is painted as a full-height gradient stripe on the grid
+   container (not the right cell), so on a 2-page résumé it renders as a clean,
+   consistent sidebar on EVERY page instead of an empty stranded cell. The stop
+   at 64.9% matches the 1.85fr/1fr column split. */
+.body{display:grid;grid-template-columns:1.85fr 1fr;background:linear-gradient(to right,#fff 0 64.9%,var(--sidebar) 64.9% 100%);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 .col-left{padding:.24in .26in .24in .42in;}
-.col-right{background:var(--sidebar);padding:.24in .26in;}
+.col-right{padding:.24in .26in;}
 .section-label{font-size:7pt;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);border-bottom:1.5px solid var(--accent);padding-bottom:.16rem;margin-bottom:.32rem;margin-top:.02in;break-after:avoid;page-break-after:avoid;}
 .col-left .section-label:first-child,.col-right .section-label:first-child{margin-top:0;}
 .summary p{font-size:9pt;line-height:1.55;margin-bottom:.14in;}

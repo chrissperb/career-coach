@@ -147,22 +147,26 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
     const w = window.open('', '_blank')
     if (!w) { setError(t('Allow pop-ups to download the PDF.')); return }
     w.document.write(html); w.document.close()
-    // Auto-fit: after layout settles, measure the rendered height and gently zoom
-    // down so the résumé lands within the chosen page count (1 or 2). We only ever
-    // shrink — never enlarge — and stop at a readable floor so it never looks tiny.
-    setTimeout(() => {
+    // Auto-fit: measure the rendered height and zoom down so the résumé lands
+    // within the chosen page count (1 or 2). Shrink-only, with a readable floor.
+    const fit = () => {
       try {
-        // Approx usable px per US-Letter page at 96dpi (ATS has .42in margins;
-        // the designed layout is full-bleed with internal padding).
-        const pagePx = layout === 'ats' ? 975 : 1015
+        // Usable px per US-Letter page at 96dpi. ATS has .42in margins; the
+        // designed layout is @page margin:0 (near full 11in page).
+        const pagePx = layout === 'ats' ? 980 : 1048
         const contentH = w.document.body.scrollHeight
         if (contentH > 0) {
-          const fit = Math.max(0.6, Math.min(1, (length * pagePx) / contentH))
-          if (fit < 0.999) w.document.body.style.zoom = String(fit)
+          const scale = Math.max(0.52, Math.min(1, (length * pagePx) / contentH))
+          if (scale < 0.999) w.document.body.style.zoom = String(scale)
         }
       } catch {}
       try { w.focus(); w.print() } catch {}
-    }, 500)
+    }
+    // Measure AFTER the web font (DM Sans) loads — measuring with the fallback
+    // font gave the wrong height and let résumés overflow to 3 pages.
+    const ready = w.document.fonts && w.document.fonts.ready
+    if (ready && ready.then) ready.then(() => setTimeout(fit, 200)).catch(() => setTimeout(fit, 600))
+    else setTimeout(fit, 600)
   }
 
   const Opt = ({ active, onClick, children }) => (
