@@ -72,7 +72,17 @@ export default function SignIn({ onClose }) {
             </p>
             <div className="flex flex-col" style={{ gap: 10 }}>
               <button onClick={signInWithGoogle} style={{ ...BTN, background: '#fff', color: '#1f1f1f', border: '1px solid var(--border-card)' }}><GoogleG /> {t('Continue with Google')}</button>
-              <button onClick={signInWithApple} style={{ ...BTN, background: '#000', color: '#fff', border: '1px solid #000' }}><AppleLogo /> {t('Continue with Apple')}</button>
+              {/* Apple OAuth isn't wired up yet — greyed out so it reads as coming
+                  soon and never triggers an error. (Re-enable: onClick=signInWithApple,
+                  drop disabled.) */}
+              <button
+                disabled aria-disabled="true"
+                title={t('Coming soon')}
+                style={{ ...BTN, position: 'relative', background: 'var(--surface-input)', color: 'var(--text-muted)', border: '1px solid var(--border-card)', cursor: 'not-allowed', opacity: 0.7 }}
+              >
+                <AppleLogo /> {t('Continue with Apple')}
+                <span style={{ position: 'absolute', right: 12, fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', padding: '2px 6px', borderRadius: 6, background: 'var(--surface-card)', color: 'var(--text-muted)', border: '1px solid var(--border-card)' }}>{t('Soon')}</span>
+              </button>
             </div>
             {!enabled && (
               <p style={{ margin: '14px 0 0', fontFamily: 'var(--font-body)', fontSize: 11.5, color: 'var(--text-muted)' }}>{t('Sync isn’t configured in this environment.')}</p>

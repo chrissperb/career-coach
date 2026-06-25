@@ -231,6 +231,8 @@ const PT = {
     'Entre para manter suas análises, currículos e preparação em sincronia em todos os lugares. Grátis — sem necessidade de chave de API.',
   'Continue with Google': 'Continuar com o Google',
   'Continue with Apple': 'Continuar com a Apple',
+  'Soon': 'Em breve',
+  'Coming soon': 'Em breve',
   'By continuing you agree to the Terms and Privacy Policy.': 'Ao continuar, você concorda com os Termos e a Política de Privacidade.',
   'Sync isn’t configured in this environment.': 'A sincronização não está configurada neste ambiente.',
   'You’re all synced': 'Tudo sincronizado',
