@@ -3,7 +3,7 @@ import { supabase } from './lib/supabase.js'
 
 const AuthCtx = createContext({
   user: null, loading: false, enabled: false,
-  signInWithGoogle: () => {}, signOut: async () => {},
+  signInWithGoogle: () => {}, signInWithApple: () => {}, signOut: async () => {},
 })
 
 export function AuthProvider({ children }) {
@@ -25,10 +25,13 @@ export function AuthProvider({ children }) {
   const signInWithGoogle = () =>
     supabase?.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.href } })
 
+  const signInWithApple = () =>
+    supabase?.auth.signInWithOAuth({ provider: 'apple', options: { redirectTo: window.location.href } })
+
   const signOut = async () => { await supabase?.auth.signOut() }
 
   return (
-    <AuthCtx.Provider value={{ user, loading, enabled: !!supabase, signInWithGoogle, signOut }}>
+    <AuthCtx.Provider value={{ user, loading, enabled: !!supabase, signInWithGoogle, signInWithApple, signOut }}>
       {children}
     </AuthCtx.Provider>
   )

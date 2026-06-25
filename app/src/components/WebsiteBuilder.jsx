@@ -117,7 +117,9 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
           <Globe className="w-5 h-5" style={{ color: '#92400e' }} />
           <span className="font-bold" style={{ fontFamily: 'Caveat, cursive', fontSize: '22px', color: 'var(--text-primary)' }}>{t('Website Builder')}</span>
         </div>
-        <button onClick={onClose} aria-label={t('Close')} className="w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', color: 'var(--text-secondary)' }}><X className="w-4 h-4" /></button>
+        {onClose && (
+          <button onClick={onClose} aria-label={t('Close')} className="w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', color: 'var(--text-secondary)' }}><X className="w-4 h-4" /></button>
+        )}
       </div>
 
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 min-h-0">

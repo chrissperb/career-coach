@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Moon, Sun, HelpCircle, Settings as SettingsIcon, User as UserIcon, Cloud, CloudOff, Compass } from 'lucide-react'
+import { Moon, Sun, HelpCircle, Cloud, CloudOff, Compass } from 'lucide-react'
 
 // The Coach's Lamp — a floating brass lamp that "uncorks" into a radial
 // weapon-wheel of the app's controls. Replaces the old top-right cluster so the
@@ -18,8 +18,7 @@ export default function GenieMenu({
   lang, onToggleLang,
   companion, onToggleCompanion,
   onTour,
-  authEnabled, user, onSync,
-  onSettings, isPro,
+  user, onSync,
 }) {
   const [open, setOpen] = useState(false)
   const [hovered, setHovered] = useState(null)
@@ -28,7 +27,7 @@ export default function GenieMenu({
 
   // The pucks, ordered from the bottom of the arc up to the top.
   const items = [
-    authEnabled && {
+    {
       key: 'sync',
       label: user ? t('Synced') : t('Sign in to sync'),
       icon: user ? Cloud : CloudOff,
@@ -55,13 +54,6 @@ export default function GenieMenu({
       label: lang === 'pt' ? t('English') : t('Português'),
       flag: lang === 'pt' ? '🇧🇷' : '🇺🇸',
       onClick: onToggleLang,
-    },
-    {
-      key: 'settings',
-      label: authEnabled && user ? (user.email?.split('@')[0] || t('Settings')) : t('Settings'),
-      icon: authEnabled && user ? UserIcon : SettingsIcon,
-      badge: isPro ? 'Pro' : null,
-      onClick: onSettings,
     },
   ].filter(Boolean)
 

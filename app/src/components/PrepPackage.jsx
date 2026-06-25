@@ -341,7 +341,7 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-surface-900/95 backdrop-blur-sm flex flex-col">
+    <div className="fixed inset-0 z-50 backdrop-blur-sm flex flex-col" style={{ background: 'color-mix(in srgb, var(--bg-page) 95%, transparent)' }}>
       {/* Header */}
       <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-700/50 shrink-0">
         <div className="flex items-center gap-2">

@@ -42,11 +42,13 @@ const PRO_TOOLS = [
   },
 ]
 
-export default function ProView({ analysis, onOpenSettings, proAction, analyses = [], onRecruiterPick }) {
+export default function ProView({ analysis, onOpenSettings, proAction, analyses = [], onRecruiterPick, hideRecruiter = false }) {
   const { t } = useLang()
   const { provider, hasKey } = useSettings()
   const [panel, setPanel] = useState(null) // null | 'resume' | 'website' | 'recruiter'
   const gate = proAction || ((fn) => fn())
+  // Candidates never see Recruiter Mode (it's the recruiter-only paid tier).
+  const tools = hideRecruiter ? PRO_TOOLS.filter(tool => tool.id !== 'recruiter') : PRO_TOOLS
 
   // Can we reach a backend at all? (dev OAuth, the user's own key, or the free trial)
   const canCall = IS_LOCAL || hasKey || !!TRIAL_URL
@@ -89,7 +91,7 @@ export default function ProView({ analysis, onOpenSettings, proAction, analyses 
         )}
 
         <div className="flex-1 overflow-y-auto p-3 space-y-2">
-          {PRO_TOOLS.map(tool => {
+          {tools.map(tool => {
             const Icon = tool.icon
             const disabled = tool.needsKey && !canCall
             const selected = panel === tool.id
@@ -134,7 +136,7 @@ export default function ProView({ analysis, onOpenSettings, proAction, analyses 
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                {PRO_TOOLS.map(tool => {
+                {tools.map(tool => {
                   const Icon = tool.icon
                   const disabled = tool.needsKey && !canCall
                   return (

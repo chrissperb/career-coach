@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Building2, Calendar, MapPin, Search, ExternalLink, GraduationCap, TrendingUp, ChevronRight } from 'lucide-react'
+import { Building2, Calendar, MapPin, Search, ExternalLink, GraduationCap, TrendingUp, ChevronRight, ArrowRight } from 'lucide-react'
 import AssessmentCard from './AssessmentCard.jsx'
 import ScoreGauge from './ScoreGauge.jsx'
 import { getScoreConfig } from './ScoreBadge.jsx'
@@ -56,13 +56,20 @@ function StatBar({ label, items }) {
   )
 }
 
-export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew, onUpskill }) {
+export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew, onUpskill, onPrep }) {
   const { t } = useLang()
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [scoreFilter, setScoreFilter] = useState('all')
   const [search, setSearch] = useState('')
 
-  const { metadata, responsibilities, requiredQualifications, preferredQualifications } = analysis
+  // Defensive defaults — a partial/malformed analysis (e.g. a JD that produced
+  // an incomplete result) must never crash the whole app with a missing array.
+  const {
+    metadata = {},
+    responsibilities = [],
+    requiredQualifications = [],
+    preferredQualifications = [],
+  } = analysis || {}
 
   const allItems = useMemo(() => [
     ...responsibilities.map(i => ({ ...i, _category: 'responsibility' })),
@@ -201,6 +208,25 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
               <StatBar label="Required Quals" items={requiredQualifications} />
               <StatBar label="Preferred Quals" items={preferredQualifications} />
             </div>
+
+            {/* Analysis → Interview Prep handoff — makes moving on feel like the
+                next step, not a tab jump (the job context persists). */}
+            {onPrep && (
+              <div className="flex items-center justify-center sm:justify-end gap-3 flex-wrap mt-5 pt-4" style={{ borderTop: '1px dashed var(--border-card)' }}>
+                <span style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-secondary)' }}>
+                  {overallScore >= 85 ? t('strong fit — now get ready to win it')
+                    : overallScore >= 70 ? t('solid fit — let’s get you interview-ready')
+                    : t('close the gaps, then prep to impress')}
+                </span>
+                <button
+                  onClick={onPrep}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
+                  style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                >
+                  {t('Prep for this interview')} <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

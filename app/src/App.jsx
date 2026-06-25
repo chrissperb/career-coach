@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react'
-import { User as UserIcon, Sparkles } from 'lucide-react'
+import { User as UserIcon, Plus } from 'lucide-react'
 import AnalysisView from './components/AnalysisView.jsx'
 import InterviewPrepView from './components/InterviewPrepView.jsx'
-import ProView from './components/ProView.jsx'
-import NewAnalysisView from './components/NewAnalysisView.jsx'
+import BuilderView from './components/BuilderView.jsx'
+import NewAnalysisModal from './components/NewAnalysisModal.jsx'
+import RecruiterWorkspace from './components/RecruiterWorkspace.jsx'
+import Landing from './components/Landing.jsx'
 import AnalysisPicker from './components/AnalysisPicker.jsx'
 import Tour, { TOUR_FLAG } from './components/Tour.jsx'
 import Companion, { COMPANION_FLAG } from './components/Companion.jsx'
-import SettingsModal from './components/Settings.jsx'
+import SignInModal from './components/SignIn.jsx'
 import GenieMenu from './components/GenieMenu.jsx'
 import Upgrade from './components/Upgrade.jsx'
 import RolePrompt from './components/RolePrompt.jsx'
@@ -20,24 +22,48 @@ import { track, setAnalyticsUser } from './lib/analytics.js'
 import seedData from './data/seed_analysis.json'
 
 const STORAGE_KEY = 'career_coach_analyses'
+const ROUTE_KEY = 'cc_route'   // 'candidate' | 'recruiter' — journey is sticky
+const HIDDEN_KEY = 'cc_hidden_analyses'   // ids the user has set aside (not deleted)
+
+function loadHidden() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]')
+    return Array.isArray(parsed) ? parsed : []
+  } catch { return [] }
+}
 
 const TOUR_STEPS = [
-  { target: 'nav', title: 'Welcome to Career Coach', body: 'Your match Analysis, Interview Prep, Pro tools, and starting a New Analysis. Let me show you around.' },
+  { target: 'nav', title: 'Welcome to Career Coach', body: 'Your match Analysis, Interview Prep, and Builder — plus starting a New Analysis. Let me show you around.' },
   { target: 'gauge', tab: 'analysis', title: 'Your match score', body: 'An at-a-glance score of how well the candidate fits this role, based on every responsibility and qualification.' },
   { target: 'summary', tab: 'analysis', title: 'Recruiter-ready snapshot', body: 'A clear fit verdict, top strengths, and areas to address — easy to share with a candidate or hiring team.' },
   { target: 'filters', tab: 'analysis', title: 'Drill into the detail', body: 'Filter by responsibilities, required vs preferred quals, or score.' },
   { target: 'assessment-card', tab: 'analysis', title: 'Work each post-it card', body: 'Every requirement is a card. Adjust your own match score with the dots, see the exact resume evidence backing each one, and jot notes to prep — everything saves automatically. Tap a card to expand full detail and interview talking points.' },
   { target: 'cue-cards', tab: 'interview', title: 'Smart questions to ask', body: 'Tailored questions to ask your interviewer. Pin your favorites as cue cards for the actual call.' },
   { target: 'interview-mode', tab: 'interview', title: 'Practice live', body: 'Interview Mode puts you on camera with AI interviewers who ask questions out loud — answer by voice, just like the real thing.' },
-  { target: 'tab-new', tab: 'new', title: 'Analyze your own', body: 'When you are ready, paste a job description and your resume here to generate your own analysis.' },
+  { target: 'new-analysis-btn', title: 'Analyze your own', body: 'Start a new analysis anytime from here — drop in a job post and your résumé, and we’ll score the fit.' },
 ]
+
+// Repair any partial/malformed analysis so a missing array can't crash the app.
+function normalizeAnalysis(a) {
+  if (!a || typeof a !== 'object' || !a.id) return null
+  return {
+    ...a,
+    metadata: a.metadata || {},
+    responsibilities: Array.isArray(a.responsibilities) ? a.responsibilities : [],
+    requiredQualifications: Array.isArray(a.requiredQualifications) ? a.requiredQualifications : [],
+    preferredQualifications: Array.isArray(a.preferredQualifications) ? a.preferredQualifications : [],
+  }
+}
 
 function loadAnalyses() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored) {
       const parsed = JSON.parse(stored)
-      if (parsed.length > 0) return parsed
+      if (Array.isArray(parsed)) {
+        const clean = parsed.map(normalizeAnalysis).filter(Boolean)
+        if (clean.length > 0) return clean
+      }
     }
   } catch {}
   return [seedData]
@@ -48,9 +74,13 @@ function saveAnalyses(analyses) {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('analysis')
+  // Journey routing — 'landing' on first run, then sticky to the chosen space.
+  const [route, setRoute] = useState(() => localStorage.getItem(ROUTE_KEY) || 'landing')
+  const [activeTab, setActiveTab] = useState('analysis')   // analysis | interview | builder
+  const [newAnalysisOpen, setNewAnalysisOpen] = useState(false)
   const [analyses, setAnalyses] = useState(() => loadAnalyses())
   const [activeAnalysisId, setActiveAnalysisId] = useState(() => loadAnalyses()[0]?.id)
+  const [hiddenIds, setHiddenIds] = useState(() => loadHidden())
   // Dark mode is the default; only an explicit opt-out ('false') shows light.
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') !== 'false')
   const [showTour, setShowTour] = useState(false)
@@ -64,10 +94,32 @@ export default function App() {
   const { user, enabled: authEnabled, signInWithGoogle } = useAuth()
   const { isPro, refreshPro } = usePro()
 
-  // Paywall tabled for now: Pro menu items just open their environment. Sign-in
-  // sync stays intact. (Re-enable the gate later by restoring the isPro check.)
+  // Paywall tabled for candidate tools (free + pay-it-forward); the only paywall
+  // is Recruiter Mode. Pro menu items just open their environment.
   function proAction(action) {
     action()
+  }
+
+  // The brand mark returns to "Choose your journey".
+  function goToLanding() {
+    setRoute('landing')
+    try { localStorage.removeItem(ROUTE_KEY) } catch {}
+  }
+
+  // Pick a journey on the landing page → enter that space (sticky).
+  function chooseJourney(journeyId, persona) {
+    if (journeyId === 'recruiter') {
+      setRoute('recruiter')
+      try { localStorage.setItem(ROUTE_KEY, 'recruiter') } catch {}
+      track('journey_chosen', { journey: 'recruiter' })
+      return
+    }
+    // Candidate: The Comeback → Builder, The Job Search → Analysis.
+    const initialTab = persona === 'comeback' ? 'builder' : 'analysis'
+    setActiveTab(initialTab)
+    setRoute('candidate')
+    try { localStorage.setItem(ROUTE_KEY, 'candidate') } catch {}
+    track('journey_chosen', { journey: persona })
   }
 
   // Returning from Stripe Checkout (?paid=1): poll for the entitlement, then clean the URL.
@@ -92,10 +144,11 @@ export default function App() {
   useEffect(() => { track('tab_view', { tab: activeTab }) }, [activeTab])
   useEffect(() => { setAnalyticsUser(user) }, [user])
 
-  // Auto-launch the tour on first visit.
+  // Auto-launch the tour the first time a candidate enters the app (not on landing).
   useEffect(() => {
+    if (route !== 'candidate') return
     try { if (!localStorage.getItem(TOUR_FLAG)) setShowTour(true) } catch {}
-  }, [])
+  }, [route])
 
   function setCompanionMode(on) {
     const v = on ? 'true' : 'false'
@@ -149,16 +202,83 @@ export default function App() {
     setAnalyses(updated)
     setActiveAnalysisId(newAnalysis.id)
     saveAnalyses(updated)
+    setNewAnalysisOpen(false)
     setActiveTab('analysis')
     track('analysis_run', { score: overallScore(newAnalysis) })
     if (user) pushAnalysis(newAnalysis)
   }
 
+  // Set a job aside (hidden, not deleted) — keeps the picker tidy once you've
+  // applied to dozens. If it was the active one, fall back to the next visible.
+  function hideAnalysis(id) {
+    setHiddenIds(prev => {
+      const next = prev.includes(id) ? prev : [...prev, id]
+      try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(next)) } catch {}
+      return next
+    })
+    if (id === activeAnalysisId) {
+      const fallback = analyses.find(a => a.id !== id && !hiddenIds.includes(a.id))
+      if (fallback) setActiveAnalysisId(fallback.id)
+    }
+  }
+
+  // Bring one set-aside job back to the list.
+  function showAnalysis(id) {
+    setHiddenIds(prev => {
+      const next = prev.filter(x => x !== id)
+      try { next.length ? localStorage.setItem(HIDDEN_KEY, JSON.stringify(next)) : localStorage.removeItem(HIDDEN_KEY) } catch {}
+      return next
+    })
+  }
+
+  // Sign in to sync — the single account modal (handles signed-out + signed-in).
+  function openSignIn() {
+    setShowSettings(true)
+  }
+
+  // ── Journey landing (entry) ───────────────────────────────────────────────
+  if (route === 'landing') {
+    return (
+      <>
+        <Landing onChoose={chooseJourney} onSignIn={openSignIn} />
+        {showSettings && <SignInModal onClose={() => setShowSettings(false)} />}
+      </>
+    )
+  }
+
+  // ── Recruiter workspace (persona 3 — Pro, sticky). Phase 7 gives it its own
+  //    dark header + role picker + ranked pipeline; for now the existing
+  //    RecruiterMode renders inside a minimal recruiter shell. ────────────────
+  if (route === 'recruiter') {
+    const exitToLanding = () => { setRoute('landing'); try { localStorage.removeItem(ROUTE_KEY) } catch {} }
+    return (
+      <>
+        <RecruiterWorkspace
+          analyses={analyses}
+          onExit={exitToLanding}
+          onWorkAs={(id, candidate) => {
+            setActiveAnalysisId(id); setRecruiterCandidate(candidate)
+            setRoute('candidate'); setActiveTab('analysis')
+          }}
+        />
+        <GenieMenu
+          t={t} darkMode={darkMode} onToggleTheme={() => setDarkMode(d => !d)}
+          lang={lang} onToggleLang={() => setLang(lang === 'pt' ? 'en' : 'pt')}
+          companion={companion} onToggleCompanion={setCompanionMode} onTour={() => {}}
+          authEnabled={authEnabled} user={user}
+          onSync={() => setShowSettings(true)}
+          onSettings={() => setShowSettings(true)} isPro={isPro}
+        />
+        {showSettings && <SignInModal onClose={() => setShowSettings(false)} />}
+      </>
+    )
+  }
+
+  // ── Candidate app shell ───────────────────────────────────────────────────
   const tabs = [
     { id: 'analysis', label: 'Analysis' },
     { id: 'interview', label: 'Interview Prep' },
-    { id: 'new', label: '+ New Analysis' },
-    { id: 'pro', label: 'Pro' },
+    { id: 'builder', label: 'Builder' },
   ]
 
   return (
@@ -170,7 +290,11 @@ export default function App() {
       >
         {/* Brand row — on mobile the job picker rides alongside it to save a row. */}
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <button
+            onClick={goToLanding}
+            title={t('Back to journeys')}
+            className="flex items-center gap-3 hover:opacity-90 transition-opacity"
+          >
             <div
               className="w-8 h-8 rounded flex items-center justify-center text-sm font-bold shrink-0"
               style={{ background: '#fbbf24', color: '#2c1f14', fontFamily: 'Caveat, cursive', fontSize: '16px', fontWeight: 700 }}
@@ -180,10 +304,10 @@ export default function App() {
             <span className="font-semibold" style={{ color: '#fef9ec', fontFamily: 'Caveat, cursive', fontSize: '20px', letterSpacing: '0.03em' }}>
               Career Coach
             </span>
-          </div>
+          </button>
           {analyses.length > 1 && (
             <div className="sm:hidden" style={{ perspective: '500px' }}>
-              <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} />
+              <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} hiddenIds={hiddenIds} onHide={hideAnalysis} onShow={showAnalysis} />
             </div>
           )}
         </div>
@@ -197,29 +321,34 @@ export default function App() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              data-tour={tab.id === 'new' ? 'tab-new' : undefined}
               className="px-4 py-2 rounded-md text-sm font-semibold transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap"
               style={activeTab === tab.id
                 ? { background: '#fbbf24', color: '#2c1f14' }
-                : { color: tab.id === 'pro' ? '#fbbf24' : 'var(--text-header-muted)' }
+                : { color: 'var(--text-header-muted)' }
               }
             >
-              {tab.id === 'pro' && <Sparkles className="w-3.5 h-3.5" style={{ fill: 'currentColor' }} />}
               {t(tab.label)}
             </button>
           ))}
         </nav>
 
-        {/* Job picker — prime real estate on desktop now that the controls
-            live in the lamp. (Mobile renders it up in the brand row.) */}
-        <div className="hidden sm:flex items-center gap-2" style={{ perspective: '500px' }}>
+        {/* Right cluster: "+ New analysis" trigger + the signature job picker. */}
+        <div className="flex items-center gap-2.5" style={{ perspective: '500px' }}>
+          <button
+            data-tour="new-analysis-btn"
+            onClick={() => setNewAnalysisOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-sm font-semibold transition-all hover:opacity-90 shrink-0 whitespace-nowrap"
+            style={{ background: '#fbbf24', color: '#2c1f14' }}
+          >
+            <Plus className="w-4 h-4" /> {t('New analysis')}
+          </button>
           {analyses.length > 1 && (
-            <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} />
+            <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} hiddenIds={hiddenIds} onHide={hideAnalysis} onShow={showAnalysis} />
           )}
         </div>
       </header>
 
-      {/* The Coach's Lamp — floating control wheel (replaces the old top-right cluster) */}
+      {/* The Coach's Lamp — floating control wheel (unchanged) */}
       <GenieMenu
         t={t}
         darkMode={darkMode}
@@ -231,7 +360,7 @@ export default function App() {
         onTour={() => setShowTour(true)}
         authEnabled={authEnabled}
         user={user}
-        onSync={() => (user ? setShowSettings(true) : signInWithGoogle())}
+        onSync={() => (user ? setShowSettings(true) : openSignIn())}
         onSettings={() => setShowSettings(true)}
         isPro={isPro}
       />
@@ -242,7 +371,7 @@ export default function App() {
             <UserIcon className="w-4 h-4" /> {t('Recruiter Mode — working on behalf of')} <strong>{recruiterCandidate}</strong>
             {activeAnalysis && <span className="opacity-80">· {activeAnalysis.metadata?.jobTitle} · {overallScore(activeAnalysis) ?? 0}% {t('match')}</span>}
           </span>
-          <button onClick={() => setRecruiterCandidate(null)} className="text-xs underline hover:opacity-80">{t('Exit recruiter mode')}</button>
+          <button onClick={() => { setRecruiterCandidate(null); setRoute('recruiter') }} className="text-xs underline hover:opacity-80">{t('Exit recruiter mode')}</button>
         </div>
       )}
 
@@ -252,8 +381,9 @@ export default function App() {
             analysis={activeAnalysis}
             onUpdate={updateAnalysis}
             isSample={isSample}
-            onStartNew={() => setActiveTab('new')}
+            onStartNew={() => setNewAnalysisOpen(true)}
             onUpskill={() => { setInterviewIntent('upskilling'); setActiveTab('interview') }}
+            onPrep={() => setActiveTab('interview')}
           />
         )}
         {activeTab === 'interview' && activeAnalysis && (
@@ -264,21 +394,18 @@ export default function App() {
             onUpdate={updateAnalysis}
             openIntent={interviewIntent}
             onIntentConsumed={() => setInterviewIntent(null)}
+            onStartNew={() => setNewAnalysisOpen(true)}
           />
         )}
-        {activeTab === 'pro' && activeAnalysis && (
-          <ProView
-            analysis={activeAnalysis}
-            onOpenSettings={() => setShowSettings(true)}
-            proAction={proAction}
-            analyses={analyses}
-            onRecruiterPick={(id, candidate) => { setActiveAnalysisId(id); setRecruiterCandidate(candidate); setActiveTab('analysis') }}
-          />
-        )}
-        {activeTab === 'new' && (
-          <NewAnalysisView onAnalysisCreated={addAnalysis} onOpenSettings={() => setShowSettings(true)} analyses={analyses} />
+        {activeTab === 'builder' && activeAnalysis && (
+          <BuilderView analysis={activeAnalysis} onOpenSettings={() => setShowSettings(true)} />
         )}
       </main>
+
+      {/* New Analysis — pop-up modal (capture JD + résumé → storytelling loader). */}
+      {newAnalysisOpen && (
+        <NewAnalysisModal onClose={() => setNewAnalysisOpen(false)} onComplete={addAnalysis} />
+      )}
 
       {showTour && (
         <Tour
@@ -296,9 +423,9 @@ export default function App() {
         onDismissInvite={() => setCompanionInvite(false)}
       />
 
-      {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
+      {showSettings && <SignInModal onClose={() => setShowSettings(false)} />}
       {showUpgrade && <Upgrade onClose={() => setShowUpgrade(false)} />}
-      {authEnabled && <RolePrompt active={!showTour && !showSettings && !showUpgrade} />}
+      {authEnabled && route === 'candidate' && <RolePrompt active={!showTour && !showSettings && !showUpgrade} />}
     </div>
   )
 }
