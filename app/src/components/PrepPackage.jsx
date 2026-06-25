@@ -329,13 +329,47 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
   }
 
   function copy() { navigator.clipboard.writeText(plan); setCopied(true); setTimeout(() => setCopied(false), 1600) }
-  function print() { window.print() } // @media print isolates #prep-paper
+
+  const docTitle = `Interview Prep - ${(m.jobTitle || 'role')}${m.company ? ' at ' + m.company : ''}`.replace(/[\\/:*?"<>|]/g, '')
+
+  // Quality PDF that keeps the manila/"Special Delivery" dossier look. A dedicated
+  // print window (portrait) flows the sheet across pages — the browser's Save as
+  // PDF in the print dialog produces the file.
+  function downloadPDF() {
+    const node = document.getElementById('prep-paper')
+    if (!node) return
+    // Carry the app's stylesheets so Tailwind utilities + tokens render in the
+    // new window (Vite injects <style> in dev; a built <link> in prod).
+    const styleTags = Array.from(document.querySelectorAll('style')).map(s => s.outerHTML).join('\n')
+    const linkTags = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(l => `<link rel="stylesheet" href="${l.href}">`).join('\n')
+    const w = window.open('', '_blank', 'width=900,height=1100')
+    if (!w) return
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${docTitle}</title>
+${linkTags}
+${styleTags}
+<style>
+  @page { size: A4 portrait; margin: 14mm; }
+  html, body { margin: 0; background: #faf6ea; }
+  body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  /* Neutralize any copied @media print isolation, and make the dossier flow. */
+  @media print { body *, .cc-pdf, .cc-pdf * { visibility: visible !important; } }
+  .cc-pdf { background: #faf6ea; color: #33291a; max-width: 760px; margin: 0 auto; padding: 10mm 8mm; }
+  .cc-pdf table { width: 100%; }
+  .cc-pdf h1, .cc-pdf h2, .cc-pdf h3 { break-after: avoid-page; page-break-after: avoid; }
+  .cc-pdf li, .cc-pdf tr, .cc-pdf blockquote, .cc-pdf img, .cc-pdf svg { break-inside: avoid; page-break-inside: avoid; }
+</style>
+</head><body><div class="cc-pdf">${node.innerHTML}</div></body></html>`)
+    w.document.close()
+    // Let the carried stylesheets load before printing.
+    setTimeout(() => { try { w.focus(); w.print() } catch {} }, 600)
+  }
+
   function download() {
     const blob = new Blob([plan], { type: 'text/markdown' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `Interview Prep - ${(m.jobTitle || 'role')}${m.company ? ' at ' + m.company : ''}.md`.replace(/[\\/:*?"<>|]/g, '')
+    a.download = `${docTitle}.md`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -356,11 +390,11 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
               <button onClick={copy} className="h-9 px-3 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold flex items-center gap-1.5">
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copied ? t('Copied') : t('Copy')}
               </button>
+              <button onClick={downloadPDF} className="h-9 px-3 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold flex items-center gap-1.5">
+                <Printer className="w-4 h-4" /> {t('Download PDF')}
+              </button>
               <button onClick={download} className="h-9 px-3 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold flex items-center gap-1.5">
                 <Download className="w-4 h-4" /> {t('Download .md')}
-              </button>
-              <button onClick={print} className="h-9 px-3 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold flex items-center gap-1.5">
-                <Printer className="w-4 h-4" /> {t('Print')}
               </button>
               <button onClick={() => setEditing(true)} className="h-9 px-3 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold flex items-center gap-1.5">
                 <RefreshCw className="w-4 h-4" /> {t('Edit / regenerate')}
