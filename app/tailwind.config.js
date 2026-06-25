@@ -8,13 +8,18 @@ export default {
         handwriting: ['Caveat', 'cursive'],
       },
       colors: {
-        // Legacy dark surface colors (still used in header + interview/new views)
+        // The cool navy `surface.*` palette is RETIRED (warm-only is the rule
+        // now). The class names are remapped to the warm theme tokens so any
+        // remaining `bg-surface-*` in preserved components (Prep Package,
+        // Rolodex, Live Interview) renders warm AND theme-aware in light + dark,
+        // without rewriting those preserved graphics. Depth order preserved
+        // (900 darkest → 600 lightest).
         surface: {
-          950: '#0a0d14',
-          900: '#0f1422',
-          800: '#161c2e',
-          700: '#1e2740',
-          600: '#263350',
+          950: 'var(--bg-header)',
+          900: 'var(--surface-input)',
+          800: 'var(--surface-card)',
+          700: 'var(--border-card)',
+          600: 'var(--track)',
         },
         // Warm parchment palette
         paper: {
