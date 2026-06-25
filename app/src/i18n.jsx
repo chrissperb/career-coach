@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect } from 'react'
 
 // ── Brazilian Portuguese dictionary (keys are the English source strings) ──────
 // Missing keys fall back to English, so partial coverage never breaks the UI.
@@ -649,10 +649,41 @@ const DICTS = { en: {}, pt: PT }
 
 const LangCtx = createContext({ lang: 'en', setLang: () => {}, t: s => s })
 
+// Brazilian IANA timezones — a permission-free signal that the user is in Brazil
+// even when their browser UI language is English.
+const BR_TIMEZONES = new Set([
+  'America/Sao_Paulo', 'America/Bahia', 'America/Fortaleza', 'America/Recife',
+  'America/Belem', 'America/Maceio', 'America/Araguaina', 'America/Santarem',
+  'America/Manaus', 'America/Cuiaba', 'America/Campo_Grande', 'America/Porto_Velho',
+  'America/Boa_Vista', 'America/Rio_Branco', 'America/Eirunepe', 'America/Noronha',
+])
+
+// Pick the starting language WITHOUT any geolocation prompt: an explicit saved
+// choice wins; otherwise infer Portuguese from the browser's own language list
+// or a Brazilian timezone. Falls back to English.
+export function detectLang() {
+  try {
+    const saved = localStorage.getItem('cc_lang')
+    if (saved === 'en' || saved === 'pt') return saved
+  } catch {}
+  try {
+    const langs = (navigator.languages?.length ? navigator.languages : [navigator.language || ''])
+      .map(l => (l || '').toLowerCase())
+    if (langs.some(l => l.startsWith('pt'))) return 'pt'
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+    if (BR_TIMEZONES.has(tz)) return 'pt'
+  } catch {}
+  return 'en'
+}
+
 export function LanguageProvider({ children }) {
-  const [lang, setLangState] = useState(() => {
-    try { return localStorage.getItem('cc_lang') || 'en' } catch { return 'en' }
-  })
+  const [lang, setLangState] = useState(detectLang)
+  // Persist the inferred choice once, so getLang() (used outside React, e.g. the
+  // prompt builders) agrees and the language is stable across reloads.
+  useEffect(() => {
+    try { if (!localStorage.getItem('cc_lang')) localStorage.setItem('cc_lang', lang) } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const setLang = useCallback(l => {
     setLangState(l)
     try { localStorage.setItem('cc_lang', l) } catch {}
@@ -670,6 +701,7 @@ export function useLang() {
 }
 
 // Non-hook accessor for use outside React (e.g. prompt builders in lib/api.js).
+// Mirrors the provider: saved choice, else permission-free locale inference.
 export function getLang() {
-  try { return localStorage.getItem('cc_lang') || 'en' } catch { return 'en' }
+  return detectLang()
 }

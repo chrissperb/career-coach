@@ -99,7 +99,7 @@ function JourneyCard({ j, i, onChoose }) {
 }
 
 export default function Landing({ onChoose, onSignIn }) {
-  const { t } = useLang()
+  const { t, lang, setLang } = useLang()
   return (
     <div className="min-h-screen">
       <header
@@ -111,9 +111,26 @@ export default function Landing({ onChoose, onSignIn }) {
             style={{ width: 36, height: 36, borderRadius: 'var(--radius-sm)', background: '#fbbf24', color: '#2c1f14', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18 }}>CC</div>
           <span style={{ fontFamily: 'var(--font-display)', fontSize: 23, color: '#fef9ec', letterSpacing: '.03em', whiteSpace: 'nowrap' }}>Career Coach</span>
         </div>
-        <button onClick={onSignIn} className="text-sm font-medium hover:opacity-80 transition-opacity" style={{ color: 'var(--text-header-muted)' }}>
-          {t('Sign in')}
-        </button>
+        <div className="flex items-center gap-3">
+          {/* Language switch — right up front so a first-timer can flip locale. */}
+          <div className="flex items-center rounded-md overflow-hidden" style={{ border: '1px solid var(--border-header)' }}>
+            {[['en', 'EN', '🇺🇸'], ['pt', 'PT', '🇧🇷']].map(([code, label, flag]) => (
+              <button
+                key={code}
+                onClick={() => setLang(code)}
+                aria-pressed={lang === code}
+                aria-label={code === 'pt' ? 'Português (Brasil)' : 'English (US)'}
+                className="flex items-center gap-1 px-2 py-1 text-xs font-bold transition-colors"
+                style={lang === code ? { background: '#fbbf24', color: '#2c1f14' } : { color: 'var(--text-header-muted)' }}
+              >
+                <span aria-hidden="true" style={{ fontSize: 13 }}>{flag}</span> {label}
+              </button>
+            ))}
+          </div>
+          <button onClick={onSignIn} className="text-sm font-medium hover:opacity-80 transition-opacity" style={{ color: 'var(--text-header-muted)' }}>
+            {t('Sign in')}
+          </button>
+        </div>
       </header>
 
       <section className="text-center mx-auto" style={{ padding: '64px 24px 30px', maxWidth: 760 }}>
