@@ -418,6 +418,87 @@ def health():
         "claude_bin": CLAUDE_BIN,
     }
 
+# ── Robust JSON extraction from model output ─────────────────────────────────
+# Models occasionally wrap JSON in a ```json fence, add // comments or trailing
+# commas, or emit a stray "{" in a preamble before the real object. A greedy
+# {.*} + json.loads breaks on all of these, so parse defensively.
+
+def _strip_fences(text: str) -> str:
+    fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", text)
+    return fence.group(1) if fence else text
+
+def _strip_comments(s: str) -> str:
+    out, i, n, in_str, quote = [], 0, len(s), False, ""
+    while i < n:
+        c = s[i]
+        if in_str:
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(s[i + 1]); i += 2; continue
+            if c == quote:
+                in_str = False
+            i += 1; continue
+        if c == '"':
+            in_str = True; quote = c; out.append(c); i += 1; continue
+        if c == "/" and i + 1 < n and s[i + 1] == "/":
+            while i < n and s[i] != "\n":
+                i += 1
+            continue
+        if c == "/" and i + 1 < n and s[i + 1] == "*":
+            i += 2
+            while i + 1 < n and not (s[i] == "*" and s[i + 1] == "/"):
+                i += 1
+            i += 2; continue
+        out.append(c); i += 1
+    return "".join(out)
+
+def _remove_trailing_commas(s: str) -> str:
+    return re.sub(r",(\s*[}\]])", r"\1", s)
+
+def _balanced_from(s: str, start: int):
+    depth, in_str, quote, i = 0, False, "", start
+    while i < len(s):
+        c = s[i]
+        if in_str:
+            if c == "\\":
+                i += 2; continue
+            if c == quote:
+                in_str = False
+        else:
+            if c == '"':
+                in_str = True; quote = c
+            elif c in "{[":
+                depth += 1
+            elif c in "}]":
+                depth -= 1
+                if depth == 0:
+                    return s[start:i + 1]
+        i += 1
+    return None
+
+def parse_model_json(text: str):
+    """Return the largest parseable JSON object/array in `text`, or None."""
+    best, best_len = None, -1
+    for source in (_strip_fences(text), text):
+        for start, ch in enumerate(source):
+            if ch not in "{[":
+                continue
+            block = _balanced_from(source, start)
+            if not block or len(block) < 2:
+                continue
+            for attempt in (block, _remove_trailing_commas(_strip_comments(block))):
+                try:
+                    val = json.loads(attempt)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(val, (dict, list)) and len(attempt) > best_len:
+                    best, best_len = val, len(attempt)
+                break
+        if best is not None:
+            break
+    return best
+
+
 @app.post("/api/analyze")
 async def analyze(request: AnalyzeRequest):
     prompt = ANALYSIS_PROMPT.format(
@@ -436,18 +517,17 @@ async def analyze(request: AnalyzeRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-    match = re.search(r"\{[\s\S]*\}", text)
-    if not match:
-        # The model returned prose instead of JSON — almost always because the JD
-        # or resume had no usable content (e.g. a URL that scraped to page chrome).
-        raise HTTPException(
-            status_code=422,
-            detail="Couldn't read a usable job description or resume. If you pasted a URL, the page may render via JavaScript or block scrapers — paste the text directly or upload a PDF instead.",
-        )
-    try:
-        result = json.loads(match.group())
-    except json.JSONDecodeError as e:
-        raise HTTPException(status_code=500, detail=f"JSON parse error: {e}")
+    result = parse_model_json(text)
+    if not isinstance(result, dict):
+        if "{" not in text:
+            # No JSON attempted — the model returned prose, almost always because
+            # the JD or resume had no usable content (e.g. a URL that scraped to
+            # page chrome).
+            raise HTTPException(
+                status_code=422,
+                detail="Couldn't read a usable job description or resume. If you used a link, the page may render via JavaScript or block scrapers — open it and save it as a PDF, then upload that instead.",
+            )
+        raise HTTPException(status_code=502, detail="The model's response couldn't be read as JSON. Please try again.")
 
     result["id"] = f"analysis_{os.urandom(4).hex()}"
     return result
@@ -502,13 +582,10 @@ Return ONLY the JSON."""
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-    m = re.search(r"\{[\s\S]*\}", text)
-    if not m:
+    result = parse_model_json(text)
+    if result is None:
         raise HTTPException(status_code=502, detail="The model did not return a valid result. Please try again.")
-    try:
-        return json.loads(m.group())
-    except json.JSONDecodeError as e:
-        raise HTTPException(status_code=500, detail=f"JSON parse error: {e}")
+    return result
 
 
 @app.post("/api/interview-questions")
@@ -541,13 +618,10 @@ async def interview_questions(request: SkillsMatchRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-    m = re.search(r"\{[\s\S]*\}", text)
-    if not m:
+    result = parse_model_json(text)
+    if result is None:
         raise HTTPException(status_code=502, detail="The model did not return a valid result. Please try again.")
-    try:
-        return json.loads(m.group())
-    except json.JSONDecodeError as e:
-        raise HTTPException(status_code=500, detail=f"JSON parse error: {e}")
+    return result
 
 
 @app.post("/api/chat")
