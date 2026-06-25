@@ -1,0 +1,9 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Career Coach — Webfonts
+   Caveat (display/brand) is served from Google Fonts. The body face is the
+   native system UI stack, so no binary is shipped for it.
+   NOTE: self-host the Caveat woff2 files for full offline/production use; the
+   CDN import below is what the live app uses today.
+   ────────────────────────────────────────────────────────────────────────── */
+
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap');

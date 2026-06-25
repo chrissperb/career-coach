@@ -1,0 +1,48 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Career Coach — Typography tokens
+   Two faces only: Caveat (handwritten display/brand) + a system UI stack (body).
+   Root is 17px (not 16px) — every rem-based size scales off this.
+   ────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ── Families ──────────────────────────────────────────────────────────
+     Caveat is the personality. It carries the wordmark, section titles, scores,
+     "match", post-it notes, and handwritten flourishes. Body is a neutral
+     system stack for all running text, inputs and buttons. */
+  --font-display: 'Caveat', cursive;
+  --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+
+  /* Root size — the whole app is bumped a notch for legibility + roomier hits */
+  --font-root: 17px;
+
+  /* ── Display scale (Caveat) — used at large sizes ──────────────────────── */
+  --display-hero: 34px;   /* page titles ("New Job Analysis", "Pro Tools") */
+  --display-lg:   28px;   /* card titles, "Prep Package", post-it questions */
+  --display-md:   24px;   /* section / modal headings, score readouts */
+  --display-sm:   18px;   /* small handwritten labels, "match", "your notes" */
+
+  /* ── Body scale (system stack) ─────────────────────────────────────────── */
+  --text-xs:   0.75rem;   /* ~12.75px — meta, chips, captions */
+  --text-sm:   0.875rem;  /* ~14.9px — secondary UI text */
+  --text-base: 1rem;      /* 17px — body, inputs, buttons */
+  --text-lg:   1.125rem;  /* ~19px — emphasised body */
+  --text-xl:   1.375rem;  /* ~23px — sub-headings */
+
+  /* ── Weights ───────────────────────────────────────────────────────────── */
+  --weight-normal:   400;
+  --weight-medium:   500;
+  --weight-semibold: 600;
+  --weight-bold:     700;
+
+  /* ── Line heights ──────────────────────────────────────────────────────── */
+  --leading-tight:   1.1;
+  --leading-snug:    1.35;
+  --leading-normal:  1.55;
+  --leading-relaxed: 1.7;
+
+  /* ── Tracking ──────────────────────────────────────────────────────────── */
+  --tracking-tight:  -0.01em;
+  --tracking-normal: 0;
+  --tracking-wide:   0.04em;
+  --tracking-label:  0.1em;   /* stamped uppercase category labels on post-its */
+}
