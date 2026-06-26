@@ -116,11 +116,20 @@ export default function AnalysisPicker({ analyses, activeId, onSelect, hiddenIds
   const [open, setOpen] = useState(false)
   const [showHidden, setShowHidden] = useState(false)
   const active = analyses.find(a => a.id === activeId) || analyses[0]
-  // Best-fit first, so glancing at the dropdown ranks the roles by match score.
-  const ranked = useMemo(
-    () => [...analyses].sort((a, b) => (overallScore(b) ?? -1) - (overallScore(a) ?? -1)),
-    [analyses],
-  )
+  // Group by company (A→Z) so multiple roles at the same firm read in sequence;
+  // within a company, best-fit first. Unnamed companies sort to the end.
+  const ranked = useMemo(() => {
+    const company = a => (a.metadata?.company || '').trim().toLowerCase()
+    return [...analyses].sort((a, b) => {
+      const ca = company(a), cb = company(b)
+      if (ca !== cb) {
+        if (!ca) return 1
+        if (!cb) return -1
+        return ca.localeCompare(cb)
+      }
+      return (overallScore(b) ?? -1) - (overallScore(a) ?? -1)
+    })
+  }, [analyses])
   if (!active) return null
 
   const m = active.metadata || {}
