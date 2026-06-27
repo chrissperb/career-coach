@@ -33,7 +33,7 @@ function loadHidden() {
 }
 
 const TOUR_STEPS = [
-  { target: 'nav', title: 'Welcome to Career Coach', body: 'Your match Analysis, Interview Prep, and Builder — plus starting a New Analysis. Let me show you around.' },
+  { target: 'nav', title: 'Welcome to Career Coach', body: 'Your Job Match, Interview Prep, and Builder — plus starting a New Analysis. Let me show you around.' },
   { target: 'gauge', tab: 'analysis', title: 'Your match score', body: 'An at-a-glance score of how well the candidate fits this role, based on every responsibility and qualification.' },
   { target: 'summary', tab: 'analysis', title: 'Recruiter-ready snapshot', body: 'A clear fit verdict, top strengths, and areas to address — easy to share with a candidate or hiring team.' },
   { target: 'filters', tab: 'analysis', title: 'Drill into the detail', body: 'Filter by responsibilities, required vs preferred quals, or score.' },
@@ -276,7 +276,7 @@ export default function App() {
 
   // ── Candidate app shell ───────────────────────────────────────────────────
   const tabs = [
-    { id: 'analysis', label: 'Analysis' },
+    { id: 'analysis', label: 'Job Match' },
     { id: 'interview', label: 'Interview Prep' },
     { id: 'builder', label: 'Builder' },
   ]
@@ -334,14 +334,25 @@ export default function App() {
 
         {/* Right cluster: "+ New analysis" trigger + the signature job picker. */}
         <div className="flex items-center gap-2.5" style={{ perspective: '500px' }}>
-          <button
-            data-tour="new-analysis-btn"
-            onClick={() => setNewAnalysisOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-sm font-semibold transition-all hover:opacity-90 shrink-0 whitespace-nowrap"
-            style={{ background: '#fbbf24', color: '#2c1f14' }}
-          >
-            <Plus className="w-4 h-4" /> {t('New analysis')}
-          </button>
+          {/* A bold "+" that rolls left and unveils its label on hover/focus.
+              The button is absolute inside a fixed-size box and anchored to the
+              right edge, so it grows leftward into empty space — the header tabs
+              never shift. */}
+          <div className="relative shrink-0" style={{ width: 36, height: 36 }}>
+            <button
+              data-tour="new-analysis-btn"
+              onClick={() => setNewAnalysisOpen(true)}
+              title={t('New analysis')}
+              aria-label={t('New analysis')}
+              className="group absolute right-0 top-0 h-9 inline-flex items-center rounded-full pl-2 pr-2 hover:pr-3.5 focus-visible:pr-3.5 font-semibold overflow-hidden transition-all duration-300 ease-out"
+              style={{ background: '#fbbf24', color: '#2c1f14' }}
+            >
+              <Plus className="w-5 h-5 shrink-0 transition-transform duration-300 ease-out group-hover:-rotate-[360deg] group-focus-visible:-rotate-[360deg]" strokeWidth={2.5} />
+              <span className="overflow-hidden whitespace-nowrap text-sm max-w-0 opacity-0 ml-0 group-hover:max-w-[130px] group-hover:opacity-100 group-hover:ml-1.5 group-focus-visible:max-w-[130px] group-focus-visible:opacity-100 group-focus-visible:ml-1.5 transition-all duration-300 ease-out">
+                {t('New analysis')}
+              </span>
+            </button>
+          </div>
           {analyses.length > 1 && (
             <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} hiddenIds={hiddenIds} onHide={hideAnalysis} onShow={showAnalysis} />
           )}
