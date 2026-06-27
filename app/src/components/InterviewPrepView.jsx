@@ -399,13 +399,13 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
   }, [messages])
 
   // Load cached questions + pins when switching analyses; auto-generate the first time.
-  // Cards are colored by `topic` and labelled by band `category`. Any cache from
-  // an older schema (missing one or the other) would render flat/one-color, so
-  // treat it as stale and regenerate automatically — no manual "Regenerate"
-  // needed — restoring the full multi-color board.
+  // Only the oldest caches (pre-band schema, whose `category` holds a theme name
+  // rather than a Strengths/Growth/Gaps band) are auto-refreshed. Newer caches
+  // that carry a band but no `topic` stay as-is — topicOf() infers the color —
+  // so we never regenerate on every load (which would burn the trial quota).
   useEffect(() => {
     const cached = loadCachedQuestions(analysis.id)
-    const usable = cached?.some(q => q.topic && QUESTION_CATEGORY_ORDER.includes(q.category)) ? cached : null
+    const usable = cached?.some(q => QUESTION_CATEGORY_ORDER.includes(q.category)) ? cached : null
     setQuestions(usable)
     setQuestionsError('')
     setPins(loadPins(analysis.id))

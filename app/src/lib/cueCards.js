@@ -28,7 +28,24 @@ export const QUESTION_THEMES = {
 }
 export const DEFAULT_QUESTION_THEME = QUESTION_THEMES['Success & Impact']
 
-export const themeFor = q => QUESTION_THEMES[q?.topic] || DEFAULT_QUESTION_THEME
+// The free-trial Edge Function can lag the app and return questions WITHOUT a
+// `topic` (it predates the topic tag). Without a fallback every card would hit
+// the default theme and the whole board goes one color. So when `topic` is
+// missing, infer it from what the question is actually about — which varies by
+// subject even when every item is a Strength — keeping the board multi-color.
+const TOPIC_RULES = [
+  ['Team & Culture',     /\b(team|teams|manager|managers|report(s|ing)?\b|reports? to|skip[- ]?level|peer|colleague|culture|values|stakeholder|collaborat|dynamic|who (i|you|we)|people|mentor|leadership)\b/i],
+  ['Role & Environment', /\b(industr|customer|client|user|day[- ]to[- ]day|environment|process|workflow|tooling|tool(s| )|tech stack|product|market|deliver|operat|roadmap|systems?)\b/i],
+  ['Success & Impact',   /\b(success|impact|measur|metric|kpi|goal|target|outcome|result|priorit|first (30|60|90|six|three)|6[- ]?12 months|first year|expectation|look like|the bar|excel|thrive|great in this)\b/i],
+]
+export function topicOf(q) {
+  if (q?.topic && QUESTION_THEMES[q.topic]) return q.topic
+  const text = `${q?.question || ''} ${q?.why || ''}`
+  for (const [topic, re] of TOPIC_RULES) if (re.test(text)) return topic
+  return 'Role-Specific'
+}
+
+export const themeFor = q => QUESTION_THEMES[topicOf(q)] || DEFAULT_QUESTION_THEME
 
 export function sortByCategory(a, b) {
   const ia = QUESTION_CATEGORY_ORDER.indexOf(a.category)
@@ -36,11 +53,12 @@ export function sortByCategory(a, b) {
   return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
 }
 
-// "Strength · Success & Impact" — band first (color-matched), then the theme.
-// `t` is the i18n translator; both halves translate, the topic is optional.
+// "Strength · Success & Impact" — band first, then the theme (which drives the
+// color). Falls back to the inferred topic so the label always agrees with the
+// card color, even when the backend omits `topic`.
 export function cueEyebrow(q, t = (x => x)) {
   const band = t(QUESTION_LABELS[q.category] || q.category || '')
-  const topic = q.topic ? t(q.topic) : ''
+  const topic = t(topicOf(q))
   return topic ? `${band} · ${topic}` : band
 }
 
