@@ -399,13 +399,18 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
   }, [messages])
 
   // Load cached questions + pins when switching analyses; auto-generate the first time.
+  // Questions cached before the match-band rebuild carry old theme names as their
+  // `category` (e.g. "Success & Impact") which no longer map to a band color, so
+  // they all render green. Treat such a cache as stale and regenerate it so the
+  // three band colors come back automatically — no manual "Regenerate" needed.
   useEffect(() => {
     const cached = loadCachedQuestions(analysis.id)
-    setQuestions(cached)
+    const usable = cached?.some(q => QUESTION_CATEGORY_ORDER.includes(q.category)) ? cached : null
+    setQuestions(usable)
     setQuestionsError('')
     setPins(loadPins(analysis.id))
     setShowCueCards(false)
-    if (!cached && canCall) generateQuestions({ keepPins: true })
+    if (!usable && canCall) generateQuestions({ keepPins: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [analysis.id])
 
