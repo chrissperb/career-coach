@@ -473,6 +473,14 @@ const PT = {
   'Synced to your account': 'Sincronizado na sua conta',
   'Sign in to sync across devices': 'Entre para sincronizar entre dispositivos',
 
+  // Regenerate cue cards — keep-pins confirm
+  'Keep your pinned cards?': 'Manter seus cartões fixados?',
+  'Regenerating writes a fresh set of questions. You have': 'Gerar novamente cria um novo conjunto de perguntas. Você tem',
+  'pinned card on your board — keep it, or replace everything?': 'cartão fixado no seu quadro — mantê-lo ou substituir tudo?',
+  'pinned cards on your board — keep them, or replace everything?': 'cartões fixados no seu quadro — mantê-los ou substituir tudo?',
+  'Keep pinned cards': 'Manter cartões fixados',
+  'Replace all': 'Substituir tudo',
+
   // Job posting link
   'Open the original job posting': 'Abrir a vaga original',
   'View posting': 'Ver vaga',

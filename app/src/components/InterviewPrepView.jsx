@@ -200,7 +200,15 @@ function QuestionsCarousel({ questions, loading, error, onRegenerate, onRefine, 
 function FullscreenCueCards({ questions, pins, onTogglePin, onClose, loading, onRegenerate }) {
   const { t } = useLang()
   const ordered = useMemo(() => [...(questions || [])].sort(sortByCategory), [questions])
-  const pinnedList = ordered.filter(q => pins.includes(q.question))
+  // Source pins by text so a pin that no longer matches any live question (e.g.
+  // orphaned by an earlier regenerate) still renders a card — and stays
+  // removable via its pin button — instead of vanishing while the count lingers.
+  const pinnedList = useMemo(() => {
+    const byText = new Map(ordered.map(q => [q.question, q]))
+    return pins
+      .map(text => byText.get(text) || { question: text, category: 'Strengths' })
+      .sort(sortByCategory)
+  }, [ordered, pins])
   const [filter, setFilter] = useState(pinnedList.length ? 'pinned' : 'all')
 
   useEffect(() => {
@@ -381,6 +389,10 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
   const [pins, setPins] = useState(() => loadPins(analysis.id))
   const [showCueCards, setShowCueCards] = useState(false)
   const [showPrep, setShowPrep] = useState(false)
+  // Regenerate guard: when the candidate has pinned cards, confirm whether to
+  // carry them into the fresh set or replace everything (pins are saved by
+  // question text, so a blind regenerate would orphan them).
+  const [confirmRegen, setConfirmRegen] = useState(false)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -393,7 +405,7 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
     setQuestionsError('')
     setPins(loadPins(analysis.id))
     setShowCueCards(false)
-    if (!cached && canCall) generateQuestions()
+    if (!cached && canCall) generateQuestions({ keepPins: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [analysis.id])
 
@@ -407,13 +419,33 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
     })
   }
 
-  async function generateQuestions() {
+  // Route every "Regenerate" click through here: if there are pins, ask first.
+  function requestRegenerate() {
+    if (questionsLoading) return
+    if (pins.length > 0) setConfirmRegen(true)
+    else generateQuestions()
+  }
+
+  async function generateQuestions({ keepPins = false } = {}) {
+    setConfirmRegen(false)
     setQuestionsLoading(true)
     setQuestionsError('')
     try {
       const list = await interviewQuestions(analysis)
-      setQuestions(list)
-      cacheQuestions(analysis.id, list)
+      let next = list
+      if (keepPins && pins.length) {
+        // Carry over the pinned question objects that the new set doesn't
+        // already cover, so pinned cards keep their color and stay removable.
+        const newText = new Set(list.map(q => q.question))
+        const carried = (questions || []).filter(q => pins.includes(q.question) && !newText.has(q.question))
+        next = [...carried, ...list]
+      } else if (!keepPins && pins.length) {
+        // "Replace all" — drop the now-stale pins.
+        setPins([])
+        savePins(analysis.id, [])
+      }
+      setQuestions(next)
+      cacheQuestions(analysis.id, next)
     } catch (err) {
       setQuestionsError(err.message)
     } finally {
@@ -581,7 +613,7 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
                 questions={questions}
                 loading={questionsLoading}
                 error={questionsError}
-                onRegenerate={generateQuestions}
+                onRegenerate={requestRegenerate}
                 onRefine={refineWithCoach}
                 canGenerate={canCall}
                 pins={pins}
@@ -682,13 +714,58 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
         onTogglePin={togglePin}
         onClose={() => setShowCueCards(false)}
         loading={questionsLoading}
-        onRegenerate={generateQuestions}
+        onRegenerate={requestRegenerate}
       />
     )}
 
     {showRolodex && <InterviewRolodex onClose={() => setShowRolodex(false)} />}
 
     {showPrep && <PrepPackage analysis={analysis} onClose={() => setShowPrep(false)} onOpenSettings={onOpenSettings} onSave={onUpdate} />}
+
+    {confirmRegen && (
+      <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.45)' }} onClick={() => setConfirmRegen(false)}>
+        <div
+          className="w-full max-w-sm rounded-2xl border p-6 shadow-xl"
+          style={{ background: 'var(--bg-card)', borderColor: 'var(--border-card)' }}
+          onClick={e => e.stopPropagation()}
+        >
+          <div className="flex items-center gap-2 mb-2">
+            <Pin className="w-5 h-5" style={{ color: 'var(--accent)', fill: 'currentColor' }} />
+            <h3 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+              {t('Keep your pinned cards?')}
+            </h3>
+          </div>
+          <p className="text-sm leading-relaxed mb-5" style={{ color: 'var(--text-secondary)' }}>
+            {t('Regenerating writes a fresh set of questions. You have')} {pins.length} {pins.length === 1
+              ? t('pinned card on your board — keep it, or replace everything?')
+              : t('pinned cards on your board — keep them, or replace everything?')}
+          </p>
+          <div className="flex flex-col gap-2">
+            <button
+              onClick={() => generateQuestions({ keepPins: true })}
+              className="w-full py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
+              style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            >
+              {t('Keep pinned cards')}
+            </button>
+            <button
+              onClick={() => generateQuestions({ keepPins: false })}
+              className="w-full py-2.5 rounded-lg text-sm font-medium border transition-all hover:opacity-90"
+              style={{ ...INSET, color: 'var(--text-secondary)' }}
+            >
+              {t('Replace all')}
+            </button>
+            <button
+              onClick={() => setConfirmRegen(false)}
+              className="w-full py-2 text-xs transition-colors hover:opacity-80"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              {t('Cancel')}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
 
     </>
   )

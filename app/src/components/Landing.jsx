@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Compass, Briefcase, Users, Check, ArrowRight, Sparkles } from 'lucide-react'
+import { Compass, Briefcase, Users, Check, ArrowRight, Sparkles, Cloud } from 'lucide-react'
 import { useLang } from '../i18n.jsx'
+import { useAuth } from '../auth.jsx'
 
 // "Choose your journey" — the entry point. Routes personas 1–2 into the
 // Candidate app and persona 3 into the Recruiter workspace. Once chosen, the
@@ -100,6 +101,7 @@ function JourneyCard({ j, i, onChoose }) {
 
 export default function Landing({ onChoose, onSignIn }) {
   const { t, lang, setLang } = useLang()
+  const { user } = useAuth()
   return (
     <div className="min-h-screen">
       <header
@@ -127,9 +129,23 @@ export default function Landing({ onChoose, onSignIn }) {
               </button>
             ))}
           </div>
-          <button onClick={onSignIn} className="text-sm font-medium hover:opacity-80 transition-opacity" style={{ color: 'var(--text-header-muted)' }}>
-            {t('Sign in')}
-          </button>
+          {/* Signed in → a "Synced" cloud badge (matches the in-app GenieMenu);
+              signed out → the plain Sign in link. Both open the account modal. */}
+          {user ? (
+            <button
+              onClick={onSignIn}
+              title={t('Synced to your account')}
+              aria-label={t('Synced to your account')}
+              className="flex items-center gap-1.5 text-sm font-medium hover:opacity-80 transition-opacity"
+              style={{ color: '#6ee7b7' }}
+            >
+              <Cloud className="w-4 h-4" /> {t('Synced')}
+            </button>
+          ) : (
+            <button onClick={onSignIn} className="text-sm font-medium hover:opacity-80 transition-opacity" style={{ color: 'var(--text-header-muted)' }}>
+              {t('Sign in')}
+            </button>
+          )}
         </div>
       </header>
 
