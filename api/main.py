@@ -177,42 +177,50 @@ Scoring: 5=exceptional, 4=strong, 3=partial, 2=limited, 1=gap.
 # ── Interviewer-questions prompt ──────────────────────────────────────────────
 
 INTERVIEW_QUESTIONS_PROMPT = """\
-You are an executive interview coach. {candidate_name} is interviewing for the \
-role of {job_title} at {company}. At the end of interviews the candidate gets to \
-ask their own questions. Generate a set of thoughtful, specific questions the \
-candidate should ask the interviewer — tailored to THIS role and THIS candidate's fit.
+You are an executive interview coach prepping {candidate_name} for an interview for \
+the role of {job_title} at {company}. At the end of an interview the candidate gets to \
+ask their own questions. Generate the questions {candidate_name} should ASK the \
+interviewer — but make every question grow out of how THIS candidate matches THIS \
+specific role, so the set looks nothing like the questions you'd write for any other job.
 
-ROLE CONTEXT:
-{executive_summary}
-Overall candidate-role match: {overall_score}/100 ({overall_match_level}).
+Overall match: {overall_score}/100 ({overall_match_level}).
+The role in one line: {executive_summary}
 
-KEY RESPONSIBILITIES:
-{responsibilities}
+Here is the candidate's per-item match, split the same three ways the Job Match scoring \
+does. Anchor questions in these EXACT items by name — never fall back to generic \
+interview themes.
 
-The candidate specifically wants questions covering these themes — always include \
-at least one strong question for EACH:
-1. "Success & Impact" — what success and impact look like in this role (e.g. in the \
-   first 6-12 months), and whether there is a high performer on the team they could \
-   shadow, mimic, or learn from.
-2. "Role & Environment" — the type of industry, customers, and delivery environment \
-   they would be working in day to day.
-3. "Team & Culture" — what it is like to work in the group, who they would report to \
-   and the skip-level leader, team dynamics, and what the culture is like outside of work.
+STRENGTHS — strong match; let the candidate showcase depth and judgment here:
+{strengths}
 
-Then add 2-4 sharp "Role-Specific" questions unique to this JD that signal the \
-candidate has done their homework and is evaluating fit at a senior level. Where the \
-match is exceptional, include a question that lets the candidate probe growth or stretch; \
-where there are gaps, include a question that surfaces expectations in that area.
+GROWTH — solid but a stretch; ramping up, what good looks like, who to learn from:
+{growth}
 
-Phrase every question in the first person, the natural way a thoughtful senior candidate \
-would actually say it out loud. Avoid generic filler. 8-11 questions total.
+GAPS — weaker match; proactively surface expectations and what support exists, \
+signaling self-awareness rather than insecurity:
+{gaps}
+
+Write the questions in three segments, each tagged with its category:
+- "Strengths" (~3-4): questions that open the door for the candidate to demonstrate one \
+  of the strength items above, or probe how the team puts that strength to work.
+- "Growth" (~3-4): questions about ramping into the growth items — what success looks \
+  like in the first 6-12 months, who the high performers are to learn from, how the team \
+  supports getting there.
+- "Gaps" (~2-3): questions that name a gap area and ask how the team onboards, trains, or \
+  sets expectations there — showing the candidate is already thinking about closing it.
+
+Weight the set to the candidate's profile: a high overall match leans into Strengths and \
+Growth; a lower match needs more Gaps questions. Skip a segment only if it genuinely has \
+no items. 9-12 questions total. Phrase every question in the first person, referencing the \
+specific item by name, the natural way a thoughtful senior candidate would say it out \
+loud — no generic filler.
 
 Return ONLY valid JSON matching this exact structure:
 {{
   "questions": [
     {{
-      "category": "<Success & Impact|Role & Environment|Team & Culture|Role-Specific>",
-      "question": "<the question, first person, natural phrasing>",
+      "category": "<Strengths|Growth|Gaps>",
+      "question": "<the question, first person, names the specific item>",
       "why": "<one short sentence: what this surfaces or signals>"
     }}
   ]
@@ -595,9 +603,24 @@ async def interview_questions(request: SkillsMatchRequest):
     a = request.analysis
     meta = a.get("metadata", {})
     candidate_name = meta.get("candidateName", "Candidate")
-    resp_summary = "\n".join(
-        f"- {i['title']}" for i in a.get("responsibilities", [])[:12]
-    )
+
+    # Split into the same three score bands the Job Match uses so questions are
+    # anchored to THIS candidate-vs-role fit rather than generic interview themes.
+    items = []
+    for key in ("responsibilities", "requiredQualifications", "preferredQualifications"):
+        for i in a.get(key, []) or []:
+            title = (i.get("title") or "").strip()
+            score = i.get("userMatchScore", i.get("matchScore"))
+            if title and score is not None:
+                items.append({"title": title, "score": score})
+
+    def fmt(rows):
+        return "\n".join(f"- {r['title']}" for r in rows) if rows else "- (none stood out here)"
+
+    strengths = fmt(sorted([i for i in items if i["score"] >= 4], key=lambda r: -r["score"])[:6])
+    growth = fmt([i for i in items if i["score"] == 3][:5])
+    gaps = fmt(sorted([i for i in items if i["score"] <= 2], key=lambda r: r["score"])[:6])
+
     prompt = INTERVIEW_QUESTIONS_PROMPT.format(
         candidate_name=candidate_name,
         job_title=meta.get("jobTitle", "the role"),
@@ -605,7 +628,9 @@ async def interview_questions(request: SkillsMatchRequest):
         executive_summary=meta.get("executiveSummary", ""),
         overall_score=meta.get("overallScore", "?"),
         overall_match_level=meta.get("overallMatchLevel", "unknown"),
-        responsibilities=resp_summary,
+        strengths=strengths,
+        growth=growth,
+        gaps=gaps,
     )
     if request.lang == "pt":
         prompt += (

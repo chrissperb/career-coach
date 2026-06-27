@@ -60,7 +60,10 @@ function cacheQuestions(id, questions) {
   try { localStorage.setItem(questionsKey(id), JSON.stringify(questions)) } catch {}
 }
 
-const QUESTION_CATEGORY_ORDER = ['Success & Impact', 'Role & Environment', 'Team & Culture', 'Role-Specific']
+// Three score-based segments carried straight over from the Job Match — so a card's
+// color tells you whether the question plays to a strength, a growth area, or a gap.
+const QUESTION_CATEGORY_ORDER = ['Strengths', 'Growth', 'Gaps']
+const QUESTION_LABELS = { Strengths: 'Strength', Growth: 'Growth area', Gaps: 'Gap to close' }
 
 const STARTER_PROMPTS = [
   { label: 'Full Mock Interview', prompt: 'Let\'s do a full mock interview for this role. Start by asking me your first question.' },
@@ -73,14 +76,14 @@ const STARTER_PROMPTS = [
   { label: 'Salary & Closing', prompt: 'Help me practice salary expectations and a strong closing — including the questions I should ask at the end.' },
 ]
 
-// Post-it paper themes per question category (fixed light "sticky note" colors)
+// Post-it paper themes keyed to the Job Match score bands: green = strength (≥90),
+// blue = growth/strong (≥70), amber = gap (≥50). Same colors, so the eye carries over.
 const QUESTION_THEMES = {
-  'Success & Impact':   { bg: '#fefce8', strip: '#fbbf24', inkMed: '#78350f', inkLight: '#92400e', divider: '#fde68a' },
-  'Role & Environment': { bg: '#f0fdf4', strip: '#4ade80', inkMed: '#166534', inkLight: '#14532d', divider: '#bbf7d0' },
-  'Team & Culture':     { bg: '#fdf4ff', strip: '#c084fc', inkMed: '#581c87', inkLight: '#6b21a8', divider: '#e9d5ff' },
-  'Role-Specific':      { bg: '#eff6ff', strip: '#60a5fa', inkMed: '#1e3a8a', inkLight: '#1e40af', divider: '#bfdbfe' },
+  Strengths: { bg: '#f0fdf4', strip: '#22c55e', inkMed: '#166534', inkLight: '#14532d', divider: '#bbf7d0' },
+  Growth:    { bg: '#eff6ff', strip: '#3b82f6', inkMed: '#1e40af', inkLight: '#1e3a8a', divider: '#bfdbfe' },
+  Gaps:      { bg: '#fffbeb', strip: '#f59e0b', inkMed: '#92400e', inkLight: '#78350f', divider: '#fde68a' },
 }
-const DEFAULT_QUESTION_THEME = QUESTION_THEMES['Success & Impact']
+const DEFAULT_QUESTION_THEME = QUESTION_THEMES['Strengths']
 
 function QuestionsCarousel({ questions, loading, error, onRegenerate, onRefine, canGenerate, pins, onTogglePin }) {
   const { t } = useLang()
@@ -197,7 +200,7 @@ function QuestionsCarousel({ questions, loading, error, onRegenerate, onRefine, 
             )}
             <div className="px-6 pt-5 pb-5">
               <span className="inline-block text-xs font-bold uppercase mb-3 opacity-60" style={{ color: theme.inkMed, letterSpacing: '0.12em', paddingRight: '24px' }}>
-                {t(q.category)}
+                {t(QUESTION_LABELS[q.category] || q.category)}
               </span>
               <p className="leading-snug" style={{ color: theme.inkMed, fontFamily: 'Caveat, cursive', fontSize: '27px', fontWeight: 600 }}>
                 {q.question}
@@ -348,7 +351,7 @@ function FullscreenCueCards({ questions, pins, onTogglePin, onClose, loading, on
                   </button>
                   <div className="px-5 pt-4 pb-5">
                     <span className="inline-block text-[11px] font-bold uppercase mb-2 opacity-60" style={{ color: theme.inkMed, letterSpacing: '0.1em', paddingRight: '22px' }}>
-                      {q.category}
+                      {t(QUESTION_LABELS[q.category] || q.category)}
                     </span>
                     <p className="leading-snug" style={{ color: theme.inkMed, fontFamily: 'Caveat, cursive', fontSize: '23px', fontWeight: 600 }}>
                       {q.question}
@@ -526,22 +529,6 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
           <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>{analysis.metadata.jobTitle} {t('at')} {analysis.metadata.company}</p>
         </div>
 
-        {/* Model status — full key management lives in Settings */}
-        {IS_LOCAL ? (
-          <div className="p-3 border-b" style={{ borderColor: 'var(--border-card)' }}>
-            <span className="text-xs text-emerald-500">✓ Claude Code OAuth</span>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{t('Using your Claude Code session')}</p>
-          </div>
-        ) : (
-          <button onClick={onOpenSettings} className="w-full text-left p-3 border-b hover:opacity-80 transition-opacity" style={{ borderColor: 'var(--border-card)' }}>
-            {hasKey ? (
-              <span className="text-xs text-emerald-500">{t('Using {provider} · your key', { provider: getProvider(provider).label })}</span>
-            ) : (
-              <span className="text-xs" style={{ color: 'var(--accent-hover)' }}>{t('✦ Free tier active')}</span>
-            )}
-            <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{t('Tap to change provider or key')}</span>
-          </button>
-        )}
 
         {/* Launchers + starters */}
         <div className="flex-1 sm:overflow-y-auto p-3 space-y-1">
@@ -610,23 +597,6 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
             )
           })()}
 
-          {/* Quick Start starters are also offered in the main empty-state grid,
-              so on mobile we hide this redundant list to keep the sidebar short. */}
-          <div className="hidden sm:block space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wider mb-2 mt-1 px-1" style={{ color: 'var(--text-muted)' }}>{t('Quick Start')}</p>
-            {STARTER_PROMPTS.map(s => (
-              <button
-                key={s.label}
-                onClick={() => sendMessage(s.prompt)}
-                disabled={loading}
-                className="w-full text-left px-3 py-2.5 rounded-lg text-xs transition-colors flex items-center gap-2 group hover:opacity-90"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                <ChevronRight className="w-3 h-3 shrink-0" style={{ color: 'var(--accent)' }} />
-                {t(s.label)}
-              </button>
-            ))}
-          </div>
         </div>
 
         <div className="p-3 border-t space-y-2" style={{ borderColor: 'var(--border-card)' }}>

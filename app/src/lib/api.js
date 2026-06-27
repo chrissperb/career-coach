@@ -105,28 +105,51 @@ Include 1-2 concise resume examples and 1-2 interview tips per item. Cover only 
 Return ONLY the JSON.${ptJsonDirective()}`
 }
 
+// Split the analysis into the same three score bands the Job Match uses, so the
+// cue-card questions stay anchored to THIS candidate-vs-role fit (not generic themes).
+export function matchSegments(analysis) {
+  const items = [
+    ...(analysis.responsibilities || []),
+    ...(analysis.requiredQualifications || []),
+    ...(analysis.preferredQualifications || []),
+  ]
+    .map(i => ({ title: (i.title || '').trim(), score: i.userMatchScore ?? i.matchScore }))
+    .filter(i => i.title && i.score != null)
+  const fmt = list => list.length ? list.map(i => `- ${i.title}`).join('\n') : '- (none stood out here)'
+  return {
+    strengths: fmt(items.filter(i => i.score >= 4).sort((a, b) => b.score - a.score).slice(0, 6)),
+    growth: fmt(items.filter(i => i.score === 3).slice(0, 5)),
+    gaps: fmt(items.filter(i => i.score <= 2).sort((a, b) => a.score - b.score).slice(0, 6)),
+  }
+}
+
 export function questionsPrompt(analysis) {
-  const { metadata, responsibilities } = analysis
-  const respList = responsibilities.slice(0, 12).map(r => `- ${r.title}`).join('\n')
-  return `You are an executive interview coach. ${metadata.candidateName} is interviewing for the role of ${metadata.jobTitle} at ${metadata.company}. At the end of interviews the candidate gets to ask their own questions. Generate thoughtful, specific questions the candidate should ask the interviewer — tailored to THIS role and THIS candidate's fit.
+  const { metadata } = analysis
+  const { strengths, growth, gaps } = matchSegments(analysis)
+  return `You are an executive interview coach prepping ${metadata.candidateName} for an interview for ${metadata.jobTitle} at ${metadata.company}. At the end of an interview the candidate gets to ask their own questions. Generate the questions ${metadata.candidateName} should ASK the interviewer — but make every question grow out of how THIS candidate matches THIS specific role, so the set looks nothing like the questions you'd write for any other job.
 
-ROLE CONTEXT:
-${metadata.executiveSummary}
-Overall candidate-role match: ${metadata.overallScore}/100 (${metadata.overallMatchLevel}).
+Overall match: ${metadata.overallScore}/100 (${metadata.overallMatchLevel}).
+The role in one line: ${metadata.executiveSummary}
 
-KEY RESPONSIBILITIES:
-${respList}
+Here is the candidate's per-item match, split the same three ways the Job Match scoring does. Anchor questions in these EXACT items by name — never fall back to generic interview themes.
 
-Always include at least one strong question for EACH of these themes:
-1. "Success & Impact" — what success and impact look like in this role (first 6-12 months), and whether there is a high performer on the team they could shadow, mimic, or learn from.
-2. "Role & Environment" — the type of industry, customers, and delivery environment they would work in day to day.
-3. "Team & Culture" — what it is like to work in the group, who they would report to and the skip-level leader, team dynamics, and the culture outside of work.
+STRENGTHS — strong match; let the candidate showcase depth and judgment here:
+${strengths}
 
-Then add 2-4 sharp "Role-Specific" questions unique to this JD that show the candidate has done their homework. Where the match is exceptional, include a question probing growth or stretch; where there are gaps, surface expectations in that area.
+GROWTH — solid but a stretch; ramping up, what good looks like, who to learn from:
+${growth}
 
-Phrase every question in the first person, the natural way a thoughtful senior candidate would say it out loud. 8-11 questions total.
+GAPS — weaker match; proactively surface expectations and what support exists, signaling self-awareness rather than insecurity:
+${gaps}
+
+Write the questions in three segments, each tagged with its category:
+- "Strengths" (~3-4): questions that open the door for the candidate to demonstrate one of the strength items above, or probe how the team puts that strength to work.
+- "Growth" (~3-4): questions about ramping into the growth items — what success looks like in the first 6-12 months, who the high performers are to learn from, how the team supports getting there.
+- "Gaps" (~2-3): questions that name a gap area and ask how the team onboards, trains, or sets expectations there — showing the candidate is already thinking about how to close it.
+
+Weight the set to the candidate's profile: a high overall match leans into Strengths and Growth; a lower match needs more Gaps questions. Skip a segment only if it genuinely has no items. 9-12 questions total. Phrase every question in the first person, referencing the specific item by name, the natural way a thoughtful senior candidate would say it out loud — no generic filler. Each "why" is one short sentence on what asking it surfaces or signals for the candidate.
 ${getLang() === 'pt' ? 'Write the "question" and "why" fields in Brazilian Portuguese (pt-BR). Keep the "category" field EXACTLY as one of the English values listed below (do not translate it).\n' : ''}
-Return ONLY valid JSON: {"questions":[{"category":"<Success & Impact|Role & Environment|Team & Culture|Role-Specific>","question":"<first person>","why":"<one short sentence>"}]}
+Return ONLY valid JSON: {"questions":[{"category":"<Strengths|Growth|Gaps>","question":"<first person, names the specific item>","why":"<one short sentence>"}]}
 Return ONLY the JSON.`
 }
 

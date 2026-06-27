@@ -120,17 +120,47 @@ Produce a JSON object matching EXACTLY this structure (no markdown, just raw JSO
 
 Scoring: 5=exceptional, 4=strong, 3=partial, 2=limited, 1=gap. 1-2 concise resume examples and 1-2 short interview tips per item. Cover only the most important items: up to 7 responsibilities, 6 required, 4 preferred. Return ONLY the JSON.${ptJson(lang)}`
 }
+function matchSegments(a: any) {
+  const items = [
+    ...(a.responsibilities || []),
+    ...(a.requiredQualifications || []),
+    ...(a.preferredQualifications || []),
+  ]
+    .map((i: any) => ({ title: (i.title || '').trim(), score: i.userMatchScore ?? i.matchScore }))
+    .filter((i: any) => i.title && i.score != null)
+  const fmt = (list: any[]) => list.length ? list.map((i: any) => `- ${i.title}`).join('\n') : '- (none stood out here)'
+  return {
+    strengths: fmt(items.filter((i: any) => i.score >= 4).sort((x: any, y: any) => y.score - x.score).slice(0, 6)),
+    growth: fmt(items.filter((i: any) => i.score === 3).slice(0, 5)),
+    gaps: fmt(items.filter((i: any) => i.score <= 2).sort((x: any, y: any) => x.score - y.score).slice(0, 6)),
+  }
+}
+
 function questionsPrompt(a: any, lang?: string) {
-  const m = a.metadata, resp = (a.responsibilities || []).slice(0, 12).map((r: any) => `- ${r.title}`).join('\n')
-  return `You are an executive interview coach. ${m.candidateName} is interviewing for ${m.jobTitle} at ${m.company}. Generate thoughtful questions the candidate should ask the interviewer, tailored to THIS role.
+  const m = a.metadata, { strengths, growth, gaps } = matchSegments(a)
+  return `You are an executive interview coach prepping ${m.candidateName} for an interview for ${m.jobTitle} at ${m.company}. Generate the questions ${m.candidateName} should ASK the interviewer — but make every question grow out of how THIS candidate matches THIS specific role, so the set looks nothing like the questions you'd write for any other job.
 
-ROLE CONTEXT: ${m.executiveSummary}
-Match: ${m.overallScore}/100 (${m.overallMatchLevel}).
-KEY RESPONSIBILITIES:
-${resp}
+Overall match: ${m.overallScore}/100 (${m.overallMatchLevel}).
+The role in one line: ${m.executiveSummary}
 
-Include at least one for each theme: "Success & Impact", "Role & Environment", "Team & Culture"; then 2-4 "Role-Specific". First person, 8-11 total.
-${lang === 'pt' ? 'Write the "question" and "why" fields in Brazilian Portuguese (pt-BR). Keep the "category" field EXACTLY as one of the English values below (do not translate it).\n' : ''}Return ONLY valid JSON: {"questions":[{"category":"<Success & Impact|Role & Environment|Team & Culture|Role-Specific>","question":"","why":""}]}`
+Here is the candidate's per-item match, split the same three ways the Job Match scoring does. Anchor questions in these EXACT items by name — never fall back to generic interview themes.
+
+STRENGTHS — strong match; let the candidate showcase depth and judgment here:
+${strengths}
+
+GROWTH — solid but a stretch; ramping up, what good looks like, who to learn from:
+${growth}
+
+GAPS — weaker match; proactively surface expectations and what support exists, signaling self-awareness rather than insecurity:
+${gaps}
+
+Write the questions in three segments, tagged by category:
+- "Strengths" (~3-4): let the candidate demonstrate a strength item above, or probe how the team puts it to work.
+- "Growth" (~3-4): ramping into the growth items — what success looks like in the first 6-12 months, who to learn from, how the team supports getting there.
+- "Gaps" (~2-3): name a gap area and ask how the team onboards, trains, or sets expectations there — showing the candidate is already thinking about closing it.
+
+Weight to the profile: a high match leans into Strengths and Growth; a lower match needs more Gaps. Skip a segment only if it truly has no items. 9-12 total, first person, naming the specific item, no generic filler. Each "why" is one short sentence.
+${lang === 'pt' ? 'Write the "question" and "why" fields in Brazilian Portuguese (pt-BR). Keep the "category" field EXACTLY as one of the English values below (do not translate it).\n' : ''}Return ONLY valid JSON: {"questions":[{"category":"<Strengths|Growth|Gaps>","question":"","why":""}]}`
 }
 
 function resumePrompt(b: any) {
