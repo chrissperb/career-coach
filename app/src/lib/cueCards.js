@@ -11,17 +11,24 @@
 export const questionsKey = id => `interviewer_questions_${id}`
 export const pinsKey = id => `interviewer_pins_${id}`
 
-// Band → ordering, short label, and post-it colors (Job Match palette).
+// Band → ordering and short label (drives the eyebrow text + sort, NOT the color).
 export const QUESTION_CATEGORY_ORDER = ['Strengths', 'Growth', 'Gaps']
 export const QUESTION_LABELS = { Strengths: 'Strength', Growth: 'Growth', Gaps: 'Gap' }
-export const QUESTION_THEMES = {
-  Strengths: { bg: '#f0fdf4', strip: '#22c55e', inkMed: '#166534', inkLight: '#14532d', divider: '#bbf7d0' },
-  Growth:    { bg: '#eff6ff', strip: '#3b82f6', inkMed: '#1e40af', inkLight: '#1e3a8a', divider: '#bfdbfe' },
-  Gaps:      { bg: '#fffbeb', strip: '#f59e0b', inkMed: '#92400e', inkLight: '#78350f', divider: '#fde68a' },
-}
-export const DEFAULT_QUESTION_THEME = QUESTION_THEMES.Strengths
 
-export const themeFor = q => QUESTION_THEMES[q?.category] || DEFAULT_QUESTION_THEME
+// Post-it COLOR comes from the question's topic (theme) — the four buckets the
+// engine tags every question with — so the board always shows the full spread of
+// colors, echoing the Job Match post-it palette. (Coloring by match band instead
+// collapses a strong candidate's board to all-green, since for a high match
+// nearly every item scores as a Strength.)
+export const QUESTION_THEMES = {
+  'Success & Impact':   { bg: '#fefce8', strip: '#fbbf24', inkMed: '#78350f', inkLight: '#92400e', divider: '#fde68a' },
+  'Role & Environment': { bg: '#f0fdf4', strip: '#4ade80', inkMed: '#166534', inkLight: '#14532d', divider: '#bbf7d0' },
+  'Team & Culture':     { bg: '#fdf4ff', strip: '#c084fc', inkMed: '#581c87', inkLight: '#6b21a8', divider: '#e9d5ff' },
+  'Role-Specific':      { bg: '#eff6ff', strip: '#60a5fa', inkMed: '#1e3a8a', inkLight: '#1e40af', divider: '#bfdbfe' },
+}
+export const DEFAULT_QUESTION_THEME = QUESTION_THEMES['Success & Impact']
+
+export const themeFor = q => QUESTION_THEMES[q?.topic] || DEFAULT_QUESTION_THEME
 
 export function sortByCategory(a, b) {
   const ia = QUESTION_CATEGORY_ORDER.indexOf(a.category)

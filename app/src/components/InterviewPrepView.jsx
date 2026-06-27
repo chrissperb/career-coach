@@ -13,7 +13,7 @@ import Upskilling, { scoreBand } from './Upskilling.jsx'
 import PrepPackage, { PrepPackageCard } from './PrepPackage.jsx'
 import { loadInterviews } from '../lib/interviews.js'
 import {
-  QUESTION_CATEGORY_ORDER, QUESTION_THEMES, DEFAULT_QUESTION_THEME, cueEyebrow, sortByCategory,
+  QUESTION_CATEGORY_ORDER, themeFor, cueEyebrow, sortByCategory,
   loadPins, savePins, loadCachedQuestions, cacheQuestions,
 } from '../lib/cueCards.js'
 
@@ -91,7 +91,7 @@ function QuestionsCarousel({ questions, loading, error, onRegenerate, onRefine, 
   }
 
   const q = ordered[index]
-  const theme = QUESTION_THEMES[q.category] || DEFAULT_QUESTION_THEME
+  const theme = themeFor(q)
   const rotation = (index % 2 === 0 ? -1 : 1) * 1.1
   const pinned = pins?.includes(q.question)
 
@@ -284,7 +284,7 @@ function FullscreenCueCards({ questions, pins, onTogglePin, onClose, loading, on
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
             {shown.map((q, i) => {
-              const theme = QUESTION_THEMES[q.category] || DEFAULT_QUESTION_THEME
+              const theme = themeFor(q)
               const pinned = pins.includes(q.question)
               return (
                 <div
@@ -399,13 +399,13 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
   }, [messages])
 
   // Load cached questions + pins when switching analyses; auto-generate the first time.
-  // Questions cached before the match-band rebuild carry old theme names as their
-  // `category` (e.g. "Success & Impact") which no longer map to a band color, so
-  // they all render green. Treat such a cache as stale and regenerate it so the
-  // three band colors come back automatically — no manual "Regenerate" needed.
+  // Cards are colored by `topic` and labelled by band `category`. Any cache from
+  // an older schema (missing one or the other) would render flat/one-color, so
+  // treat it as stale and regenerate automatically — no manual "Regenerate"
+  // needed — restoring the full multi-color board.
   useEffect(() => {
     const cached = loadCachedQuestions(analysis.id)
-    const usable = cached?.some(q => QUESTION_CATEGORY_ORDER.includes(q.category)) ? cached : null
+    const usable = cached?.some(q => q.topic && QUESTION_CATEGORY_ORDER.includes(q.category)) ? cached : null
     setQuestions(usable)
     setQuestionsError('')
     setPins(loadPins(analysis.id))
