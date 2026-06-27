@@ -148,8 +148,14 @@ Write the questions in three segments, each tagged with its category:
 - "Gaps" (~2-3): questions that name a gap area and ask how the team onboards, trains, or sets expectations there — showing the candidate is already thinking about how to close it.
 
 Weight the set to the candidate's profile: a high overall match leans into Strengths and Growth; a lower match needs more Gaps questions. Skip a segment only if it genuinely has no items. 9-12 questions total. Phrase every question in the first person, referencing the specific item by name, the natural way a thoughtful senior candidate would say it out loud — no generic filler. Each "why" is one short sentence on what asking it surfaces or signals for the candidate.
-${getLang() === 'pt' ? 'Write the "question" and "why" fields in Brazilian Portuguese (pt-BR). Keep the "category" field EXACTLY as one of the English values listed below (do not translate it).\n' : ''}
-Return ONLY valid JSON: {"questions":[{"category":"<Strengths|Growth|Gaps>","question":"<first person, names the specific item>","why":"<one short sentence>"}]}
+
+Also tag each question with the single best-fit "topic" — what the question is really about:
+- "Success & Impact" — what success and impact look like (first 6-12 months), the bar, who the high performers are to learn from.
+- "Role & Environment" — the industry, customers, and day-to-day delivery environment.
+- "Team & Culture" — who they report to, the skip-level, team dynamics, and the culture.
+- "Role-Specific" — sharp specifics unique to this JD that don't fit the three above.
+${getLang() === 'pt' ? 'Write the "question" and "why" fields in Brazilian Portuguese (pt-BR). Keep the "category" and "topic" fields EXACTLY as the English values listed below (do not translate them).\n' : ''}
+Return ONLY valid JSON: {"questions":[{"category":"<Strengths|Growth|Gaps>","topic":"<Success & Impact|Role & Environment|Team & Culture|Role-Specific>","question":"<first person, names the specific item>","why":"<one short sentence>"}]}
 Return ONLY the JSON.`
 }
 

@@ -1,11 +1,12 @@
-import { useState, useEffect } from 'react'
-import { X, Plus, Trash2, Copy, Check, Download, RefreshCw, Loader2, Sparkles, ChevronRight, Linkedin, Building2, Printer, Users } from 'lucide-react'
+import { useState, useEffect, useMemo } from 'react'
+import { X, Plus, Trash2, Copy, Check, Download, RefreshCw, Loader2, Sparkles, ChevronRight, Linkedin, Building2, Printer, Users, Pin } from 'lucide-react'
 import { completeChat, prepPackageSystemPrompt } from '../lib/api.js'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { useSettings } from '../settings.jsx'
 import { useLang } from '../i18n.jsx'
 import { nameFromLinkedIn, nameFromDomain } from '../lib/contacts.js'
 import { overallScore } from '../lib/score.js'
+import { pinnedCueCards, themeFor, cueEyebrow } from '../lib/cueCards.js'
 import ScoreGauge from './ScoreGauge.jsx'
 
 // Normalize a pasted URL into an openable href (adds https:// when missing).
@@ -155,6 +156,41 @@ function MarkdownDoc({ text, links = [] }) {
   return <div>{out}</div>
 }
 
+// Pinned cue cards as post-its at the foot of the dossier — same band colors as the
+// Job Match (green strength / blue growth / amber gap) so the candidate walks in with
+// a ready "questions to ask" deck that matches the rest of the prep.
+function PinnedCueCards({ cards, t }) {
+  if (!cards.length) return null
+  return (
+    <div className="mt-9 pt-6" style={{ borderTop: '3px double #cdb277' }}>
+      <div className="flex items-center gap-2 mb-1">
+        <Pin className="w-4 h-4" style={{ color: '#9a6b1e' }} />
+        <h2 className="text-lg font-bold" style={{ color: INK_HEAD }}>{t('Pinned Question Cue Cards')}</h2>
+      </div>
+      <p className="text-sm mb-4" style={{ color: MUTED }}>
+        {t('The questions you flagged to ask — color-coded to your match: strengths, growth areas, and gaps.')}
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {cards.map((q, i) => {
+          const theme = themeFor(q)
+          return (
+            <div key={i} style={{ background: theme.bg, borderRadius: 5, boxShadow: '1px 3px 9px rgba(0,0,0,0.16)', breakInside: 'avoid', overflow: 'hidden' }}>
+              <div style={{ height: 6, background: theme.strip, opacity: 0.9 }} />
+              <div className="px-4 pt-3 pb-4">
+                <span className="inline-block text-[10px] font-bold uppercase mb-1.5" style={{ color: theme.inkMed, letterSpacing: '0.1em', opacity: 0.7 }}>
+                  {cueEyebrow(q, t)}
+                </span>
+                <p style={{ color: theme.inkMed, fontFamily: 'Caveat, cursive', fontSize: 20, fontWeight: 600, lineHeight: 1.2 }}>{q.question}</p>
+                {q.why && <p className="mt-1.5" style={{ color: theme.inkLight, fontSize: 11.5, lineHeight: 1.45, opacity: 0.85 }}>{q.why}</p>}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 // ── Landing card: a manila folder that "opens" on hover (the document inside
 // slides up) and reveals the package on click. ──
 // A manila clasp envelope (landscape, metal-clasp center) — a physical mailer,
@@ -246,6 +282,10 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
   // model's stored score only when there are no scored items.
   const pct = overallScore(analysis) ?? (typeof m.overallScore === 'number' ? m.overallScore : null)
 
+  // Cue cards the candidate pinned in Interview Prep, read on open so the dossier
+  // reflects their latest picks.
+  const pinnedCards = useMemo(() => pinnedCueCards(analysis.id), [analysis.id])
+
   const savedPlan = analysis.prepPackage || (() => { try { return localStorage.getItem(pkgKey(analysis.id)) || '' } catch { return '' } })()
   const [people, setPeople] = useState(() => analysis.prepPeople?.length ? analysis.prepPeople : loadPeople(analysis.id))
   const [clients, setClients] = useState(() => analysis.prepClients || [])
@@ -328,7 +368,22 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
     }
   }
 
-  function copy() { navigator.clipboard.writeText(plan); setCopied(true); setTimeout(() => setCopied(false), 1600) }
+  // Plan + the pinned cue cards as plain markdown, so Copy / .md match the on-screen
+  // dossier (the PDF gets the styled post-its straight from the DOM).
+  function fullMarkdown() {
+    let md = plan
+    if (pinnedCards.length) {
+      md += `\n\n## ${t('Pinned Question Cue Cards')}\n\n`
+      for (const q of pinnedCards) {
+        md += `- **${cueEyebrow(q, t)}** — ${q.question}`
+        if (q.why) md += `  \n  _${q.why}_`
+        md += '\n'
+      }
+    }
+    return md
+  }
+
+  function copy() { navigator.clipboard.writeText(fullMarkdown()); setCopied(true); setTimeout(() => setCopied(false), 1600) }
 
   const docTitle = `Interview Prep - ${(m.jobTitle || 'role')}${m.company ? ' at ' + m.company : ''}`.replace(/[\\/:*?"<>|]/g, '')
 
@@ -365,7 +420,7 @@ ${styleTags}
   }
 
   function download() {
-    const blob = new Blob([plan], { type: 'text/markdown' })
+    const blob = new Blob([fullMarkdown()], { type: 'text/markdown' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -605,6 +660,7 @@ ${styleTags}
                   <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('Continuing the package…')}
                 </p>
               )}
+              {!loading && <PinnedCueCards cards={pinnedCards} t={t} />}
             </div>
           </div>
         )}

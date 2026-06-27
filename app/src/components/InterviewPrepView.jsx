@@ -12,10 +12,10 @@ import InterviewRolodex from './InterviewRolodex.jsx'
 import Upskilling, { scoreBand } from './Upskilling.jsx'
 import PrepPackage, { PrepPackageCard } from './PrepPackage.jsx'
 import { loadInterviews } from '../lib/interviews.js'
-
-// ── Per-analysis interviewer questions: cache so each job/resume keeps its own set ──
-const questionsKey = id => `interviewer_questions_${id}`
-const pinsKey = id => `interviewer_pins_${id}`
+import {
+  QUESTION_CATEGORY_ORDER, QUESTION_THEMES, DEFAULT_QUESTION_THEME, cueEyebrow, sortByCategory,
+  loadPins, savePins, loadCachedQuestions, cacheQuestions,
+} from '../lib/cueCards.js'
 
 // Shared surface/ink styles so the warm theme tokens drive this view in BOTH
 // light and dark mode. (It previously used a fixed cool/navy palette —
@@ -23,47 +23,6 @@ const pinsKey = id => `interviewer_pins_${id}`
 // view as dark panels dropped into the light theme.)
 const SURFACE = { background: 'var(--bg-card)', borderColor: 'var(--border-card)' }
 const INSET = { background: 'var(--bg-input)', borderColor: 'var(--border-card)' }
-
-function loadPins(id) {
-  try {
-    const stored = localStorage.getItem(pinsKey(id))
-    if (stored) {
-      const parsed = JSON.parse(stored)
-      if (Array.isArray(parsed)) return parsed
-    }
-  } catch {}
-  return []
-}
-
-function savePins(id, pins) {
-  try { localStorage.setItem(pinsKey(id), JSON.stringify(pins)) } catch {}
-}
-
-function sortByCategory(a, b) {
-  const ia = QUESTION_CATEGORY_ORDER.indexOf(a.category)
-  const ib = QUESTION_CATEGORY_ORDER.indexOf(b.category)
-  return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
-}
-
-function loadCachedQuestions(id) {
-  try {
-    const stored = localStorage.getItem(questionsKey(id))
-    if (stored) {
-      const parsed = JSON.parse(stored)
-      if (Array.isArray(parsed) && parsed.length) return parsed
-    }
-  } catch {}
-  return null
-}
-
-function cacheQuestions(id, questions) {
-  try { localStorage.setItem(questionsKey(id), JSON.stringify(questions)) } catch {}
-}
-
-// Three score-based segments carried straight over from the Job Match — so a card's
-// color tells you whether the question plays to a strength, a growth area, or a gap.
-const QUESTION_CATEGORY_ORDER = ['Strengths', 'Growth', 'Gaps']
-const QUESTION_LABELS = { Strengths: 'Strength', Growth: 'Growth area', Gaps: 'Gap to close' }
 
 const STARTER_PROMPTS = [
   { label: 'Full Mock Interview', prompt: 'Let\'s do a full mock interview for this role. Start by asking me your first question.' },
@@ -75,15 +34,6 @@ const STARTER_PROMPTS = [
   { label: 'Leadership & Influence', prompt: 'Ask me about leadership, stakeholder management, and times I influenced without authority.' },
   { label: 'Salary & Closing', prompt: 'Help me practice salary expectations and a strong closing — including the questions I should ask at the end.' },
 ]
-
-// Post-it paper themes keyed to the Job Match score bands: green = strength (≥90),
-// blue = growth/strong (≥70), amber = gap (≥50). Same colors, so the eye carries over.
-const QUESTION_THEMES = {
-  Strengths: { bg: '#f0fdf4', strip: '#22c55e', inkMed: '#166534', inkLight: '#14532d', divider: '#bbf7d0' },
-  Growth:    { bg: '#eff6ff', strip: '#3b82f6', inkMed: '#1e40af', inkLight: '#1e3a8a', divider: '#bfdbfe' },
-  Gaps:      { bg: '#fffbeb', strip: '#f59e0b', inkMed: '#92400e', inkLight: '#78350f', divider: '#fde68a' },
-}
-const DEFAULT_QUESTION_THEME = QUESTION_THEMES['Strengths']
 
 function QuestionsCarousel({ questions, loading, error, onRegenerate, onRefine, canGenerate, pins, onTogglePin }) {
   const { t } = useLang()
@@ -200,7 +150,7 @@ function QuestionsCarousel({ questions, loading, error, onRegenerate, onRefine, 
             )}
             <div className="px-6 pt-5 pb-5">
               <span className="inline-block text-xs font-bold uppercase mb-3 opacity-60" style={{ color: theme.inkMed, letterSpacing: '0.12em', paddingRight: '24px' }}>
-                {t(QUESTION_LABELS[q.category] || q.category)}
+                {cueEyebrow(q, t)}
               </span>
               <p className="leading-snug" style={{ color: theme.inkMed, fontFamily: 'Caveat, cursive', fontSize: '27px', fontWeight: 600 }}>
                 {q.question}
@@ -351,7 +301,7 @@ function FullscreenCueCards({ questions, pins, onTogglePin, onClose, loading, on
                   </button>
                   <div className="px-5 pt-4 pb-5">
                     <span className="inline-block text-[11px] font-bold uppercase mb-2 opacity-60" style={{ color: theme.inkMed, letterSpacing: '0.1em', paddingRight: '22px' }}>
-                      {t(QUESTION_LABELS[q.category] || q.category)}
+                      {cueEyebrow(q, t)}
                     </span>
                     <p className="leading-snug" style={{ color: theme.inkMed, fontFamily: 'Caveat, cursive', fontSize: '23px', fontWeight: 600 }}>
                       {q.question}

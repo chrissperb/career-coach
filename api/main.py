@@ -215,11 +215,19 @@ no items. 9-12 questions total. Phrase every question in the first person, refer
 specific item by name, the natural way a thoughtful senior candidate would say it out \
 loud — no generic filler.
 
+Also tag each question with the single best-fit "topic" — what the question is really about:
+- "Success & Impact" — what success and impact look like (first 6-12 months), the bar, and \
+  who the high performers are to learn from.
+- "Role & Environment" — the industry, customers, and day-to-day delivery environment.
+- "Team & Culture" — who they report to, the skip-level leader, team dynamics, and culture.
+- "Role-Specific" — sharp specifics unique to this JD that don't fit the three above.
+
 Return ONLY valid JSON matching this exact structure:
 {{
   "questions": [
     {{
       "category": "<Strengths|Growth|Gaps>",
+      "topic": "<Success & Impact|Role & Environment|Team & Culture|Role-Specific>",
       "question": "<the question, first person, names the specific item>",
       "why": "<one short sentence: what this surfaces or signals>"
     }}
@@ -635,7 +643,7 @@ async def interview_questions(request: SkillsMatchRequest):
     if request.lang == "pt":
         prompt += (
             '\n\nWrite the "question" and "why" fields in Brazilian Portuguese '
-            '(pt-BR). Keep the "category" field EXACTLY in English.'
+            '(pt-BR). Keep the "category" and "topic" fields EXACTLY in English.'
         )
 
     try:

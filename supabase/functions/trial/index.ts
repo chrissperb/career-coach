@@ -160,7 +160,9 @@ Write the questions in three segments, tagged by category:
 - "Gaps" (~2-3): name a gap area and ask how the team onboards, trains, or sets expectations there — showing the candidate is already thinking about closing it.
 
 Weight to the profile: a high match leans into Strengths and Growth; a lower match needs more Gaps. Skip a segment only if it truly has no items. 9-12 total, first person, naming the specific item, no generic filler. Each "why" is one short sentence.
-${lang === 'pt' ? 'Write the "question" and "why" fields in Brazilian Portuguese (pt-BR). Keep the "category" field EXACTLY as one of the English values below (do not translate it).\n' : ''}Return ONLY valid JSON: {"questions":[{"category":"<Strengths|Growth|Gaps>","question":"","why":""}]}`
+
+Also tag each question with the single best-fit "topic" — what it's really about: "Success & Impact" (what success looks like, the bar, who to learn from), "Role & Environment" (industry, customers, day-to-day delivery), "Team & Culture" (who you report to, skip-level, dynamics, culture), or "Role-Specific" (sharp JD specifics that don't fit the others).
+${lang === 'pt' ? 'Write the "question" and "why" fields in Brazilian Portuguese (pt-BR). Keep the "category" and "topic" fields EXACTLY as the English values below (do not translate them).\n' : ''}Return ONLY valid JSON: {"questions":[{"category":"<Strengths|Growth|Gaps>","topic":"<Success & Impact|Role & Environment|Team & Culture|Role-Specific>","question":"","why":""}]}`
 }
 
 function resumePrompt(b: any) {
