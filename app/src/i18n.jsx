@@ -536,6 +536,26 @@ const PT = {
   'What we’re working on': 'No que vamos trabalhar',
   'Mapping out your plan…': 'Montando seu plano…',
   'Sign in or use the free tier to generate your plan.': 'Entre ou use o plano gratuito para gerar seu plano.',
+
+  // Upskilling / Growth — focus board
+  'Where to spend your time': 'Onde investir seu tempo',
+  'A stretch worth making.': 'Um desafio que vale a pena.',
+  'Your way in.': 'Seu caminho de entrada.',
+  'You’re close. A few areas stand between you and this role — pick one and start closing the distance.':
+    'Você está perto. Algumas áreas separam você desta vaga — escolha uma e comece a diminuir a distância.',
+  'Every strong hire grew into the job. Here’s where to put your energy — one area at a time, on your own clock.':
+    'Toda boa contratação cresceu para o cargo. É aqui que vale colocar sua energia — uma área de cada vez, no seu tempo.',
+  'Nothing left to close here.': 'Nada a fechar por aqui.',
+  'You’re ready — spend your prep telling your strongest stories.':
+    'Você está pronto — use o preparo para contar suas melhores histórias.',
+  'Bigger = more ground to cover.': 'Maior = mais terreno a cobrir.',
+  'Tap any area for a plan you can do on your own time.': 'Toque em qualquer área para um plano que você faz no seu tempo.',
+  'Open a self-paced plan for this area': 'Abrir um plano no seu ritmo para esta área',
+  'All focus areas': 'Todas as áreas de foco',
+  'Foundational': 'Fundamental',
+  'Developing': 'Em desenvolvimento',
+  'Almost there': 'Quase lá',
+  'Putting together your plan…': 'Montando seu plano…',
   'Expert': 'Especialista',
   'You’re an expert match for this role — no upskilling needed.':
     'Você é um match especialista para esta vaga — não precisa de capacitação.',

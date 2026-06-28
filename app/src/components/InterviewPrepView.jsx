@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
-import { Send, RefreshCw, ChevronRight, ChevronLeft, Copy, Check, Sparkles, HelpCircle, Pin, StickyNote, X, Mic, Video, GraduationCap, TrendingUp, Plus } from 'lucide-react'
+import { Send, RefreshCw, ChevronRight, ChevronLeft, Copy, Check, Sparkles, HelpCircle, Pin, StickyNote, X, Mic, Video, GraduationCap, TrendingUp } from 'lucide-react'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { chat, interviewQuestions, interviewSystemPrompt, QuotaError } from '../lib/api.js'
 import { useSettings } from '../settings.jsx'
@@ -496,11 +496,6 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
     }
   }
 
-  function reset() {
-    setMessages([])
-    setInput('')
-  }
-
   return (
     <>
     {/* Stacks on mobile (sidebar on top, chat below) so the chat isn't crushed
@@ -584,21 +579,6 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
             )
           })()}
 
-        </div>
-
-        <div className="p-3 border-t space-y-2" style={{ borderColor: 'var(--border-card)' }}>
-          {onStartNew && (
-            <button
-              onClick={onStartNew}
-              className="w-full flex items-center justify-center gap-2 text-xs font-semibold py-2.5 rounded-lg border transition-all hover:opacity-90"
-              style={{ background: 'var(--surface-card)', borderColor: 'var(--border-card)', color: 'var(--text-primary)' }}
-            >
-              <Plus className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} /> {t('New analysis')}
-            </button>
-          )}
-          <button onClick={reset} className="w-full flex items-center justify-center gap-2 text-xs transition-colors py-2 hover:opacity-80" style={{ color: 'var(--text-secondary)' }}>
-            <RefreshCw className="w-3.5 h-3.5" /> {t('New Session')}
-          </button>
         </div>
       </aside>
 

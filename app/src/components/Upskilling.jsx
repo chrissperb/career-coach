@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
-import { GraduationCap, TrendingUp, RefreshCw, Sparkles, Target, Loader2, Sprout } from 'lucide-react'
-import { chat, upskillingSystemPrompt } from '../lib/api.js'
+import { TrendingUp, Sprout, ArrowLeft, RefreshCw, Sparkles, Loader2 } from 'lucide-react'
+import { chat, upskillTopicSystemPrompt } from '../lib/api.js'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { useSettings } from '../settings.jsx'
 import { useLang } from '../i18n.jsx'
@@ -13,19 +13,35 @@ export function scoreBand(score) {
   return 'upskilling'
 }
 
-const planKey = id => `upskill_plan_${id}`
+const topicKey = (id, title) => `upskill_topic_${id}_${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 48)}`
 
-// Lowest-matching items are the gap/growth areas worth working on.
+// Lowest-matching items (score ≤3) are the areas worth working on. Deduped by
+// title, biggest gap first — these become the notes on the focus board.
 function gapsOf(analysis) {
   const all = [
     ...(analysis.responsibilities || []),
     ...(analysis.requiredQualifications || []),
     ...(analysis.preferredQualifications || []),
   ]
+  const seen = new Set()
   return all
-    .map(i => ({ title: i.title, score: i.userMatchScore ?? i.matchScore }))
-    .filter(i => i.score != null && i.score <= 3)
+    .map(i => ({ title: i.title, description: i.description, score: i.userMatchScore ?? i.matchScore }))
+    .filter(i => i.title && i.score != null && i.score <= 3)
+    .filter(i => { const k = i.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true })
     .sort((a, b) => a.score - b.score)
+}
+
+// Severity drives both the note's color and its size — bigger = more to cover.
+function severityMeta(score) {
+  if (score <= 1) return { color: '#dc2626', label: 'Foundational', size: 'clamp(30px, 5.2vw, 44px)' }
+  if (score === 2) return { color: '#d97706', label: 'Developing', size: 'clamp(25px, 4.2vw, 34px)' }
+  return { color: '#2563eb', label: 'Almost there', size: 'clamp(21px, 3.4vw, 28px)' }
+}
+
+// Deterministic, hand-pinned tilt so the board reads as placed, not generated.
+function tilt(title) {
+  const h = title.split('').reduce((a, c) => a + c.charCodeAt(0), 0)
+  return ((h % 5) - 2) * 0.8
 }
 
 // ── Light markdown → warm "coaching worksheet" rendering ──
@@ -64,6 +80,84 @@ function PlanDoc({ text, accent, streaming }) {
   return <div className={streaming ? 'typing-cursor' : ''}>{out}</div>
 }
 
+// One gap area, opened off the board into a focused, self-paced plan.
+function TopicPlan({ analysis, topic, band, canCall, onBack }) {
+  const { t } = useLang()
+  const sev = severityMeta(topic.score)
+  const [plan, setPlan] = useState(() => { try { return localStorage.getItem(topicKey(analysis.id, topic.title)) || '' } catch { return '' } })
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  async function generate() {
+    setLoading(true); setError(''); setPlan('')
+    try {
+      const text = await chat({
+        messages: [{ role: 'user', content: `Give me a focused, self-paced plan to grow in: ${topic.title}.` }],
+        systemPrompt: upskillTopicSystemPrompt(analysis, topic, band),
+        onChunk: chunk => setPlan(chunk),
+        maxTokens: 900,
+      })
+      try { localStorage.setItem(topicKey(analysis.id, topic.title), text) } catch {}
+    } catch (err) { setError(err.message) } finally { setLoading(false) }
+  }
+
+  useEffect(() => {
+    if (!plan && canCall) generate()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [topic.title])
+
+  return (
+    <div style={{ animation: 'cloudIn .35s ease both' }}>
+      <button onClick={onBack} className="inline-flex items-center gap-1.5 text-xs font-semibold mb-4 hover:opacity-80 transition-opacity" style={{ color: 'var(--text-secondary)' }}>
+        <ArrowLeft className="w-3.5 h-3.5" /> {t('All focus areas')}
+      </button>
+
+      {/* Opened note — the title in its severity color, like the card you lifted. */}
+      <div className="rounded-xl overflow-hidden mb-5" style={{ background: 'var(--surface-card)', border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-card)' }}>
+        <div style={{ height: 6, background: sev.color }} />
+        <div className="p-5 pb-4">
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full" style={{ color: sev.color, background: `color-mix(in srgb, ${sev.color} 13%, transparent)` }}>
+              {t(sev.label)}
+            </span>
+            <span className="flex items-center gap-1">
+              {[1, 2, 3, 4, 5].map(n => (
+                <span key={n} className="rounded-full" style={{ width: 5, height: 5, background: n <= topic.score ? sev.color : 'var(--track)' }} />
+              ))}
+            </span>
+          </div>
+          <h2 style={{ fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: 32, lineHeight: 1.05, color: 'var(--text-primary)' }}>{topic.title}</h2>
+        </div>
+      </div>
+
+      {!canCall ? (
+        <p className="text-sm text-center py-10" style={{ color: 'var(--text-secondary)' }}>{t('Sign in or use the free tier to generate your plan.')}</p>
+      ) : loading && !plan ? (
+        <div className="flex flex-col items-center gap-2 py-12" style={{ color: 'var(--text-secondary)' }}>
+          <Loader2 className="w-5 h-5 animate-spin" style={{ color: sev.color }} />
+          <span className="text-sm">{t('Putting together your plan…')}</span>
+        </div>
+      ) : error ? (
+        <div className="text-center py-10">
+          <p className="text-sm" style={{ color: '#dc2626' }}>{error}</p>
+          <button onClick={generate} className="mt-3 text-xs inline-flex items-center gap-1.5 hover:opacity-80" style={{ color: sev.color }}>
+            <Sparkles className="w-3.5 h-3.5" /> {t('Try again')}
+          </button>
+        </div>
+      ) : (
+        <div className="rounded-xl p-6 sm:p-7" style={{ background: 'var(--surface-card)', border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-card)' }}>
+          <PlanDoc text={plan} accent={sev.color} streaming={loading} />
+          {plan && !loading && (
+            <button onClick={generate} className="mt-5 inline-flex items-center gap-1.5 text-xs hover:opacity-80 transition-opacity" style={{ color: 'var(--text-muted)' }}>
+              <RefreshCw className="w-3.5 h-3.5" /> {t('Regenerate')}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function Upskilling({ analysis, onClose, onOpenSettings }) {
   const { t } = useLang()
   const { hasKey } = useSettings()
@@ -71,118 +165,88 @@ export default function Upskilling({ analysis, onClose, onOpenSettings }) {
   const growth = band === 'growth'
   const canCall = IS_LOCAL || hasKey || !!TRIAL_URL
   const gaps = useMemo(() => gapsOf(analysis), [analysis])
+  const [selected, setSelected] = useState(null)
 
-  const [plan, setPlan] = useState(() => { try { return localStorage.getItem(planKey(analysis.id)) || '' } catch { return '' } })
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  useEffect(() => { setSelected(null) }, [analysis.id])
 
   const Icon = growth ? TrendingUp : Sprout
   const accent = growth ? '#16a34a' : 'var(--accent)'
-  const title = growth ? t('Growth Opportunity') : t('Upskilling Plan')
-  const intro = growth
-    ? t('You already bring a lot to this role — it’s a stretch worth pursuing. Here’s how to close the remaining gaps and frame your experience with confidence.')
-    : t('This is a role to grow into. Here’s a focused, achievable path to build the missing skills and get role-ready.')
-
-  useEffect(() => {
-    setPlan(() => { try { return localStorage.getItem(planKey(analysis.id)) || '' } catch { return '' } })
-    setError('')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [analysis.id])
-
-  useEffect(() => {
-    if (!plan && canCall) generate()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [analysis.id])
-
-  async function generate() {
-    setLoading(true); setError(''); setPlan('')
-    try {
-      const text = await chat({
-        messages: [{ role: 'user', content: 'Create my upskilling plan based on the gap areas.' }],
-        systemPrompt: upskillingSystemPrompt(analysis, band),
-        onChunk: chunk => setPlan(chunk),
-        maxTokens: 2048,
-      })
-      try { localStorage.setItem(planKey(analysis.id), text) } catch {}
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const dotColor = s => (s <= 1 ? '#dc2626' : s === 2 ? '#d97706' : '#2563eb')
+  const headline = growth ? t('A stretch worth making.') : t('Your way in.')
+  const coachLine = growth
+    ? t('You’re close. A few areas stand between you and this role — pick one and start closing the distance.')
+    : t('Every strong hire grew into the job. Here’s where to put your energy — one area at a time, on your own clock.')
 
   return (
     <div className="flex-1 overflow-y-auto">
       <div className="max-w-3xl mx-auto px-6 py-8">
-        {/* Hero — a warm coaching card with a band-colored spine. */}
-        <div className="relative rounded-xl overflow-hidden mb-5" style={{ background: 'var(--surface-card)', border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-card)' }}>
-          <div className="absolute left-0 top-0 bottom-0" style={{ width: 5, background: accent }} />
-          <div className="flex items-start justify-between gap-4 p-5 pl-6">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${accent} 16%, transparent)`, color: accent }}>
-                <Icon className="w-6 h-6" />
-              </div>
-              <div>
-                <h2 style={{ fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: 30, lineHeight: 1.02, color: 'var(--text-primary)' }}>{title}</h2>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-                  {analysis.metadata?.jobTitle} · {analysis.metadata?.overallScore}% {t('match')}
-                </p>
-              </div>
-            </div>
-            {plan && !loading && (
-              <button onClick={generate} title={t('Regenerate')} className="inline-flex items-center gap-1.5 text-xs hover:opacity-80 shrink-0" style={{ color: 'var(--text-secondary)' }}>
-                <RefreshCw className="w-3.5 h-3.5" /> {t('Regenerate')}
-              </button>
-            )}
+        {/* Slim band-colored masthead — role + match, no AI block. */}
+        <div className="flex items-center gap-2.5 mb-6">
+          <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${accent} 16%, transparent)`, color: accent }}>
+            <Icon className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{growth ? t('Growth Opportunity') : t('Upskilling')}</p>
+            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>{analysis.metadata?.jobTitle} · {analysis.metadata?.overallScore}% {t('match')}</p>
           </div>
         </div>
 
-        {/* Coach's note — a handwritten aside, like a sticky on the desk. */}
-        <div className="mb-6 pl-4" style={{ borderLeft: `3px solid ${accent}` }}>
-          <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{intro}</p>
-          <p style={{ fontFamily: 'Caveat, cursive', fontSize: 17, color: accent, marginTop: 4 }}>— {t('your coach')}</p>
-        </div>
-
-        {/* What we're working on — post-it style focus chips. */}
-        {gaps.length > 0 && (
-          <div className="mb-6">
-            <p className="text-xs font-bold uppercase tracking-wider mb-2.5 flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
-              <Target className="w-3.5 h-3.5" /> {t('What we’re working on')}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {gaps.map((g, i) => (
-                <span key={i} className="text-xs px-2.5 py-1 rounded-md inline-flex items-center gap-1.5" style={{ background: 'var(--surface-tint)', border: '1px solid var(--border-tint)', color: 'var(--text-tint)' }}>
-                  <span className="rounded-full shrink-0" style={{ width: 6, height: 6, background: dotColor(g.score) }} />
-                  {g.title}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* The plan — rendered as a warm worksheet, not an AI text dump. */}
-        {!canCall ? (
-          <div className="text-center py-12">
-            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{t('Sign in or use the free tier to generate your plan.')}</p>
-          </div>
-        ) : loading && !plan ? (
-          <div className="flex flex-col items-center gap-2 py-12" style={{ color: 'var(--text-secondary)' }}>
-            <Loader2 className="w-5 h-5 animate-spin" style={{ color: accent }} />
-            <span className="text-sm">{t('Mapping out your plan…')}</span>
-          </div>
-        ) : error ? (
-          <div className="text-center py-10">
-            <p className="text-sm" style={{ color: '#dc2626' }}>{error}</p>
-            <button onClick={generate} className="mt-3 text-xs inline-flex items-center gap-1.5 hover:opacity-80" style={{ color: accent }}>
-              <Sparkles className="w-3.5 h-3.5" /> {t('Try again')}
-            </button>
-          </div>
+        {selected ? (
+          <TopicPlan analysis={analysis} topic={selected} band={band} canCall={canCall} onBack={() => setSelected(null)} />
         ) : (
-          <div className="rounded-xl p-6 sm:p-7" style={{ background: 'var(--surface-card)', border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-card)' }}>
-            <PlanDoc text={plan} accent={accent} streaming={loading} />
-          </div>
+          <>
+            {/* Directive — a quiet eyebrow + handwritten headline + one coach line. */}
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] mb-1.5" style={{ color: 'var(--text-muted)' }}>{t('Where to spend your time')}</p>
+            <h1 style={{ fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: 'clamp(34px, 6vw, 46px)', lineHeight: 1, color: accent, margin: '0 0 8px' }}>{headline}</h1>
+            <p className="text-sm leading-relaxed mb-7" style={{ color: 'var(--text-secondary)', maxWidth: 520 }}>{coachLine}</p>
+
+            {gaps.length === 0 ? (
+              <div className="rounded-xl px-6 py-12 text-center" style={{ background: 'var(--surface-card)', border: '1px solid var(--border-card)' }}>
+                <p style={{ fontFamily: 'Caveat, cursive', fontSize: 26, color: accent }}>{t('Nothing left to close here.')}</p>
+                <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>{t('You’re ready — spend your prep telling your strongest stories.')}</p>
+              </div>
+            ) : (
+              <>
+                {/* The focus board — gap areas as hand-pinned notes, sized by gap. */}
+                <div className="rounded-2xl px-5 py-9 sm:px-8 sm:py-11" style={{ background: 'var(--surface-card)', border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-card)' }}>
+                  <div className="flex flex-wrap items-center justify-center" style={{ gap: '14px 26px', rowGap: 22 }}>
+                    {gaps.map((g, i) => {
+                      const sev = severityMeta(g.score)
+                      return (
+                        <button
+                          key={g.title}
+                          onClick={() => setSelected(g)}
+                          title={t('Open a self-paced plan for this area')}
+                          className="cloud-term group relative transition-transform"
+                          style={{
+                            fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: sev.size, lineHeight: 1,
+                            color: sev.color, transform: `rotate(${tilt(g.title)}deg)`,
+                            animation: 'cloudIn .45s ease both', animationDelay: `${i * 55}ms`,
+                          }}
+                        >
+                          {g.title}
+                          <span className="cloud-underline" style={{ background: sev.color }} />
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Legend — make the encoding legible, and the invitation explicit. */}
+                <div className="flex flex-wrap items-center justify-between gap-3 mt-3 px-1">
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    {t('Bigger = more ground to cover.')} <span style={{ color: 'var(--text-secondary)' }}>{t('Tap any area for a plan you can do on your own time.')}</span>
+                  </p>
+                  <div className="flex items-center gap-3 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    {[['#dc2626', t('Foundational')], ['#d97706', t('Developing')], ['#2563eb', t('Almost there')]].map(([c, label]) => (
+                      <span key={label} className="inline-flex items-center gap-1">
+                        <span className="rounded-full" style={{ width: 7, height: 7, background: c }} /> {label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+          </>
         )}
       </div>
     </div>

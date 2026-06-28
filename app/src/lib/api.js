@@ -293,6 +293,36 @@ Write a clear, motivating, skimmable plan in PLAIN TEXT — no markdown symbols 
 Keep it tight.${getLang() === 'pt' ? ' Responda inteiramente em português (pt-BR).' : ''}`
 }
 
+// Focused, self-paced plan for ONE gap area picked off the focus board. Short and
+// actionable — the antidote to a monolithic plan dump. Streams via the generic
+// chat endpoint. `topic` is { title, description, score } (score 1-3, lower = bigger gap).
+export function upskillTopicSystemPrompt(analysis, topic, band) {
+  const m = analysis.metadata || {}
+  const standing = topic.score <= 1 ? 'a foundational gap — they are starting close to scratch here'
+    : topic.score === 2 ? 'a developing area — they have a toehold but real distance to cover'
+    : 'nearly there — a focused push closes it'
+  const framing = band === 'growth'
+    ? 'They are a strong-but-stretch fit overall, so be momentum-building: this is one of the last things between them and the role.'
+    : 'They are growing into this role, so be encouraging and concrete: a clear, doable path, never a verdict.'
+
+  return `You are ${m.candidateName || 'the candidate'}'s career-development coach, helping them prepare for ${m.jobTitle || 'this role'}${m.company ? ` at ${m.company}` : ''}.
+
+Focus on ONE area only: "${topic.title}"${topic.description ? `\nWhat the role needs here: ${topic.description}` : ''}
+Where they stand: ${standing}. ${framing}
+
+Write a short, self-paced plan they can do on their own time — encouraging, specific, and skimmable. Format as light markdown ONLY: "## " for each section header, "- " for bullets, "**bold**" for key terms. Use exactly these four sections, in order:
+## Why this matters
+One or two sentences on why this area matters for THIS role specifically.
+## Your path
+A realistic route from where they are to ready, with an honest time investment in plain terms (e.g. "a focused weekend", "2-3 evenings over a couple of weeks", "a month of practice").
+## Start here
+2-3 concrete first actions and the TYPES of resources to seek (courses, certifications, hands-on projects, communities) — name well-known, genuinely relevant options, but NEVER invent specific URLs.
+## Show it in the interview
+One honest way to frame transferable experience or early progress on this when it comes up.
+
+Keep the whole thing tight — under ~180 words.${getLang() === 'pt' ? ' Responda inteiramente em português (pt-BR).' : ''}`
+}
+
 // Interview Prep Package — one-shot, deeply-tailored Markdown game plan for the
 // role + the panel, via the generic chat endpoint (no new backend "kind").
 export function prepPackageSystemPrompt(analysis, people = [], clients = [], referrals = []) {

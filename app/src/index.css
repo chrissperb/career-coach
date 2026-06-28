@@ -221,6 +221,23 @@
 .carousel-card-in { animation: cardIn 0.22s ease; }
 @keyframes cardIn { from { opacity: 0.35; } }
 
+/* Upskilling focus board — notes settle in, lift on hover, underline grows. */
+@keyframes cloudIn { from { opacity: 0; transform: translateY(7px) scale(0.95); } }
+.cloud-term { display: inline-block; cursor: pointer; padding: 2px 2px 6px; }
+.cloud-term:hover, .cloud-term:focus-visible { transform: translateY(-3px) rotate(0deg) !important; }
+.cloud-term:focus-visible { outline: none; }
+.cloud-underline {
+  position: absolute; left: 2px; right: 2px; bottom: 1px; height: 3px; border-radius: 3px;
+  transform: scaleX(0); transform-origin: left center; opacity: 0.55;
+  transition: transform 0.25s ease;
+}
+.cloud-term:hover .cloud-underline, .cloud-term:focus-visible .cloud-underline { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) {
+  .cloud-term { animation: none !important; }
+  .cloud-term:hover, .cloud-term:focus-visible { transform: none !important; }
+  .cloud-underline { transition: none; }
+}
+
 /* Rolodex card flip (interview tracker) */
 .rolodex-flip { animation: rolodexFlip 0.4s ease; transform-origin: top center; backface-visibility: hidden; }
 @keyframes rolodexFlip {
