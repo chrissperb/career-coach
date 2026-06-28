@@ -238,6 +238,18 @@
   .cloud-underline { transition: none; }
 }
 
+/* Focus board — swipe between severity tiers: the cloud slides in from the
+   direction you moved. */
+@keyframes tierSlideR { from { opacity: 0; transform: translateX(30px); } }
+@keyframes tierSlideL { from { opacity: 0; transform: translateX(-30px); } }
+.tier-slide-r { animation: tierSlideR 0.3s ease both; }
+.tier-slide-l { animation: tierSlideL 0.3s ease both; }
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tier-slide-r, .tier-slide-l { animation: none; }
+}
+
 /* Rolodex card flip (interview tracker) */
 .rolodex-flip { animation: rolodexFlip 0.4s ease; transform-origin: top center; backface-visibility: hidden; }
 @keyframes rolodexFlip {

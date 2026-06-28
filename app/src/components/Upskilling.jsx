@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { TrendingUp, Sprout, ArrowLeft, RefreshCw, Sparkles, Loader2 } from 'lucide-react'
 import { chat, upskillTopicSystemPrompt } from '../lib/api.js'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
@@ -15,27 +15,36 @@ export function scoreBand(score) {
 
 const topicKey = (id, title) => `upskill_topic_${id}_${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 48)}`
 
-// Lowest-matching items (score ≤3) are the areas worth working on. Deduped by
-// title, biggest gap first — these become the notes on the focus board.
-function gapsOf(analysis) {
-  const all = [
-    ...(analysis.responsibilities || []),
-    ...(analysis.requiredQualifications || []),
-    ...(analysis.preferredQualifications || []),
-  ]
-  const seen = new Set()
-  return all
-    .map(i => ({ title: i.title, description: i.description, score: i.userMatchScore ?? i.matchScore }))
-    .filter(i => i.title && i.score != null && i.score <= 3)
-    .filter(i => { const k = i.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true })
-    .sort((a, b) => a.score - b.score)
-}
+// The three severity tiers — color = urgency. The horizontal order is the journey:
+// foundational (most to learn) on the left → almost there on the right.
+const TIERS = [
+  { key: 1, color: '#dc2626', label: 'Foundational' },
+  { key: 2, color: '#d97706', label: 'Developing' },
+  { key: 3, color: '#2563eb', label: 'Almost there' },
+]
+const tierKey = s => (s <= 1 ? 1 : s === 2 ? 2 : 3)
+const meta = score => TIERS.find(tr => tr.key === tierKey(score)) || TIERS[0]
+// Size encodes how central an area is to the role (must-have > duty > nice-to-have).
+const weightSize = w => (w >= 3 ? 'clamp(26px, 4.6vw, 35px)' : w === 2 ? 'clamp(23px, 3.9vw, 30px)' : 'clamp(20px, 3.3vw, 26px)')
 
-// Severity drives both the note's color and its size — bigger = more to cover.
-function severityMeta(score) {
-  if (score <= 1) return { color: '#dc2626', label: 'Foundational', size: 'clamp(30px, 5.2vw, 44px)' }
-  if (score === 2) return { color: '#d97706', label: 'Developing', size: 'clamp(25px, 4.2vw, 34px)' }
-  return { color: '#2563eb', label: 'Almost there', size: 'clamp(21px, 3.4vw, 28px)' }
+// Lowest-matching items (score ≤3) are the areas worth working on. Deduped by
+// title; tagged with a weight from their source bucket so the cloud can size them.
+function gapsOf(analysis) {
+  const buckets = [
+    ['requiredQualifications', 3],
+    ['responsibilities', 2],
+    ['preferredQualifications', 1],
+  ]
+  const seen = new Set(); const out = []
+  for (const [bucket, weight] of buckets) {
+    for (const i of (analysis[bucket] || [])) {
+      const score = i.userMatchScore ?? i.matchScore
+      if (!i.title || score == null || score > 3) continue
+      const k = i.title.toLowerCase(); if (seen.has(k)) continue; seen.add(k)
+      out.push({ title: i.title, description: i.description, score, weight })
+    }
+  }
+  return out
 }
 
 // Deterministic, hand-pinned tilt so the board reads as placed, not generated.
@@ -80,10 +89,110 @@ function PlanDoc({ text, accent, streaming }) {
   return <div className={streaming ? 'typing-cursor' : ''}>{out}</div>
 }
 
+// The focus board — swipe across severity tiers; each tier's topics are a cloud.
+function FocusBoard({ gaps, onPick, t }) {
+  const tiers = useMemo(() => TIERS
+    .map(tr => ({ ...tr, topics: gaps.filter(g => tierKey(g.score) === tr.key).sort((a, b) => b.weight - a.weight) }))
+    .filter(tr => tr.topics.length), [gaps])
+  const [idx, setIdx] = useState(0)
+  const [dir, setDir] = useState(1)
+  const startX = useRef(null)
+
+  const go = ni => {
+    const c = Math.max(0, Math.min(tiers.length - 1, ni))
+    setDir(c >= idx ? 1 : -1); setIdx(c)
+  }
+
+  useEffect(() => {
+    const onKey = e => {
+      const tag = e.target?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return
+      if (e.key === 'ArrowRight') go(idx + 1)
+      else if (e.key === 'ArrowLeft') go(idx - 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, tiers.length])
+
+  if (!tiers.length) return null
+  const safeIdx = Math.min(idx, tiers.length - 1)
+  const tier = tiers[safeIdx]
+
+  return (
+    <div>
+      {/* Divider tabs — a colored file-tab per tier, the active one flush with the panel. */}
+      <div className="flex items-end gap-1 px-1.5 overflow-x-auto no-scrollbar" role="tablist" aria-label={t('Focus tiers')}>
+        {tiers.map((tr, i) => {
+          const active = i === safeIdx
+          return (
+            <button
+              key={tr.key} role="tab" aria-selected={active} onClick={() => go(i)}
+              className="relative shrink-0 px-3.5 py-2 text-xs font-bold rounded-t-lg transition-all"
+              style={active
+                ? { color: tr.color, background: `color-mix(in srgb, ${tr.color} 9%, var(--surface-card))`, borderTop: `3px solid ${tr.color}`, borderLeft: '1px solid var(--border-card)', borderRight: '1px solid var(--border-card)', transform: 'translateY(1px)' }
+                : { color: 'var(--text-muted)', background: 'transparent', borderTop: '3px solid transparent' }}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <span className="rounded-full" style={{ width: 7, height: 7, background: tr.color, opacity: active ? 1 : 0.45 }} />
+                {t(tr.label)} <span style={{ opacity: 0.55 }}>{tr.topics.length}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Panel — the active tier's topics as a cloud, tinted that tier's color. */}
+      <div
+        className="rounded-b-2xl rounded-tr-2xl px-5 py-10 sm:px-8 sm:py-12 overflow-hidden touch-pan-y"
+        style={{ background: `color-mix(in srgb, ${tier.color} 5%, var(--surface-card))`, border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-card)' }}
+        onPointerDown={e => { startX.current = e.clientX }}
+        onPointerUp={e => {
+          if (startX.current == null) return
+          const dx = e.clientX - startX.current; startX.current = null
+          if (dx < -45) go(idx + 1); else if (dx > 45) go(idx - 1)
+        }}
+        onPointerLeave={() => { startX.current = null }}
+      >
+        <div key={safeIdx} className={dir >= 0 ? 'tier-slide-r' : 'tier-slide-l'}>
+          <div className="flex flex-wrap items-center justify-center" style={{ gap: '12px 24px', rowGap: 20 }}>
+            {tier.topics.map((g, i) => (
+              <button
+                key={g.title} onClick={() => onPick(g)} title={t('Open a self-paced plan for this area')}
+                className="cloud-term group relative transition-transform"
+                style={{
+                  fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: weightSize(g.weight), lineHeight: 1,
+                  color: tier.color, transform: `rotate(${tilt(g.title)}deg)`,
+                  animation: 'cloudIn .4s ease both', animationDelay: `${i * 45}ms`,
+                }}
+              >
+                {g.title}
+                <span className="cloud-underline" style={{ background: tier.color }} />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Legend / navigation hint. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 mt-3 px-1">
+        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+          {t('Bigger = more central to the role.')} <span style={{ color: 'var(--text-secondary)' }}>{t('Tap any area for a self-paced plan.')}</span>
+        </p>
+        {tiers.length > 1 && (
+          <p className="text-[11px] flex items-center gap-1.5 shrink-0" style={{ color: 'var(--text-muted)' }}>
+            {t('Swipe or use ← → between tiers')}
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}
+
 // One gap area, opened off the board into a focused, self-paced plan.
 function TopicPlan({ analysis, topic, band, canCall, onBack }) {
   const { t } = useLang()
-  const sev = severityMeta(topic.score)
+  const sev = meta(topic.score)
   const [plan, setPlan] = useState(() => { try { return localStorage.getItem(topicKey(analysis.id, topic.title)) || '' } catch { return '' } })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -112,7 +221,7 @@ function TopicPlan({ analysis, topic, band, canCall, onBack }) {
         <ArrowLeft className="w-3.5 h-3.5" /> {t('All focus areas')}
       </button>
 
-      {/* Opened note — the title in its severity color, like the card you lifted. */}
+      {/* Opened note — the title in its tier color, like the card you lifted. */}
       <div className="rounded-xl overflow-hidden mb-5" style={{ background: 'var(--surface-card)', border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-card)' }}>
         <div style={{ height: 6, background: sev.color }} />
         <div className="p-5 pb-4">
@@ -205,46 +314,7 @@ export default function Upskilling({ analysis, onClose, onOpenSettings }) {
                 <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>{t('You’re ready — spend your prep telling your strongest stories.')}</p>
               </div>
             ) : (
-              <>
-                {/* The focus board — gap areas as hand-pinned notes, sized by gap. */}
-                <div className="rounded-2xl px-5 py-9 sm:px-8 sm:py-11" style={{ background: 'var(--surface-card)', border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-card)' }}>
-                  <div className="flex flex-wrap items-center justify-center" style={{ gap: '14px 26px', rowGap: 22 }}>
-                    {gaps.map((g, i) => {
-                      const sev = severityMeta(g.score)
-                      return (
-                        <button
-                          key={g.title}
-                          onClick={() => setSelected(g)}
-                          title={t('Open a self-paced plan for this area')}
-                          className="cloud-term group relative transition-transform"
-                          style={{
-                            fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: sev.size, lineHeight: 1,
-                            color: sev.color, transform: `rotate(${tilt(g.title)}deg)`,
-                            animation: 'cloudIn .45s ease both', animationDelay: `${i * 55}ms`,
-                          }}
-                        >
-                          {g.title}
-                          <span className="cloud-underline" style={{ background: sev.color }} />
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                {/* Legend — make the encoding legible, and the invitation explicit. */}
-                <div className="flex flex-wrap items-center justify-between gap-3 mt-3 px-1">
-                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    {t('Bigger = more ground to cover.')} <span style={{ color: 'var(--text-secondary)' }}>{t('Tap any area for a plan you can do on your own time.')}</span>
-                  </p>
-                  <div className="flex items-center gap-3 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    {[['#dc2626', t('Foundational')], ['#d97706', t('Developing')], ['#2563eb', t('Almost there')]].map(([c, label]) => (
-                      <span key={label} className="inline-flex items-center gap-1">
-                        <span className="rounded-full" style={{ width: 7, height: 7, background: c }} /> {label}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </>
+              <FocusBoard gaps={gaps} onPick={setSelected} t={t} />
             )}
           </>
         )}
