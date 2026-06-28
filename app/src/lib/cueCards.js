@@ -40,6 +40,8 @@ const TOPIC_RULES = [
 ]
 export function topicOf(q) {
   if (q?.topic && QUESTION_THEMES[q.topic]) return q.topic
+  // Pre-rebuild cards stored the theme in `category` — honor it if so.
+  if (q?.category && QUESTION_THEMES[q.category]) return q.category
   const text = `${q?.question || ''} ${q?.why || ''}`
   for (const [topic, re] of TOPIC_RULES) if (re.test(text)) return topic
   return 'Role-Specific'
@@ -54,12 +56,15 @@ export function sortByCategory(a, b) {
 }
 
 // "Strength · Success & Impact" — band first, then the theme (which drives the
-// color). Falls back to the inferred topic so the label always agrees with the
-// card color, even when the backend omits `topic`.
+// color). The band is only prefixed when `category` is a real Strengths/Growth/
+// Gaps band; a stale card whose `category` holds a topic name (or that matches
+// the topic) shows just the single theme, never "Role-Specific · Role-Specific".
 export function cueEyebrow(q, t = (x => x)) {
-  const band = t(QUESTION_LABELS[q.category] || q.category || '')
   const topic = t(topicOf(q))
-  return topic ? `${band} · ${topic}` : band
+  const band = QUESTION_CATEGORY_ORDER.includes(q?.category)
+    ? t(QUESTION_LABELS[q.category] || q.category)
+    : ''
+  return band && band !== topic ? `${band} · ${topic}` : topic
 }
 
 export function loadPins(id) {
