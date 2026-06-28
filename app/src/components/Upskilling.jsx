@@ -121,30 +121,28 @@ function FocusBoard({ gaps, onPick, t }) {
 
   return (
     <div>
-      {/* Divider tabs — a colored file-tab per tier, the active one flush with the panel. */}
-      <div className="flex items-end gap-1 px-1.5 overflow-x-auto no-scrollbar" role="tablist" aria-label={t('Focus tiers')}>
+      {/* Tier selector — segmented control above the board. */}
+      <div className="flex items-center gap-2 mb-2.5 px-0.5 overflow-x-auto no-scrollbar" role="tablist" aria-label={t('Focus tiers')}>
         {tiers.map((tr, i) => {
           const active = i === safeIdx
           return (
             <button
               key={tr.key} role="tab" aria-selected={active} onClick={() => go(i)}
-              className="relative shrink-0 px-3.5 py-2 text-xs font-bold rounded-t-lg transition-all"
+              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
               style={active
-                ? { color: tr.color, background: `color-mix(in srgb, ${tr.color} 9%, var(--surface-card))`, borderTop: `3px solid ${tr.color}`, borderLeft: '1px solid var(--border-card)', borderRight: '1px solid var(--border-card)', transform: 'translateY(1px)' }
-                : { color: 'var(--text-muted)', background: 'transparent', borderTop: '3px solid transparent' }}
+                ? { color: tr.color, background: `color-mix(in srgb, ${tr.color} 13%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${tr.color} 38%, transparent)` }
+                : { color: 'var(--text-muted)', background: 'transparent' }}
             >
-              <span className="inline-flex items-center gap-1.5">
-                <span className="rounded-full" style={{ width: 7, height: 7, background: tr.color, opacity: active ? 1 : 0.45 }} />
-                {t(tr.label)} <span style={{ opacity: 0.55 }}>{tr.topics.length}</span>
-              </span>
+              <span className="rounded-full" style={{ width: 7, height: 7, background: tr.color, opacity: active ? 1 : 0.45 }} />
+              {t(tr.label)} <span style={{ opacity: 0.55 }}>{tr.topics.length}</span>
             </button>
           )
         })}
       </div>
 
-      {/* Panel — the active tier's topics as a cloud, tinted that tier's color. */}
+      {/* Board — a post-it whose full-width top strip carries the active tier color. */}
       <div
-        className="rounded-b-2xl rounded-tr-2xl px-5 py-10 sm:px-8 sm:py-12 overflow-hidden touch-pan-y"
+        className="rounded-2xl overflow-hidden touch-pan-y"
         style={{ background: `color-mix(in srgb, ${tier.color} 5%, var(--surface-card))`, border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-card)' }}
         onPointerDown={e => { startX.current = e.clientX }}
         onPointerUp={e => {
@@ -154,22 +152,25 @@ function FocusBoard({ gaps, onPick, t }) {
         }}
         onPointerLeave={() => { startX.current = null }}
       >
-        <div key={safeIdx} className={dir >= 0 ? 'tier-slide-r' : 'tier-slide-l'}>
-          <div className="flex flex-wrap items-center justify-center" style={{ gap: '12px 24px', rowGap: 20 }}>
-            {tier.topics.map((g, i) => (
-              <button
-                key={g.title} onClick={() => onPick(g)} title={t('Open a self-paced plan for this area')}
-                className="cloud-term group relative transition-transform"
-                style={{
-                  fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: weightSize(g.weight), lineHeight: 1,
-                  color: tier.color, transform: `rotate(${tilt(g.title)}deg)`,
-                  animation: 'cloudIn .4s ease both', animationDelay: `${i * 45}ms`,
-                }}
-              >
-                {g.title}
-                <span className="cloud-underline" style={{ background: tier.color }} />
-              </button>
-            ))}
+        <div style={{ height: 6, background: tier.color, transition: 'background .3s ease' }} />
+        <div className="px-5 py-10 sm:px-8 sm:py-12">
+          <div key={safeIdx} className={dir >= 0 ? 'tier-slide-r' : 'tier-slide-l'}>
+            <div className="flex flex-wrap items-center justify-center" style={{ gap: '12px 24px', rowGap: 20 }}>
+              {tier.topics.map((g, i) => (
+                <button
+                  key={g.title} onClick={() => onPick(g)} title={t('Open a self-paced plan for this area')}
+                  className="cloud-term group relative transition-transform"
+                  style={{
+                    fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: weightSize(g.weight), lineHeight: 1,
+                    color: tier.color, transform: `rotate(${tilt(g.title)}deg)`,
+                    animation: 'cloudIn .4s ease both', animationDelay: `${i * 45}ms`,
+                  }}
+                >
+                  {g.title}
+                  <span className="cloud-underline" style={{ background: tier.color }} />
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
