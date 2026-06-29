@@ -7,6 +7,7 @@ import { useLang } from '../i18n.jsx'
 import { nameFromLinkedIn, nameFromDomain } from '../lib/contacts.js'
 import { overallScore } from '../lib/score.js'
 import { pinnedCueCards, themeFor, cueEyebrow } from '../lib/cueCards.js'
+import { pinnedHotSeat, hsAccent } from '../lib/hotSeat.js'
 import ScoreGauge from './ScoreGauge.jsx'
 
 // Normalize a pasted URL into an openable href (adds https:// when missing).
@@ -191,6 +192,41 @@ function PinnedCueCards({ cards, t }) {
   )
 }
 
+// Pinned "Are you ready for this?" questions — the ones the candidate flagged to
+// rehearse answering. Rendered as crisp typed cards (their voice) so they read
+// distinct from the handwritten cue cards above.
+function RehearseCards({ cards, t }) {
+  if (!cards.length) return null
+  return (
+    <div className="mt-9 pt-6" style={{ borderTop: '3px double #cdb277' }}>
+      <div className="flex items-center gap-2 mb-1">
+        <Pin className="w-4 h-4" style={{ color: '#9a6b1e' }} />
+        <h2 className="text-lg font-bold" style={{ color: INK_HEAD }}>{t('Questions to rehearse')}</h2>
+      </div>
+      <p className="text-sm mb-4" style={{ color: MUTED }}>
+        {t('The questions you flagged to answer — with the angle to take when they come up.')}
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {cards.map((q, i) => {
+          const accent = hsAccent(q)
+          return (
+            <div key={i} style={{ background: '#fffefb', border: '1px solid #e7ddc7', borderRadius: 6, boxShadow: '1px 3px 9px rgba(0,0,0,0.10)', breakInside: 'avoid', overflow: 'hidden' }}>
+              <div style={{ height: 5, background: accent }} />
+              <div className="px-4 pt-3 pb-4">
+                <span className="inline-block text-[10px] font-bold uppercase mb-1.5" style={{ color: accent, letterSpacing: '0.1em' }}>
+                  {t(q.type || 'About you')}
+                </span>
+                <p style={{ color: INK_HEAD, fontFamily: "'Iowan Old Style', Georgia, serif", fontSize: 15, fontWeight: 500, lineHeight: 1.35 }}>“{q.question}”</p>
+                {q.angle && <p className="mt-2" style={{ color: MUTED, fontSize: 12, lineHeight: 1.5 }}><span style={{ fontFamily: 'Caveat, cursive', fontSize: 15, fontWeight: 700, color: accent }}>{t('Your angle')}: </span>{q.angle}</p>}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 // ── Landing card: a manila folder that "opens" on hover (the document inside
 // slides up) and reveals the package on click. ──
 // A manila clasp envelope (landscape, metal-clasp center) — a physical mailer,
@@ -285,6 +321,7 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
   // Cue cards the candidate pinned in Interview Prep, read on open so the dossier
   // reflects their latest picks.
   const pinnedCards = useMemo(() => pinnedCueCards(analysis.id), [analysis.id])
+  const rehearseCards = useMemo(() => pinnedHotSeat(analysis.id), [analysis.id])
 
   const savedPlan = analysis.prepPackage || (() => { try { return localStorage.getItem(pkgKey(analysis.id)) || '' } catch { return '' } })()
   const [people, setPeople] = useState(() => analysis.prepPeople?.length ? analysis.prepPeople : loadPeople(analysis.id))
@@ -377,6 +414,14 @@ export default function PrepPackage({ analysis, onClose, onOpenSettings, onSave 
       for (const q of pinnedCards) {
         md += `- **${cueEyebrow(q, t)}** — ${q.question}`
         if (q.why) md += `  \n  _${q.why}_`
+        md += '\n'
+      }
+    }
+    if (rehearseCards.length) {
+      md += `\n\n## ${t('Questions to rehearse')}\n\n`
+      for (const q of rehearseCards) {
+        md += `- **${t(q.type || 'About you')}** — ${q.question}`
+        if (q.angle) md += `  \n  _${t('Your angle')}: ${q.angle}_`
         md += '\n'
       }
     }
@@ -661,6 +706,7 @@ ${styleTags}
                 </p>
               )}
               {!loading && <PinnedCueCards cards={pinnedCards} t={t} />}
+              {!loading && <RehearseCards cards={rehearseCards} t={t} />}
             </div>
           </div>
         )}

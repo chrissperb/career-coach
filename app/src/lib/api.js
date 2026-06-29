@@ -465,6 +465,54 @@ export async function interviewQuestions(analysis) {
   return list
 }
 
+// ── "Are you ready for this?" — questions the candidate should be ready to ANSWER.
+// The mirror of interviewQuestions (which is what the candidate ASKS). Routed
+// through the generic completion endpoint so it needs no new backend "kind".
+export function anticipatedQuestionsPrompt(analysis) {
+  const m = analysis.metadata || {}
+  const all = [
+    ...(analysis.responsibilities || []),
+    ...(analysis.requiredQualifications || []),
+    ...(analysis.preferredQualifications || []),
+  ]
+  const score = i => i.userMatchScore ?? i.matchScore
+  const strengths = all.filter(i => score(i) >= 4).slice(0, 6).map(i => `- ${i.title}`).join('\n') || '- (see résumé)'
+  const gaps = all.filter(i => score(i) <= 3).slice(0, 6).map(i => `- ${i.title}`).join('\n') || '- (none major)'
+
+  return `You are an expert interview coach prepping ${m.candidateName || 'the candidate'} for an interview for ${m.jobTitle || 'this role'}${m.company ? ` at ${m.company}` : ''}. Generate the questions the INTERVIEWERS are most likely to ASK them in this loop — the ones they should walk in ready to answer.
+
+Ground every question in THIS candidate and role.
+STRENGTHS the panel will want to hear more about:
+${strengths}
+GAP / RISK areas the panel will probe:
+${gaps}
+
+Tag each question with exactly one "type", with a realistic spread across all five:
+- "About you": the opener / background / "walk me through your résumé".
+- "Behavioral": STAR-style "tell me about a time…" tied to the role's real responsibilities.
+- "Role & skills": can-you-do-the-job depth on the hard requirements above.
+- "Motivation & fit": why this role, why this company, what they're looking for.
+- "Curveball": the harder, less-expected one — usually pressure-testing a gap above, a weakness, or judgment.
+
+Weight toward this candidate: lean on Behavioral + Role & skills, and ALWAYS include at least one Curveball that names a real gap above. 10-12 questions total. Phrase each in the INTERVIEWER's voice — the natural way it'd be asked out loud, first person from the interviewer. For each also write:
+- "angle": one or two sentences coaching the candidate on how to approach the answer — concrete, second person ("Lead with…", "Anchor it in…"), referencing their real strengths/gaps where it helps.
+- "probe": a short phrase naming what the interviewer is really testing.
+
+${getLang() === 'pt' ? 'Write "question", "angle" and "probe" in Brazilian Portuguese (pt-BR). Keep the "type" field EXACTLY as the English values above.\n' : ''}Return ONLY valid JSON: {"questions":[{"type":"<About you|Behavioral|Role & skills|Motivation & fit|Curveball>","question":"<interviewer's voice>","angle":"<2nd-person coaching>","probe":"<what they're testing>"}]}`
+}
+
+export async function anticipatedQuestions(analysis) {
+  const text = await completeChat({
+    systemPrompt: anticipatedQuestionsPrompt(analysis),
+    messages: [{ role: 'user', content: 'Generate the questions I should be ready to answer, as JSON only.' }],
+    maxTokens: 1600,
+  })
+  const result = extractJson(text)
+  const list = result.questions || []
+  if (!list.length) throw new Error('No questions returned.')
+  return list
+}
+
 // ── Chat (streaming) ──────────────────────────────────────────────────────────
 
 export async function chat({ messages, systemPrompt, onChunk, maxTokens }) {

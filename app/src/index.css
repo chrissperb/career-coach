@@ -238,6 +238,30 @@
   .cloud-underline { transition: none; }
 }
 
+/* Hot Seat — the dark "stage" takeover with a spotlit, flippable question card. */
+.hs-stage {
+  background:
+    radial-gradient(ellipse 78% 52% at 50% 30%, rgba(245,217,10,0.10), transparent 62%),
+    radial-gradient(ellipse at 50% 40%, #2c2722 0%, #16130f 72%);
+}
+.hs-card-wrap { perspective: 1800px; }
+.hs-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
+  cursor: pointer;
+}
+.hs-card.is-flipped { transform: rotateY(180deg); }
+.hs-card:focus-visible { outline: 2px solid #f5d90a; outline-offset: 5px; border-radius: 16px; }
+.hs-face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border-radius: 14px; overflow: hidden;
+  box-shadow: 0 30px 60px -18px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+.hs-back { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) { .hs-card { transition: none; } }
+
 /* Focus board — swipe between severity tiers: the cloud slides in from the
    direction you moved. */
 @keyframes tierSlideR { from { opacity: 0; transform: translateX(30px); } }

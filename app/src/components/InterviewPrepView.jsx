@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { Send, RefreshCw, ChevronRight, ChevronLeft, Copy, Check, Sparkles, HelpCircle, Pin, StickyNote, X, Mic, Video, GraduationCap, TrendingUp } from 'lucide-react'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
-import { chat, interviewQuestions, interviewSystemPrompt, QuotaError } from '../lib/api.js'
+import { chat, interviewQuestions, anticipatedQuestions, interviewSystemPrompt, QuotaError } from '../lib/api.js'
 import { useSettings } from '../settings.jsx'
 import { getProvider } from '../lib/providers/index.js'
 import { useDictation, sttSupported } from '../hooks/useSpeech.js'
@@ -11,11 +11,13 @@ import InterviewMode from './InterviewMode.jsx'
 import InterviewRolodex from './InterviewRolodex.jsx'
 import Upskilling, { scoreBand } from './Upskilling.jsx'
 import PrepPackage, { PrepPackageCard } from './PrepPackage.jsx'
+import HotSeat from './HotSeat.jsx'
 import { loadInterviews } from '../lib/interviews.js'
 import {
   QUESTION_CATEGORY_ORDER, themeFor, cueEyebrow, sortByCategory,
   loadPins, savePins, loadCachedQuestions, cacheQuestions,
 } from '../lib/cueCards.js'
+import { loadHsQuestions, cacheHsQuestions, loadHsPins, saveHsPins } from '../lib/hotSeat.js'
 
 // Shared surface/ink styles so the warm theme tokens drive this view in BOTH
 // light and dark mode. (It previously used a fixed cool/navy palette —
@@ -394,6 +396,12 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
   // question text, so a blind regenerate would orphan them).
   const [confirmRegen, setConfirmRegen] = useState(false)
 
+  // ── "Are you ready for this?" — questions the candidate should ANSWER ──
+  const [hsQuestions, setHsQuestions] = useState(() => loadHsQuestions(analysis.id))
+  const [hsLoading, setHsLoading] = useState(false)
+  const [hsPins, setHsPins] = useState(() => loadHsPins(analysis.id))
+  const [showHotSeat, setShowHotSeat] = useState(false)
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
@@ -462,6 +470,40 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
     sendMessage(`At the end of my interview I'm planning to ask the interviewer: "${q}"\n\nHelp me sharpen it — is it well-targeted for this role, and suggest a stronger or more specific phrasing if useful.`)
   }
 
+  // ── Hot Seat: load cached on analysis switch, generate lazily on first open. ──
+  useEffect(() => {
+    setHsQuestions(loadHsQuestions(analysis.id))
+    setHsPins(loadHsPins(analysis.id))
+    setShowHotSeat(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [analysis.id])
+
+  async function generateHotSeat() {
+    setHsLoading(true)
+    try {
+      const list = await anticipatedQuestions(analysis)
+      setHsQuestions(list)
+      cacheHsQuestions(analysis.id, list)
+    } catch {
+      // leave the stage's empty/generate state to offer a retry
+    } finally {
+      setHsLoading(false)
+    }
+  }
+
+  function openHotSeat() {
+    setShowHotSeat(true)
+    if (!hsQuestions && !hsLoading && canCall) generateHotSeat()
+  }
+
+  function hsTogglePin(questionText) {
+    setHsPins(prev => {
+      const next = prev.includes(questionText) ? prev.filter(p => p !== questionText) : [...prev, questionText]
+      saveHsPins(analysis.id, next)
+      return next
+    })
+  }
+
   async function sendMessage(userContent) {
     if (!userContent.trim()) return
 
@@ -525,6 +567,21 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
             {t('Question Cue Cards')}
             {pins.length > 0 && (
               <span className="ml-auto text-[10px] rounded-full px-1.5 py-0.5 shrink-0" style={{ background: 'color-mix(in srgb, var(--accent) 22%, transparent)', color: 'var(--accent)' }}>{pins.length} 📌</span>
+            )}
+          </button>
+
+          {/* "Are you ready for this?" — the mirror of cue cards: questions the
+              candidate should be ready to ANSWER. Opens the dark Hot Seat stage. */}
+          <button
+            onClick={openHotSeat}
+            data-tour="hot-seat"
+            className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-medium border transition-all hover:opacity-90 flex items-center gap-2"
+            style={{ ...INSET, color: 'var(--text-primary)' }}
+          >
+            <Mic className="w-4 h-4 shrink-0" style={{ color: '#7c3aed' }} />
+            {t('Are you ready for this?')}
+            {hsPins.length > 0 && (
+              <span className="ml-auto text-[10px] rounded-full px-1.5 py-0.5 shrink-0" style={{ background: 'color-mix(in srgb, #7c3aed 20%, transparent)', color: '#7c3aed' }}>{hsPins.length} 📌</span>
             )}
           </button>
 
@@ -619,7 +676,23 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-2 w-full">
-                  {STARTER_PROMPTS.slice(0, 4).map(s => (
+                  <button
+                    onClick={() => sendMessage(STARTER_PROMPTS[0].prompt)}
+                    className="text-left px-4 py-3 rounded-xl border text-sm transition-all hover:opacity-90"
+                    style={{ ...INSET, color: 'var(--text-secondary)' }}
+                  >
+                    {t('Full Mock Interview')}
+                  </button>
+                  {/* The Hot Seat launcher — a deliberately distinct (violet) chip:
+                      not a chat starter, it opens the "Are you ready for this?" stage. */}
+                  <button
+                    onClick={openHotSeat}
+                    className="flex items-center gap-1.5 px-4 py-3 rounded-xl border text-sm font-medium transition-all hover:opacity-90"
+                    style={{ background: 'color-mix(in srgb, #7c3aed 9%, transparent)', borderColor: '#7c3aed59', color: '#7c3aed' }}
+                  >
+                    <Mic className="w-4 h-4 shrink-0" /> {t('Are you ready for this?')} 🎶
+                  </button>
+                  {[STARTER_PROMPTS[2], STARTER_PROMPTS[3]].map(s => (
                     <button
                       key={s.label}
                       onClick={() => sendMessage(s.prompt)}
@@ -700,6 +773,18 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
         onClose={() => setShowCueCards(false)}
         loading={questionsLoading}
         onRegenerate={requestRegenerate}
+      />
+    )}
+
+    {showHotSeat && (
+      <HotSeat
+        questions={hsQuestions}
+        pins={hsPins}
+        onTogglePin={hsTogglePin}
+        onClose={() => setShowHotSeat(false)}
+        loading={hsLoading}
+        onRegenerate={generateHotSeat}
+        canGenerate={canCall}
       />
     )}
 
