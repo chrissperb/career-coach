@@ -160,16 +160,16 @@ Return ONLY the JSON.`
 }
 
 export function resumePrompt({ resumeText, jd, length = 1, tailor = true, candidateName, links = [] }) {
-  const tailoring = tailor && jd
+  // Job context flows in ONLY when the candidate explicitly opts into tailoring.
+  // Otherwise the résumé is built purely from their own material.
+  const usingJob = !!(tailor && jd)
+  const tailoring = usingJob
     ? `TAILOR HARD to the target job: mirror its exact key terminology and skill phrasing, lead with the most relevant experience, and surface achievements that map to its responsibilities. Reorder and re-weight to put the strongest matches first.`
-    : `Write a strong, general-purpose resume — do not over-fit to any single posting; keep it broadly applicable.`
+    : `Write a strong, general-purpose résumé from the candidate's own material — do not tailor to any specific job or company.`
   return `You are an expert resume writer and ATS-optimization specialist. Using the candidate's source material below, write a polished, ATS-friendly resume. ${tailoring} Be truthful — use only facts present in the source; never invent employers, titles, dates, degrees, or certifications.
 
 CANDIDATE NAME: ${candidateName || '(infer from source)'}
-
-TARGET JOB DESCRIPTION:
-${jd || '(none provided — produce a strong, general version)'}
-
+${usingJob ? `\nTARGET JOB DESCRIPTION:\n${jd}\n` : ''}
 CANDIDATE SOURCE MATERIAL (one or more resumes):
 ${resumeText}
 ${links.length ? `\nLINKS TO INCLUDE IN CONTACT: ${links.join(', ')}` : ''}
@@ -180,9 +180,9 @@ Target length: ${length === 2
 
 Return ONLY valid JSON matching EXACTLY this structure (no markdown):
 {
-  "name": "", "title": "<headline aligned to the target role>", "location": "", "email": "", "phone": "",
+  "name": "", "title": "<${usingJob ? 'headline aligned to the target role' : 'professional headline drawn from their own experience'}>", "location": "", "email": "", "phone": "",
   "links": [{"label": "LinkedIn", "url": ""}],
-  "summary": "<3-4 sentence professional summary tuned to the role>",
+  "summary": "<3-4 sentence professional summary${usingJob ? ' tuned to the role' : ' from their own background'}>",
   "skills": ["<concise skill or ATS keyword>"],
   "achievements": ["<quantified achievement>"],
   "experience": [{"company": "", "role": "", "dates": "", "location": "", "bullets": ["<action + result, metrics where supported>"]}],
@@ -622,7 +622,7 @@ Design bar:
 
 Output ONLY the raw HTML document, starting with <!DOCTYPE html>. Inline all CSS in a <style> tag. No external JS, no markdown fences, no commentary.`
 
-export function bespokeWebsitePrompt({ resumeText, jd, candidateName, links = [], reference = '' }) {
+export function bespokeWebsitePrompt({ resumeText, jd, candidateName, links = [], reference = '', hasPhoto = false }) {
   return `Design and build the personal website for this candidate. Use only truthful facts from the source — never invent employers, titles, dates, or metrics.
 
 CANDIDATE NAME: ${candidateName || '(infer from source)'}
@@ -631,6 +631,9 @@ SOURCE MATERIAL:
 ${resumeText}
 ${links.length ? `\nLINKS TO INCLUDE: ${links.join(', ')}` : ''}
 ${reference ? `\nDESIGN/CONTENT REFERENCE — mirror its visual feel, tone, and structure (do NOT copy its text or facts verbatim):\n${reference.slice(0, 4000)}\n` : ''}
+${hasPhoto
+    ? 'PORTRAIT PHOTO: the candidate provided a headshot — design a tasteful place for it (hero or about). Use EXACTLY one image element for it: <img src="__CC_PHOTO__" alt="Portrait of the candidate" /> and style it to fit the design (rounded/cover). Do not add any other portrait image.'
+    : 'PORTRAIT PHOTO: none provided — do NOT include any portrait/headshot image; lean on type and layout instead.'}
 Include: a hero with name + headline, an about section, highlights/impact, experience, projects (if any), skills, education, and contact with the links. Return ONLY the full HTML document.${ptTextDirective()}`
 }
 
@@ -645,8 +648,8 @@ function extractHtmlDoc(text) {
   return t
 }
 
-export async function buildBespokeWebsite({ resumeText, jd, candidateName, links, reference }) {
-  const prompt = bespokeWebsitePrompt({ resumeText, jd, candidateName, links, reference })
+export async function buildBespokeWebsite({ resumeText, jd, candidateName, links, reference, hasPhoto }) {
+  const prompt = bespokeWebsitePrompt({ resumeText, jd, candidateName, links, reference, hasPhoto })
   if (getActiveKey()) {
     const text = await getProvider(getProviderId()).complete({
       prompt: `${SITE_DESIGN_SYSTEM}\n\n${prompt}`,

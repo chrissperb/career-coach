@@ -116,7 +116,8 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
     try {
       const resumeText = uploadedText.trim() || analysisToResume(analysis)
       const links = linkedin.trim() ? [linkedin.trim()] : []
-      const result = await buildResume({ resumeText, jd, length, tailor, candidateName: analysis.metadata?.candidateName, links })
+      // Only feed the target job when the candidate opted into "Tailor to this role".
+      const result = await buildResume({ resumeText, jd: tailor ? jd : null, length, tailor, candidateName: analysis.metadata?.candidateName, links })
       setResume(result)
       track('resume_built', { layout, length, tailor })
       // Keep the built résumé in the user's library so it can be re-applied to

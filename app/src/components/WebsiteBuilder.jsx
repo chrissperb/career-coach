@@ -91,7 +91,6 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
   const fileRef = useRef(null)
   const photoRef = useRef(null)
 
-  const jd = useMemo(() => analysisToJD(analysis), [analysis])
 
   async function onFiles(e) {
     const files = [...(e.target.files || [])].slice(0, 3 - uploads.length); e.target.value = ''
@@ -127,9 +126,10 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
           if (/^https?:\/\//i.test(ref)) { try { reference = await fetchURLText(ref) } catch { /* continue without */ } }
           else reference = ref
         }
-        // Website content is built from the résumé itself — NOT tailored to a role
-        // (unlike Resume Builder's tailor option). So no JD is passed.
-        setBespokeHtml(await buildBespokeWebsite({ resumeText, candidateName, links, reference }))
+        // Website content is built from the candidate's own material — never the
+        // selected job. We do pass whether a photo exists so the design can build
+        // a portrait spot around it (the actual photo is injected at render).
+        setBespokeHtml(await buildBespokeWebsite({ resumeText, candidateName, links, reference, hasPhoto: !!photo }))
         track('website_built', { template, bespoke, hasReference: !!reference })
       } else {
         setSite(await buildWebsite({ resumeText, candidateName, links }))
@@ -145,9 +145,13 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
   // (real content once generated, a labelled sample beforehand).
   const built = bespoke ? !!bespokeHtml : !!site
   const html = useMemo(() => {
-    if (bespoke) return bespokeHtml
-      ? withShareMeta(bespokeHtml, { name: candidateName, headline: analysis.metadata?.jobTitle })
-      : openCanvas(referenceUrl)
+    if (bespoke) {
+      if (!bespokeHtml) return openCanvas(referenceUrl)
+      // Swap the candidate's real headshot into the portrait slot the model left.
+      const withPhoto = photo ? bespokeHtml.split('__CC_PHOTO__').join(photo) : bespokeHtml
+      // Share meta stays job-agnostic — the site is about the person, not a role.
+      return withShareMeta(withPhoto, { name: candidateName })
+    }
     return renderSite(template, site || sample(analysis), { photo, variant })
   }, [bespoke, bespokeHtml, template, site, photo, variant, referenceUrl, analysis, candidateName])
 
