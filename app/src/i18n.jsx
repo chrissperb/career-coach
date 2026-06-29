@@ -575,6 +575,7 @@ const PT = {
   'Really asking': 'O que querem saber',
   '← → to move · space to flip': '← → para navegar · espaço para virar',
   'Question': 'Pergunta',
+  'watching': 'observando',
   'Open a self-paced plan for this area': 'Abrir um plano no seu ritmo para esta área',
   'All focus areas': 'Todas as áreas de foco',
   'Foundational': 'Fundamental',

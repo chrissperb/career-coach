@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { X, Mic, MicOff, SkipForward, RotateCcw, Send, Video, VideoOff, Loader2, PhoneOff, Play, Gauge, Bookmark, BookmarkCheck, Volume2, VolumeX } from 'lucide-react'
+import { X, Mic, MicOff, SkipForward, RotateCcw, Send, Video, VideoOff, Loader2, PhoneOff, Play, Gauge, Bookmark, BookmarkCheck, Volume2, VolumeX, Eye } from 'lucide-react'
 import { chat, interviewSystemPrompt, QuotaError } from '../lib/api.js'
 import { useDictation, useSpeaker, sttSupported } from '../hooks/useSpeech.js'
 import { saveInterview, companyLogo } from '../lib/interviews.js'
 import { nameFromLinkedIn, nameFromDomain } from '../lib/contacts.js'
 import { useLang } from '../i18n.jsx'
+import FounderAvatar, { founderFor } from './FounderAvatar.jsx'
 
 // A small simulated panel — roles are generic so it fits any job.
 const INTERVIEWERS = [
@@ -15,11 +16,13 @@ const INTERVIEWERS = [
 
 const initials = name => name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
 
-function spokenSystemPrompt(analysis) {
+function spokenSystemPrompt(analysis, founder) {
   return `${interviewSystemPrompt(analysis)}
 
 IMPORTANT — SPOKEN INTERVIEW MODE:
-This is a live, spoken mock interview being read aloud. Keep every turn short and natural to hear — at most 2-4 sentences. Ask exactly ONE question per turn. After the candidate answers, give one brief sentence of feedback, then ask your next question. Do not use bullet points, lists, or markdown — speak in flowing sentences only.`
+This is a live, spoken mock interview being read aloud. Keep every turn short and natural to hear — at most 2-4 sentences. Ask exactly ONE question per turn. After the candidate answers, give one brief sentence of feedback, then ask your next question. Do not use bullet points, lists, or markdown — speak in flowing sentences only.${founder ? `
+
+IN THE ROOM: ${founder.name}, the company's legendary founder, is sitting in on this panel, observing quietly. Now and then — not every turn — an interviewer may glance their way or invoke ${founder.name.split(' ')[0]}'s known standards to raise the stakes ("${founder.name.split(' ')[0]} would want to know…"). Keep it natural and rare; never break character or speak as them directly.` : ''}`
 }
 
 function Avatar({ person, active }) {
@@ -74,6 +77,7 @@ export default function InterviewMode({ analysis, onClose }) {
   const streamRef = useRef(null)
 
   const { t } = useLang()
+  const founder = founderFor(analysis.metadata?.company)
   const speaker = useSpeaker()
   const dictation = useDictation({
     onResult: text => setAnswer(prev => (prev ? prev.trimEnd() + ' ' : '') + text.trim()),
@@ -123,7 +127,7 @@ export default function InterviewMode({ analysis, onClose }) {
     try {
       const full = await chat({
         messages: newMessages,
-        systemPrompt: spokenSystemPrompt(analysis),
+        systemPrompt: spokenSystemPrompt(analysis, founder),
         onChunk: t => setCaption(t),
         maxTokens: 400, // turns are 2-4 sentences — a tight cap keeps the wait short
       })
@@ -141,7 +145,7 @@ export default function InterviewMode({ analysis, onClose }) {
         : err.message)
       setPhase('answering')
     }
-  }, [messages, analysis, speaker, dictation, rate])
+  }, [messages, analysis, speaker, dictation, rate, founder])
 
   function begin() {
     startRef.current = Date.now()
@@ -273,6 +277,22 @@ export default function InterviewMode({ analysis, onClose }) {
           </button>
         </div>
       </div>
+
+      {/* CEO in the room — the company's legendary founder, watching from the
+          corner. A "|" sets them apart from the three panelists on the stage. */}
+      {founder && (
+        <div className="absolute right-4 sm:right-6 z-20 flex items-stretch gap-3" style={{ top: 60 }}>
+          <div className="w-px self-stretch my-1" style={{ background: 'rgba(255,255,255,0.16)' }} />
+          <div className="flex flex-col items-center gap-1">
+            <div className="relative">
+              <FounderAvatar founder={founder} size={54} />
+              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[8px] font-extrabold tracking-wide px-1.5 py-[1px] rounded-full" style={{ background: '#f5d90a', color: '#1a1500' }}>CEO</span>
+            </div>
+            <span className="text-[10px] font-semibold text-slate-200 leading-tight max-w-[78px] text-center">{founder.name}</span>
+            <span className="flex items-center gap-1 text-[9px] text-slate-400"><Eye className="w-2.5 h-2.5" /> {t('watching')}</span>
+          </div>
+        </div>
+      )}
 
       {/* Stage */}
       <div className="flex-1 flex flex-col items-center justify-center px-6 gap-8 min-h-0">
