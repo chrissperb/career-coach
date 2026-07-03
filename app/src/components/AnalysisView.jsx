@@ -127,11 +127,14 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
               it — moving on reads as the natural next step from the score. */}
           {/* The single-line button is the column's widest element; everything
               else centers on it, so the CTA never wraps in either language. */}
-          <div className="shrink-0 flex flex-col items-center gap-3 text-center">
+          {/* On sm+ the column stretches to the card's full height and spreads
+              gauge → tagline → CTA, so it balances the taller right column
+              instead of clumping at the top with dead space below. */}
+          <div className="shrink-0 flex flex-col items-center gap-3 text-center sm:self-stretch sm:justify-between">
             <div data-tour="gauge"><ScoreGauge score={overallScore} /></div>
             {onPrep && (
               <>
-                <span style={{ fontFamily: 'Caveat, cursive', fontSize: '17px', color: 'var(--text-secondary)', lineHeight: 1.3, textWrap: 'balance' }}>
+                <span className="sm:flex-1 sm:flex sm:items-center" style={{ fontFamily: 'Caveat, cursive', fontSize: '17px', color: 'var(--text-secondary)', lineHeight: 1.3, textWrap: 'balance' }}>
                   {overallScore >= 85 ? t('strong fit — now get ready to win it')
                     : overallScore >= 70 ? t('solid fit — let’s get you interview-ready')
                     : t('close the gaps, then prep to impress')}
