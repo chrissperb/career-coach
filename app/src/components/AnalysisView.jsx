@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Building2, Calendar, MapPin, Search, ExternalLink, GraduationCap, TrendingUp, ChevronRight, ArrowRight } from 'lucide-react'
+import { Building2, Calendar, MapPin, Search, ExternalLink, GraduationCap, TrendingUp, ChevronRight, ArrowRight, FileText, X } from 'lucide-react'
 import AssessmentCard from './AssessmentCard.jsx'
 import ScoreGauge from './ScoreGauge.jsx'
 import { getScoreConfig } from './ScoreBadge.jsx'
@@ -61,6 +61,7 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [scoreFilter, setScoreFilter] = useState('all')
   const [search, setSearch] = useState('')
+  const [showJD, setShowJD] = useState(false)
 
   // Defensive defaults — a partial/malformed analysis (e.g. a JD that produced
   // an incomplete result) must never crash the whole app with a missing array.
@@ -122,7 +123,27 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
       <div style={paperCard} className="p-6 relative overflow-hidden" data-tour="summary">
         {isSample && <SampleStamp />}
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 sm:gap-8 relative">
-          <div data-tour="gauge" className="shrink-0"><ScoreGauge score={overallScore} /></div>
+          {/* Left column: the score ring, with the interview handoff right under
+              it — moving on reads as the natural next step from the score. */}
+          <div className="shrink-0 flex flex-col items-center gap-2.5 text-center" style={{ width: 176 }}>
+            <div data-tour="gauge"><ScoreGauge score={overallScore} /></div>
+            {onPrep && (
+              <>
+                <span style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-secondary)', lineHeight: 1.25 }}>
+                  {overallScore >= 85 ? t('strong fit — now get ready to win it')
+                    : overallScore >= 70 ? t('solid fit — let’s get you interview-ready')
+                    : t('close the gaps, then prep to impress')}
+                </span>
+                <button
+                  onClick={onPrep}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-90 whitespace-nowrap"
+                  style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                >
+                  {t('Prep for this interview')} <ArrowRight className="w-4 h-4" />
+                </button>
+              </>
+            )}
+          </div>
 
           <div className="flex-1 min-w-0 w-full text-center sm:text-left">
             <div className="flex items-start justify-between gap-4">
@@ -170,6 +191,18 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
                     <ExternalLink className="w-3 h-3" /> {t('View posting')}
                   </a>
                 )}
+                {/* JD arrived as a PDF (no link to point back to) — reopen the
+                    captured text the same way a fetched posting offers its URL. */}
+                {!metadata.jobUrl && analysis?.sourceJD && (
+                  <button
+                    onClick={() => setShowJD(true)}
+                    className="text-xs inline-flex items-center gap-1 hover:underline transition-colors"
+                    style={{ color: '#0369a1' }}
+                    title={t('Reopen the job description you provided')}
+                  >
+                    <FileText className="w-3 h-3" /> {t('View job description')}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -208,25 +241,6 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
               <StatBar label="Required Quals" items={requiredQualifications} />
               <StatBar label="Preferred Quals" items={preferredQualifications} />
             </div>
-
-            {/* Analysis → Interview Prep handoff — makes moving on feel like the
-                next step, not a tab jump (the job context persists). */}
-            {onPrep && (
-              <div className="flex items-center justify-center sm:justify-end gap-3 flex-wrap mt-5 pt-4" style={{ borderTop: '1px dashed var(--border-card)' }}>
-                <span style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-secondary)' }}>
-                  {overallScore >= 85 ? t('strong fit — now get ready to win it')
-                    : overallScore >= 70 ? t('solid fit — let’s get you interview-ready')
-                    : t('close the gaps, then prep to impress')}
-                </span>
-                <button
-                  onClick={onPrep}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
-                  style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                >
-                  {t('Prep for this interview')} <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -313,6 +327,46 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
               dataTour={idx === 0 ? 'assessment-card' : undefined}
             />
           ))}
+        </div>
+      )}
+
+      {/* Captured job description viewer — for JDs that came in as a PDF. */}
+      {showJD && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+          style={{ background: 'rgba(10,7,4,0.6)', backdropFilter: 'blur(2px)' }}
+          onClick={() => setShowJD(false)}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            className="w-full flex flex-col overflow-hidden"
+            style={{ maxWidth: 720, maxHeight: '85vh', background: 'var(--bg-card)', border: '1px solid var(--border-card)', borderRadius: '10px', boxShadow: '0 12px 40px rgba(0,0,0,0.35)' }}
+          >
+            <div className="flex items-center justify-between gap-3 px-5 py-3.5 shrink-0" style={{ borderBottom: '1px solid var(--border-card)' }}>
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{t('Job description')}</h3>
+                  <p className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
+                    {metadata.jdFileName || `${metadata.jobTitle || ''}${metadata.company ? ` · ${metadata.company}` : ''}`}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowJD(false)}
+                aria-label={t('Close')}
+                className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 hover:opacity-80"
+                style={{ background: 'var(--bg-input)', border: '1px solid var(--border-card)', color: 'var(--text-secondary)' }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="overflow-y-auto px-5 py-4">
+              <pre className="whitespace-pre-wrap text-sm leading-relaxed" style={{ color: 'var(--text-secondary)', fontFamily: 'inherit' }}>
+                {analysis.sourceJD}
+              </pre>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -613,6 +613,7 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
           {band === 'expert' ? (
             <button
               disabled
+              data-tour="upskilling"
               title={t('You’re an expert match for this role — no upskilling needed.')}
               className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold border opacity-50 cursor-not-allowed flex items-center gap-2"
               style={{ ...INSET, color: 'var(--text-secondary)' }}
@@ -627,6 +628,7 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
             return (
               <button
                 onClick={() => setPanel('upskilling')}
+                data-tour="upskilling"
                 className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 hover:opacity-90"
                 style={{ background: `${accent}1f`, border: `1px solid ${accent}55`, color: accent }}
               >
@@ -690,7 +692,7 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
                     className="flex items-center gap-1.5 px-4 py-3 rounded-xl border text-sm font-medium transition-all hover:opacity-90"
                     style={{ background: 'color-mix(in srgb, #7c3aed 9%, transparent)', borderColor: '#7c3aed59', color: '#7c3aed' }}
                   >
-                    <Mic className="w-4 h-4 shrink-0" /> {t('Are you ready for this?')} 🎶
+                    <Mic className="w-4 h-4 shrink-0" /> {t('Are you ready for this?')}
                   </button>
                   {[STARTER_PROMPTS[2], STARTER_PROMPTS[3]].map(s => (
                     <button

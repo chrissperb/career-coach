@@ -101,6 +101,18 @@ const PT = {
   'Practice live': 'Pratique ao vivo',
   'Interview Mode puts you on camera with AI interviewers who ask questions out loud — answer by voice, just like the real thing.':
     'O Modo Entrevista coloca você na câmera com entrevistadores de IA que fazem perguntas em voz alta — responda falando, como em uma entrevista real.',
+  'The questions coming your way': 'As perguntas que vêm por aí',
+  '“Are you ready for this?” flips the table: the questions they’ll likely ask YOU, one card at a time — tap to see your best angle on the back.':
+    '"Preparado para essa?" vira o jogo: as perguntas que provavelmente farão a VOCÊ, um cartão de cada vez — toque para ver seu melhor ângulo no verso.',
+  'Close your gaps': 'Feche suas lacunas',
+  'Upskilling turns your weaker matches into a focus board — swipe across severity tiers and build a plan to get role-ready.':
+    'O Upskilling transforma seus pontos fracos em um painel de foco — navegue pelos níveis de severidade e monte um plano para ficar pronto para a vaga.',
+  'Your Special Delivery dossier': 'Seu dossiê "Entrega Especial"',
+  'The Prep Package: add who you’re meeting and get a tailored game plan you can review right before the call.':
+    'O Pacote de Preparação: adicione com quem você vai falar e receba um plano de jogo sob medida para revisar antes da conversa.',
+  'Build your résumé & website': 'Construa seu currículo e site',
+  'The Builder writes an ATS-ready résumé (pick layout, color, and tailoring) and a personal website from the same material. Everything you build lands in your saved résumés.':
+    'O Construtor escreve um currículo pronto para ATS (escolha layout, cor e personalização) e um site pessoal a partir do mesmo material. Tudo o que você constrói fica nos seus currículos salvos.',
   'Analyze your own': 'Analise a sua própria',
   'When you are ready, paste a job description and your resume here to generate your own analysis.':
     'Quando estiver pronto, cole uma descrição de vaga e seu currículo aqui para gerar sua própria análise.',
@@ -400,6 +412,9 @@ const PT = {
   'Paste your résumé, or upload up to 3 files below.': 'Cole seu currículo ou envie até 3 arquivos abaixo.',
   'Could not read {file}.': 'Não foi possível ler {file}.',
   'LinkedIn URL': 'URL do LinkedIn',
+  'LinkedIn or personal website URL': 'URL do LinkedIn ou do site pessoal',
+  'View job description': 'Ver descrição da vaga',
+  'Reopen the job description you provided': 'Reabrir a descrição da vaga que você enviou',
   'Starting Block': 'Ponto de Partida',
   'Source & links for your résumé': 'Fonte e links do seu currículo',
   'Tailoring': 'Personalização',
@@ -419,12 +434,12 @@ const PT = {
   'The gauge is your overall fit. Work each post-it card: adjust the score dots, open a card for resume evidence and talking points, and jot notes — it all saves.': 'O medidor mostra seu encaixe geral. Trabalhe cada cartão: ajuste os pontos de pontuação, abra um cartão para ver as evidências do currículo e os pontos de discussão, e faça anotações — tudo é salvo.',
   'Then head to Interview Prep →': 'Depois vá para a Preparação para Entrevista →',
   'Prep like the real thing': 'Prepare-se como no dia real',
-  'Pin the smartest questions as cue cards, build your Prep Package dossier, then practice live on camera in Interview Mode.': 'Fixe as melhores perguntas como cartões, monte seu dossiê do Pacote de Preparação e pratique ao vivo na câmera no Modo Entrevista.',
+  'Pin the smartest questions as cue cards, flip through “Are you ready for this?” to drill the questions coming your way, build your Prep Package dossier, then practice live on camera in Interview Mode.':
+    'Fixe as melhores perguntas como cartões, passe pelo "Preparado para essa?" para treinar as perguntas que vêm por aí, monte seu dossiê do Pacote de Preparação e pratique ao vivo na câmera no Modo Entrevista.',
   'Try a live mock interview': 'Faça uma simulação de entrevista ao vivo',
-  'Analyze your own role': 'Analise sua própria vaga',
-  'Paste a job description and your résumé (or pick a saved one), then generate. Your new analysis lands at the top of the picker.': 'Cole uma descrição de vaga e seu currículo (ou escolha um salvo) e gere. Sua nova análise aparece no topo do seletor.',
-  'Take it further': 'Vá além',
-  'Tailor an ATS résumé to this exact role, spin up a personal website, or switch to Recruiter Mode to work across candidates.': 'Personalize um currículo ATS para esta vaga, crie um site pessoal ou use o Modo Recrutador para trabalhar com vários candidatos.',
+  'Start in the Starting Block: upload your best résumé or pick a saved one, add your LinkedIn or personal site. Choose a layout, color, and whether to tailor to this role, then Generate. The Website Builder on the left turns the same story into a personal site.':
+    'Comece pelo Ponto de Partida: envie seu melhor currículo ou escolha um salvo, adicione seu LinkedIn ou site pessoal. Escolha layout, cor e se quer personalizar para esta vaga, e depois clique em Gerar. O Construtor de Site à esquerda transforma a mesma história em um site pessoal.',
+  'Generate, review, download': 'Gere, revise, baixe',
   'Dismiss tip': 'Dispensar dica',
 
   // Website builder — bespoke / reference / publish

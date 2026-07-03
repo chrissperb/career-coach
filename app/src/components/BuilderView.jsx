@@ -35,7 +35,7 @@ export default function BuilderView({ analysis, onOpenSettings }) {
           <h2 style={{ margin: 0, fontFamily: 'var(--font-body)', fontSize: 17, fontWeight: 700, color: 'var(--text-primary)' }}>{t('Builder')}</h2>
         </div>
 
-        <div className="flex flex-col gap-2" style={{ marginBottom: 18 }}>
+        <div className="flex flex-col gap-2" style={{ marginBottom: 18 }} data-tour="builder-tools">
           {TOOLS.map(({ id, label, Icon, tint }) => {
             const on = tool === id
             return (

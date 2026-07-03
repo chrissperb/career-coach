@@ -16,16 +16,13 @@ const TIPS = {
   },
   interview: {
     title: 'Prep like the real thing',
-    body: 'Pin the smartest questions as cue cards, build your Prep Package dossier, then practice live on camera in Interview Mode.',
+    body: 'Pin the smartest questions as cue cards, flip through “Are you ready for this?” to drill the questions coming your way, build your Prep Package dossier, then practice live on camera in Interview Mode.',
     cta: 'Try a live mock interview',
   },
-  new: {
-    title: 'Analyze your own role',
-    body: 'Paste a job description and your résumé (or pick a saved one), then generate. Your new analysis lands at the top of the picker.',
-  },
-  pro: {
-    title: 'Take it further',
-    body: 'Tailor an ATS résumé to this exact role, spin up a personal website, or switch to Recruiter Mode to work across candidates.',
+  builder: {
+    title: 'Build your résumé & website',
+    body: 'Start in the Starting Block: upload your best résumé or pick a saved one, add your LinkedIn or personal site. Choose a layout, color, and whether to tailor to this role, then Generate. The Website Builder on the left turns the same story into a personal site.',
+    cta: 'Generate, review, download',
   },
 }
 

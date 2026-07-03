@@ -15,9 +15,9 @@ export default function StartingBlock({ uploads = [], fileRef, onFiles, onPickSa
     <div style={card} className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <label className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>{t('Starting Block')}</label>
-        <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-          {uploads.length ? t('Using uploaded résumé') : t('Using this analysis')}
-        </span>
+        {uploads.length > 0 && (
+          <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{t('Using uploaded résumé')}</span>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -34,7 +34,7 @@ export default function StartingBlock({ uploads = [], fileRef, onFiles, onPickSa
         <input ref={fileRef} type="file" accept=".pdf,.txt" multiple onChange={onFiles} className="hidden" />
       </div>
 
-      <input value={linkedin} onChange={e => setLinkedin(e.target.value)} placeholder={t('LinkedIn URL')}
+      <input value={linkedin} onChange={e => setLinkedin(e.target.value)} placeholder={t('LinkedIn or personal website URL')}
         className="w-full text-sm px-3 py-2" style={input} />
     </div>
   )

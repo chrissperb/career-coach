@@ -245,7 +245,7 @@ function ManilaEnvelope({ className }) {
 export function PrepPackageCard({ onOpen }) {
   const { t } = useLang()
   return (
-    <button onClick={onOpen} className="group relative w-full max-w-2xl text-left" style={{ perspective: '1000px' }}>
+    <button onClick={onOpen} data-tour="prep-package" className="group relative w-full max-w-2xl text-left" style={{ perspective: '1000px' }}>
       {/* the document inside — peeks out, and slides further up on hover */}
       <div
         className="absolute inset-x-6 -top-1 h-24 rounded-t-md transition-transform duration-300 ease-out group-hover:-translate-y-6"

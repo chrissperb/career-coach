@@ -243,6 +243,7 @@ export default function NewAnalysisModal({ onClose, onComplete }) {
       parsed.metadata = parsed.metadata || {}
       parsed.metadata.analysisDate = new Date().toISOString().slice(0, 10)
       if (jd.url) parsed.metadata.jobUrl = jd.url
+      if (jd.kind === 'pdf') parsed.metadata.jdFileName = jd.label
       setResult(parsed)
     } catch (err) {
       const msg = err instanceof QuotaError ? err.message : (err.message || t('Something went wrong — please try again.'))

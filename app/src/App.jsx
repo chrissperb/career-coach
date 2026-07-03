@@ -39,8 +39,12 @@ const TOUR_STEPS = [
   { target: 'filters', tab: 'analysis', title: 'Drill into the detail', body: 'Filter by responsibilities, required vs preferred quals, or score.' },
   { target: 'assessment-card', tab: 'analysis', title: 'Work each post-it card', body: 'Every requirement is a card. Adjust your own match score with the dots, see the exact resume evidence backing each one, and jot notes to prep — everything saves automatically. Tap a card to expand full detail and interview talking points.' },
   { target: 'cue-cards', tab: 'interview', title: 'Smart questions to ask', body: 'Tailored questions to ask your interviewer. Pin your favorites as cue cards for the actual call.' },
+  { target: 'hot-seat', tab: 'interview', title: 'The questions coming your way', body: '“Are you ready for this?” flips the table: the questions they’ll likely ask YOU, one card at a time — tap to see your best angle on the back.' },
   { target: 'interview-mode', tab: 'interview', title: 'Practice live', body: 'Interview Mode puts you on camera with AI interviewers who ask questions out loud — answer by voice, just like the real thing.' },
-  { target: 'new-analysis-btn', title: 'Analyze your own', body: 'Start a new analysis anytime from here — drop in a job post and your résumé, and we’ll score the fit.' },
+  { target: 'upskilling', tab: 'interview', title: 'Close your gaps', body: 'Upskilling turns your weaker matches into a focus board — swipe across severity tiers and build a plan to get role-ready.' },
+  { target: 'prep-package', tab: 'interview', title: 'Your Special Delivery dossier', body: 'The Prep Package: add who you’re meeting and get a tailored game plan you can review right before the call.' },
+  { target: 'builder-tools', tab: 'builder', title: 'Build your résumé & website', body: 'The Builder writes an ATS-ready résumé (pick layout, color, and tailoring) and a personal website from the same material. Everything you build lands in your saved résumés.' },
+  { target: 'new-analysis-btn', tab: 'analysis', title: 'Analyze your own', body: 'Start a new analysis anytime from here — drop in a job post and your résumé, and we’ll score the fit.' },
 ]
 
 // Repair any partial/malformed analysis so a missing array can't crash the app.
@@ -62,6 +66,9 @@ function loadAnalyses() {
       const parsed = JSON.parse(stored)
       if (Array.isArray(parsed)) {
         const clean = parsed.map(normalizeAnalysis).filter(Boolean)
+        // The sample rides along only until the user has real analyses of their own.
+        const real = clean.filter(a => a.id !== seedData.id)
+        if (real.length > 0) return real
         if (clean.length > 0) return clean
       }
     }
@@ -90,6 +97,9 @@ export default function App() {
   const [showUpgrade, setShowUpgrade] = useState(false)
   const [recruiterCandidate, setRecruiterCandidate] = useState(null)
   const [interviewIntent, setInterviewIntent] = useState(null) // e.g. 'upskilling' from the Analysis CTA
+  // Bumped when "Interview Prep" is clicked while already active — remounts the
+  // view so it always returns to the section's landing page.
+  const [interviewEpoch, setInterviewEpoch] = useState(0)
   const { lang, setLang, t } = useLang()
   const { user, enabled: authEnabled, signInWithGoogle } = useAuth()
   const { isPro, refreshPro } = usePro()
@@ -198,7 +208,8 @@ export default function App() {
   }
 
   function addAnalysis(newAnalysis) {
-    const updated = [newAnalysis, ...analyses]
+    // The first real analysis retires the built-in sample from the list.
+    const updated = [newAnalysis, ...analyses.filter(a => a.id !== seedData.id)]
     setAnalyses(updated)
     setActiveAnalysisId(newAnalysis.id)
     saveAnalyses(updated)
@@ -305,7 +316,7 @@ export default function App() {
               Career Coach
             </span>
           </button>
-          {analyses.length > 1 && (
+          {analyses.length > 0 && (
             <div className="sm:hidden" style={{ perspective: '500px' }}>
               <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} hiddenIds={hiddenIds} onHide={hideAnalysis} onShow={showAnalysis} />
             </div>
@@ -320,7 +331,10 @@ export default function App() {
           {tabs.map(tab => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => {
+                if (tab.id === 'interview' && activeTab === 'interview') setInterviewEpoch(e => e + 1)
+                setActiveTab(tab.id)
+              }}
               className="px-4 py-2 rounded-md text-sm font-semibold transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap"
               style={activeTab === tab.id
                 ? { background: '#fbbf24', color: '#2c1f14' }
@@ -353,7 +367,7 @@ export default function App() {
               </span>
             </button>
           </div>
-          {analyses.length > 1 && (
+          {analyses.length > 0 && (
             <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} hiddenIds={hiddenIds} onHide={hideAnalysis} onShow={showAnalysis} />
           )}
         </div>
@@ -399,6 +413,7 @@ export default function App() {
         )}
         {activeTab === 'interview' && activeAnalysis && (
           <InterviewPrepView
+            key={interviewEpoch}
             analysis={activeAnalysis}
             isSample={isSample}
             onOpenSettings={() => setShowSettings(true)}
