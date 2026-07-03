@@ -125,18 +125,20 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 sm:gap-8 relative">
           {/* Left column: the score ring, with the interview handoff right under
               it — moving on reads as the natural next step from the score. */}
-          <div className="shrink-0 flex flex-col items-center gap-3 text-center" style={{ width: 200 }}>
+          {/* The single-line button is the column's widest element; everything
+              else centers on it, so the CTA never wraps in either language. */}
+          <div className="shrink-0 flex flex-col items-center gap-3 text-center">
             <div data-tour="gauge"><ScoreGauge score={overallScore} /></div>
             {onPrep && (
               <>
-                <span style={{ fontFamily: 'Caveat, cursive', fontSize: '17px', color: 'var(--text-secondary)', lineHeight: 1.3, maxWidth: 180 }}>
+                <span style={{ fontFamily: 'Caveat, cursive', fontSize: '17px', color: 'var(--text-secondary)', lineHeight: 1.3, textWrap: 'balance' }}>
                   {overallScore >= 85 ? t('strong fit — now get ready to win it')
                     : overallScore >= 70 ? t('solid fit — let’s get you interview-ready')
                     : t('close the gaps, then prep to impress')}
                 </span>
                 <button
                   onClick={onPrep}
-                  className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-90 whitespace-nowrap"
                   style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                 >
                   {t('Prep for this interview')} <ArrowRight className="w-4 h-4 shrink-0" />
