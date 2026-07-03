@@ -1,20 +1,21 @@
 // "Drive to Survive" — Formula 1. A `variant` toggle swaps team liveries:
-// SENNA McLAREN (papaya orange), LAUDA FERRARI (rosso red), HAYES APXGP (the F1
-// movie's black-and-gold). Carbon-fibre dark, racing slants, telemetry mono.
-// render(site, { photo, variant }) → self-contained HTML.
+// McLAREN (papaya orange), FERRARI (rosso red), APXGP (the F1 movie's
+// black-and-gold). The candidate IS the team's race driver — the hero leads
+// with the team name and seats them in the car. Carbon-fibre dark, racing
+// slants, telemetry mono. render(site, { photo, variant }) → self-contained HTML.
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
 export const meta = { id: 'f1', name: 'Drive to Survive' }
 
 const TEAMS = {
-  senna:  { team: 'McLaren', driver: 'Senna', accent: '#ff8000', accent2: '#00a551', bg: '#14141b', panel: '#1c1c26', fg: '#e7e9ef', muted: '#8b8e9c', num: '12' },
-  lauda:  { team: 'Scuderia Ferrari', driver: 'Lauda', accent: '#dc0000', accent2: '#ffffff', bg: '#120e0e', panel: '#1d1717', fg: '#ececec', muted: '#9a8d8d', num: '01' },
-  hayes:  { team: 'APXGP', driver: 'Hayes', accent: '#d4af37', accent2: '#3b4658', bg: '#0a0a0d', panel: '#15151b', fg: '#e9e7df', muted: '#8a8780', num: '11' },
+  mclaren: { team: 'McLaren', accent: '#ff8000', accent2: '#00a551', bg: '#14141b', panel: '#1c1c26', fg: '#e7e9ef', muted: '#8b8e9c', num: '12' },
+  ferrari: { team: 'Scuderia Ferrari', accent: '#dc0000', accent2: '#ffffff', bg: '#120e0e', panel: '#1d1717', fg: '#ececec', muted: '#9a8d8d', num: '01' },
+  apxgp:   { team: 'APXGP', accent: '#d4af37', accent2: '#3b4658', bg: '#0a0a0d', panel: '#15151b', fg: '#e9e7df', muted: '#8a8780', num: '11' },
 }
 const LABELS = { about: 'Driver Profile', highlights: 'Race Wins', experience: 'Grid History', projects: 'Garage', skills: 'Setup', education: 'Academy' }
 
-export function render(s = {}, { photo = null, variant = 'senna' } = {}) {
-  const F = TEAMS[variant] || TEAMS.senna
+export function render(s = {}, { photo = null, variant = 'mclaren' } = {}) {
+  const F = TEAMS[variant] || TEAMS.mclaren
   const L = LABELS
   const links = (s.links || []).map(l => `<a href="${esc(l.url)}">${esc(l.label || l.url)}</a>`).join('')
   const hi = (s.highlights || []).map(h => `<li>${esc(h)}</li>`).join('')
@@ -83,7 +84,7 @@ ul li::before{content:"▸";position:absolute;left:0;color:var(--accent);font-we
   <header>
     <div class="num">${F.num}</div>
     ${photo ? `<img class="avatar" src="${photo}" alt=""/>` : ''}
-    <div class="eyebrow">${F.driver} · ${F.team}</div>
+    <div class="eyebrow">${F.team} · Race Driver</div>
     <h1>${esc(s.name)}</h1>
     ${s.headline ? `<div class="headline">${esc(s.headline)}</div>` : ''}
     ${s.tagline ? `<p class="tagline">${esc(s.tagline)}</p>` : ''}
