@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef } from 'react'
 import { ChevronDown, Check, EyeOff, Eye, RotateCcw } from 'lucide-react'
 import CompanyLogo from './CompanyLogo.jsx'
+import { SampleChip } from './SampleWatermark.jsx'
 import { useLang } from '../i18n.jsx'
 import { overallScore, scoreBand } from '../lib/score.js'
 
@@ -92,7 +93,7 @@ function SwipeRow({ onSelect, action, dimmed, active, children }) {
 }
 
 // Row content shared by visible + hidden lists.
-function RowBody({ a, isActive }) {
+function RowBody({ a, isActive, isSample }) {
   const am = a.metadata || {}
   return (
     <>
@@ -103,6 +104,7 @@ function RowBody({ a, isActive }) {
           {am.candidateName}{am.company ? ` · ${am.company}` : ''}
         </span>
       </span>
+      {isSample && <SampleChip />}
       <ScoreChip pct={overallScore(a)} size="md" />
       {isActive && <Check className="w-4 h-4 shrink-0" style={{ color: '#16a34a' }} />}
     </>
@@ -111,7 +113,7 @@ function RowBody({ a, isActive }) {
 
 // Logo + job title (primary) with the candidate · company underneath — a richer
 // replacement for the native <select> so the switcher reads at a glance.
-export default function AnalysisPicker({ analyses, activeId, onSelect, hiddenIds = [], onHide, onShow }) {
+export default function AnalysisPicker({ analyses, activeId, onSelect, hiddenIds = [], onHide, onShow, sampleIds }) {
   const { t } = useLang()
   const [open, setOpen] = useState(false)
   const [showHidden, setShowHidden] = useState(false)
@@ -171,7 +173,7 @@ export default function AnalysisPicker({ analyses, activeId, onSelect, hiddenIds
                   onSelect={() => { onSelect(a.id); setOpen(false) }}
                   action={{ side: 'right', icon: EyeOff, label: t('Hide'), bg: 'var(--data-red)', onAction: () => onHide?.(a.id) }}
                 >
-                  <RowBody a={a} isActive={isActive} />
+                  <RowBody a={a} isActive={isActive} isSample={sampleIds?.has(a.id)} />
                 </SwipeRow>
               )
             })}
@@ -197,7 +199,7 @@ export default function AnalysisPicker({ analyses, activeId, onSelect, hiddenIds
                         dimmed
                         action={{ side: 'left', icon: Eye, label: t('Show'), bg: 'var(--data-green)', onAction: () => onShow?.(a.id) }}
                       >
-                        <RowBody a={a} isActive={false} />
+                        <RowBody a={a} isActive={false} isSample={sampleIds?.has(a.id)} />
                       </SwipeRow>
                     ))}
                   </>

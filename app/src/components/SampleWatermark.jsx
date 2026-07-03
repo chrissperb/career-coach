@@ -44,6 +44,19 @@ export function SampleBanner({ onStart }) {
   )
 }
 
+// Tiny amber "Sample" tag for list rows (e.g. the analysis picker).
+export function SampleChip() {
+  const { t } = useLang()
+  return (
+    <span
+      className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider"
+      style={{ background: '#fbbf24', color: '#2c1f14', letterSpacing: '0.08em' }}
+    >
+      <Sparkles className="w-2.5 h-2.5" /> {t('Sample')}
+    </span>
+  )
+}
+
 // Subtle diagonal "SAMPLE" stamp for layering inside a positioned (relative) card.
 export function SampleStamp() {
   return (

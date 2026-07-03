@@ -1,0 +1,214 @@
+{
+  "id": "sample_ms_principal_tpm_2026",
+  "metadata": {
+    "analysisDate": "2026-05-21",
+    "candidateName": "Fernando Abreu",
+    "company": "Microsoft",
+    "executiveSummary": "Fernando Abreu is an exceptional match for this Principal TPM role at Microsoft ISE, bringing 10 years of direct Microsoft experience delivering Azure Cloud, AI, and data platform programs for Fortune 500 clients — precisely the customer-facing, cross-functional engineering program leadership this role requires. He exceeds every preferred qualification with 25 years of total experience, 10+ years of cross-functional program management, PMP/CSPO/CSM certifications, and a foundational software engineering background validated by active use of Claude Code and Copilot Studio. His existing Microsoft network, deep familiarity with ISE-adjacent delivery models, and hands-on AI tooling expertise position him as an internal-caliber standout candidate.",
+    "jobNumber": "200032597",
+    "jobTitle": "Principal Technical Program Manager",
+    "location": "United States, Multiple Locations",
+    "overallMatchLevel": "exceptional",
+    "overallScore": 96,
+    "postedDate": "2026-04-30",
+    "worksite": "Remote"
+  },
+  "responsibilities": [
+    {
+      "_category": "responsibility",
+      "description": "Partner with Software Engineering, Data Scientists, Designers, and SMEs to design complex technical solutions across feature areas. Give key stakeholders data-driven recommendations based on identified risks.",
+      "id": "r1",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Coordinated cross-functional teams of data engineers, cloud architects, analysts, and external vendors across Azure data platform, analytics, and AI initiatives at Microsoft for 10 years across Fortune 500 accounts including AT&T, ExxonMobil, FedEx, and Disney.",
+        "Deployed Agentic AI companion agents (Delivery, Pursuit, Sales) for portfolio-wide data-driven monitoring and accelerated issue resolution — directly mirrors ISE's mandate to provide data-driven stakeholder recommendations.",
+        "Governed Azure Data Lake implementations and enterprise Tableau-to-Power BI analytics migrations, translating complex technical designs into executive-level decisions for customer organizations."
+      ],
+      "talkingPoints": [
+        "Describe a specific Azure AI or Copilot Studio engagement where you orchestrated engineers, data scientists, and designers simultaneously — walk through how you surfaced risk signals and translated them into data-driven recommendations for the customer executive sponsor.",
+        "Highlight your Agentic AI companion agent work as proactive risk identification and stakeholder advisory, not just tooling adoption — frame it as building an early-warning intelligence layer across your delivery portfolio.",
+        "Leverage your software engineering foundation (4 years full-stack development, B.S. CS Summa cum laude) to explain why engineers trust your technical judgment in design reviews, making you more than a process coordinator."
+      ],
+      "title": "Partner with Engineering, Data Science & Design on Complex Technical Solutions",
+      "userMatchScore": 4
+    },
+    {
+      "_category": "responsibility",
+      "description": "Define success criteria and create relationships for implementing multiple feature areas for highly complex cross-functional projects. Coordinate and ensure alignment across the business.",
+      "id": "r2",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Managed end-to-end project lifecycle ownership including scope, schedule, budget, RAID Log, stakeholder communication, and delivery governance across a multi-million-dollar Azure portfolio at Microsoft.",
+        "Championed buy-in from collaborating organizations on solution approach, architecture decisions, and delivery plans across Fortune 500 anchor accounts — demonstrating sustained cross-organizational alignment at enterprise scale.",
+        "Defined and tracked OKRs, KPIs, and delivery health metrics via Monthly Business Reviews, aligning multiple engineering and business workstreams to shared success criteria across concurrent programs."
+      ],
+      "talkingPoints": [
+        "Prepare a concrete example of defining success criteria for a multi-feature Azure engagement — articulate how you mapped each feature area to measurable customer outcomes and governed alignment across internal Microsoft teams, customer engineers, and external partners simultaneously.",
+        "Reference an instance where you had to course-correct cross-functional alignment mid-program (e.g., a scope expansion or architecture pivot at a Fortune 500 account) and how your governance model enabled rapid realignment without derailing delivery.",
+        "Quantify scale explicitly: number of parallel workstreams, stakeholder tiers, and portfolio size — at IC5 level Microsoft expects evidence of managing structural complexity, not just adherence to a RACI."
+      ],
+      "title": "Define Success Criteria and Align Cross-Functional Feature Delivery",
+      "userMatchScore": null
+    },
+    {
+      "description": "Deliver on roadmap for multiple feature groups across divisions, track project schedules, drive development of staging and implementation plans, and lead governance programs.",
+      "id": "r3",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Led Azure Platform & Analytics Program Delivery including roadmap planning, WBS development, milestone tracking, and dependency mapping for multi-track data engineering and analytics workstreams at Microsoft.",
+        "Drove delivery cadence across Scrum, SAFe, and hybrid models using Azure DevOps and ServiceNow — managed sprint planning, backlog grooming, and velocity reporting across multiple concurrent workstreams for Fortune 500 clients.",
+        "Landed and championed Global Programs for software factory enablement, Agile adoption, CMMI implementation, Risk Management & Lessons Learned, OKR-KPI telemetry, and Consulting Deal & Delivery Process Automation — each a governance program spanning multiple teams and divisions."
+      ],
+      "talkingPoints": [
+        "Walk through your roadmap management approach for a multi-division engagement — specifically how you structured cross-divisional dependencies and kept staging plans synchronized across customer and Microsoft internal tracks.",
+        "Leverage your CMMI SCAMPI A & B credentials (SEI Carnegie Mellon) as a differentiator in leading mature process governance programs — ISE customers often need delivery governance maturity uplift, and you can lead that conversation from a practitioner's position.",
+        "Demonstrate the full altitude range expected at Principal level: from sprint-level burn-down transparency in Azure DevOps to executive MBR reporting — articulate how you shift communication register and data granularity depending on audience."
+      ],
+      "title": "Deliver Roadmap, Track Schedules, and Lead Governance Programs",
+      "userMatchScore": null
+    },
+    {
+      "description": "Drive continuous improvements by validating use cases and writing test cases from scratch. Provide expertise for departments to collect performance metrics, lead customer support, and define and lead direct customer engagements.",
+      "id": "r4",
+      "matchLevel": "strong",
+      "matchScore": 4,
+      "notes": "",
+      "resumeExamples": [
+        "Led direct customer engagements from presales through production deployment, managing CSAT metrics alongside sales and delivery executives across Fortune 500 accounts including Chevron, Nike, T-Mobile, and WarnerBros.",
+        "Defined portfolio-wide OKR-KPI telemetry through Agentic AI companion agents — established and monitored performance metrics across project and portfolio layers with automated pattern detection.",
+        "Drove use case intake, design, and approval of consulting solutions through Pursuit Leadership — validating scenarios end-to-end before committing engineering resources, effectively serving as Product Owner for consulting engagements."
+      ],
+      "talkingPoints": [
+        "Address the 'writing test cases from scratch' component directly — connect your software engineering background and current hands-on use of Claude Code and Copilot Studio to your ability to engage at the technical validation layer, not just the governance layer.",
+        "Lead with specific customer engagement shaping examples: name the challenge the customer brought, how you defined the engagement scope and use case, and the measurable outcome — ISE TPMs are expected to shape customer programs, not just execute pre-defined ones.",
+        "Quantify your continuous improvement results: if your Agentic AI companion agents reduced manual overhead or accelerated risk resolution by a measurable percentage or time delta, that data point exemplifies exactly the evidence ISE interviewers seek."
+      ],
+      "title": "Drive Continuous Improvement, Validate Use Cases, and Lead Customer Engagements",
+      "userMatchScore": null
+    },
+    {
+      "description": "Embodies Microsoft culture and values — growth mindset, innovate to empower others, collaborate to realize shared goals, respect, integrity, and accountability.",
+      "id": "r5",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "10 years as a Microsoft employee with consistent recognition from senior leaders across accounts — cited for collaborative approach, growth mindset, and integrity under pressure by an Account Delivery Executive, Enterprise ADL, Sales Director, and Architect Manager.",
+        "Endorsed by the Ford/GM/Cruise Account Delivery Executive as one of the most knowledgeable and effective resources encountered in 20+ years at Microsoft — a direct cultural fit validation from a long-tenured colleague.",
+        "Initiated Agentic AI companion development (Delivery, Pursuit, Sales agents) beyond explicit role requirements, demonstrating the growth mindset and initiative to empower others that Microsoft defines as core cultural identity."
+      ],
+      "talkingPoints": [
+        "Reference specific Microsoft cultural commitments you've lived internally across 10 years — with direct tenure you can speak authentically to how culture has evolved under the current leadership model and how you've actively contributed to inclusion and psychological safety on delivery teams.",
+        "Use the peer testimonials as conversation anchors rather than decoration: the '99% alignment' quote from an Architect Manager and 'unwavering confidence' from an Enterprise ADL are trust and integrity signals that interviewers will want to probe with behavioral questions.",
+        "Frame your open-source and cross-industry collaboration instincts (ISE's stated culture) through a growth mindset lens — contributing to public assets and customer community IP while inside a commercial delivery context is exactly the inside-out culture ISE describes."
+      ],
+      "title": "Embody Microsoft Culture and Values",
+      "userMatchScore": null
+    }
+  ],
+  "requiredQualifications": [
+    {
+      "description": "Bachelor's Degree AND 6+ years experience in engineering, product/technical program management, data analysis, or product development OR equivalent experience.",
+      "id": "rq1",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "B.S. Computer Science (PUC-RS, Summa cum laude, 2007) plus Associate's in Software Engineering — dual technical degrees exceed the bachelor's requirement with top academic distinction.",
+        "25-year IT career spanning full-stack software engineering, IT consulting, practice management, and 10 years as a Technical Project Manager at Microsoft — nearly four times the required 6-year threshold.",
+        "MBA in Business Strategy (Unisinos, Magna cum laude, 2011) adds executive-level business acumen on top of the technical degree foundation, enabling fluency across engineering and business stakeholder layers."
+      ],
+      "talkingPoints": [
+        "Lead with the technical-business hybrid narrative: CS bachelor's (Summa cum laude) plus MBA (Magna cum laude) positions you as a rare dual-track professional — exactly what ISE needs at Principal level where TPMs must be credible engineering partners and customer business advisors simultaneously.",
+        "Frame your 25-year career as a deliberate expertise compounding arc: engineering → consulting → practice leadership → enterprise TPM at Microsoft — each transition added a layer that makes you more effective in the next role.",
+        "Emphasize that you began your career writing production code (Delphi, VB, ASP.NET, SQL Server) and maintain active technical depth through Claude Code and Copilot Studio — you are not a TPM who drifted away from engineering, but one who scaled upward from it."
+      ],
+      "title": "Bachelor's Degree + 6+ Years Engineering or TPM Experience",
+      "userMatchScore": null
+    },
+    {
+      "description": "3+ years of experience managing cross-functional and/or cross-team projects.",
+      "id": "rq2",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "10 years at Microsoft managing cross-functional delivery teams of data engineers, cloud architects, business analysts, and external vendors simultaneously across Fortune 500 enterprise engagements — more than three times the required threshold.",
+        "6 years as Practice Manager at Dexian-Disys building and leading a 22-person multi-disciplinary team (development, delivery, sales, operations) across multiple concurrent client engagements including U.S. Postal Service and Schlumberger.",
+        "Cross-functional orchestration spanning Microsoft product groups, customer engineering organizations, external ISV partners, and offshore delivery teams on multi-year Azure transformation programs."
+      ],
+      "talkingPoints": [
+        "Be explicit about the dimensionality of your cross-functional experience: how many distinct disciplines, organizational layers, and time zones were actively in-flight simultaneously on your most complex program — at IC5, Microsoft expects evidence of structural complexity management, not just coordination.",
+        "Draw a clear distinction between cross-functional alignment within a single organization versus managing across the customer/partner/Microsoft tripartite structure — ISE specifically operates at that intersection, and your experience spans all three sides.",
+        "Bring a concrete example of resolving a high-stakes cross-functional conflict (technical direction disagreement, resource contention, timeline misalignment) and how you achieved durable alignment without formal escalation — influence without authority is the IC5 expectation."
+      ],
+      "title": "3+ Years Managing Cross-Functional/Cross-Team Projects",
+      "userMatchScore": null
+    }
+  ],
+  "preferredQualifications": [
+    {
+      "description": "Bachelor's Degree AND 12+ years experience in engineering, product/technical program management, data analysis, or product development.",
+      "id": "pq1",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "25 years of total IT experience (2000–2026) spanning software engineering, IT consulting, practice management, and enterprise technical program management — more than double the preferred 12-year threshold.",
+        "10 years at Microsoft alone in Azure Cloud & AI professional services delivery exceeds many candidates' entire career duration relative to the preferred qualification mark.",
+        "Career spans four organizations across three countries, with each phase adding a distinct and compounding layer of technical, delivery, and business expertise."
+      ],
+      "talkingPoints": [
+        "Use your career depth as a narrative of deliberate expertise compounding, not just tenure accumulation — the diversity of your 25 years (engineering → consulting → practice leadership → enterprise TPM) makes each year compound differently than single-track experience.",
+        "At the 12+ years preferred threshold, Microsoft is screening for someone who can shape programs with institutional wisdom, not just execute them — draw on specific examples where your experience prevented a category of mistake that a less-seasoned TPM would have made.",
+        "Anchor 3–4 high-impact program milestones from different career phases to demonstrate that your breadth (not just Microsoft tenure) has been consistently high-stakes and progressively relevant to the ISE delivery model."
+      ],
+      "title": "Bachelor's Degree + 12+ Years Experience",
+      "userMatchScore": null
+    },
+    {
+      "description": "8+ years of experience managing cross-functional and/or cross-team projects.",
+      "id": "pq2",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "10 years at Microsoft managing cross-functional delivery teams across Fortune 500 accounts — directly meets and exceeds the 8-year preferred threshold by two full years at the highest-stakes level of enterprise engagement.",
+        "Combined with 6 years of cross-functional practice management at Dexian-Disys, Fernando has 16+ continuous years of cross-functional project leadership spanning multiple industries and organizational structures.",
+        "Anchor accounts portfolio (AT&T, FedEx, ExxonMobil, Disney, Nike, NBA, NFL, WarnerBros., GM-Cruise, Ford, Coca-Cola, Verizon) demonstrates sustained cross-functional engagement at enterprise scale across diverse sectors and delivery contexts."
+      ],
+      "talkingPoints": [
+        "Articulate what 16 years of cross-functional leadership has taught you about organizational dynamics that makes you a structurally more effective orchestrator today — interviewers at this level want institutional wisdom distilled into operating principles, not timeline narration.",
+        "Differentiate the evolution of your cross-functional leadership: from direct authority (practice team of 22 at Dexian) to influence-without-authority at Microsoft scale — both models are directly applicable to the Principal TPM role, and you've mastered both.",
+        "Use your anchor accounts list to show sector breadth: cross-functional dynamics in an entertainment company (Disney, WarnerBros.) differ fundamentally from energy (ExxonMobil, Chevron) or automotive (GM-Cruise, Ford) — demonstrating adaptability across organizational cultures."
+      ],
+      "title": "8+ Years Managing Cross-Functional/Cross-Team Projects",
+      "userMatchScore": null
+    },
+    {
+      "description": "1+ year(s) of experience reading and/or writing code (e.g., sample documentation, product demos).",
+      "id": "pq3",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "4 years as a Full Stack Software Engineer at Dinamize Web Systems, building production client-server and web applications in Delphi, Visual Basic, ASP.NET, and SQL Server — far exceeds the 1-year preferred threshold with applied, professional-grade development experience.",
+        "Active current use of Claude Code and Copilot Studio for AI-driven solution development, automation tooling, and portfolio monitoring — reads and writes code as a working part of the current role, not just historical background.",
+        "B.S. Computer Science (Summa cum laude) with Associate's in Software Engineering provides the academic foundation, validated through years of practical software development before transitioning to program management."
+      ],
+      "talkingPoints": [
+        "Lead with your current coding engagement, not your historical role: Claude Code and Copilot Studio usage in 2025–2026 demonstrates active technical literacy that matters more to ISE interviewers than a development role from 20 years ago.",
+        "Explain concretely how your engineering foundation shapes your TPM approach today: you can read a pull request, understand an architecture trade-off, and identify a scope-creep disguised as a technical requirement — that engineering credibility with development teams is rare in senior TPMs and explicitly valued in ISE.",
+        "Be ready to demonstrate a specific recent coding artifact: a prompt-engineering pattern, an automation script, an AI agent workflow — the preferred qualification explicitly cites 'sample documentation or product demos,' which your Agentic AI companion work directly addresses."
+      ],
+      "title": "1+ Year Reading/Writing Code",
+      "userMatchScore": null
+    }
+  ]
+}

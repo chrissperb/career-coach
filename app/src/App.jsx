@@ -19,7 +19,15 @@ import { usePro } from './pro.jsx'
 import { pullAnalyses, pushAnalysis } from './lib/analysesSync.js'
 import { overallScore } from './lib/score.js'
 import { track, setAnalyticsUser } from './lib/analytics.js'
-import seedData from './data/seed_analysis.json'
+import seedCapTech from './data/seed_captech.json'
+import seedMsTpm from './data/seed_ms_tpm.json'
+
+// Watermarked sample analyses shown while a visitor is just browsing around.
+// They retire as soon as the user runs a real analysis of their own.
+const SEED_ANALYSES = [seedCapTech, seedMsTpm]
+// Includes the retired original sample so returning visitors' stored copy is
+// treated as a sample too (and replaced by the current pair).
+const SAMPLE_IDS = new Set([...SEED_ANALYSES.map(a => a.id), 'fernando_ms_consulting_pm_2026'])
 
 const STORAGE_KEY = 'career_coach_analyses'
 const ROUTE_KEY = 'cc_route'   // 'candidate' | 'recruiter' — journey is sticky
@@ -66,14 +74,13 @@ function loadAnalyses() {
       const parsed = JSON.parse(stored)
       if (Array.isArray(parsed)) {
         const clean = parsed.map(normalizeAnalysis).filter(Boolean)
-        // The sample rides along only until the user has real analyses of their own.
-        const real = clean.filter(a => a.id !== seedData.id)
+        // The samples ride along only until the user has real analyses of their own.
+        const real = clean.filter(a => !SAMPLE_IDS.has(a.id))
         if (real.length > 0) return real
-        if (clean.length > 0) return clean
       }
     }
   } catch {}
-  return [seedData]
+  return SEED_ANALYSES
 }
 
 function saveAnalyses(analyses) {
@@ -183,11 +190,11 @@ export default function App() {
       setAnalyses(prev => {
         const byId = new Map(remote.map(a => [a.id, a]))
         for (const a of prev) {
-          if (a.id === seedData.id) continue       // never sync the sample
+          if (SAMPLE_IDS.has(a.id)) continue       // never sync the samples
           if (!byId.has(a.id)) { byId.set(a.id, a); pushAnalysis(a) }
         }
         const merged = [...byId.values()]
-        const final = merged.length ? merged : [seedData]
+        const final = merged.length ? merged : SEED_ANALYSES
         saveAnalyses(final)
         if (!final.some(a => a.id === activeAnalysisId)) setActiveAnalysisId(final[0]?.id)
         return final
@@ -198,18 +205,18 @@ export default function App() {
   }, [user])
 
   const activeAnalysis = analyses.find(a => a.id === activeAnalysisId) || analyses[0]
-  const isSample = activeAnalysis?.id === seedData.id
+  const isSample = SAMPLE_IDS.has(activeAnalysis?.id)
 
   function updateAnalysis(updatedAnalysis) {
     const updated = analyses.map(a => a.id === updatedAnalysis.id ? updatedAnalysis : a)
     setAnalyses(updated)
     saveAnalyses(updated)
-    if (user && updatedAnalysis.id !== seedData.id) pushAnalysis(updatedAnalysis)
+    if (user && !SAMPLE_IDS.has(updatedAnalysis.id)) pushAnalysis(updatedAnalysis)
   }
 
   function addAnalysis(newAnalysis) {
-    // The first real analysis retires the built-in sample from the list.
-    const updated = [newAnalysis, ...analyses.filter(a => a.id !== seedData.id)]
+    // The first real analysis retires the built-in samples from the list.
+    const updated = [newAnalysis, ...analyses.filter(a => !SAMPLE_IDS.has(a.id))]
     setAnalyses(updated)
     setActiveAnalysisId(newAnalysis.id)
     saveAnalyses(updated)
@@ -318,7 +325,7 @@ export default function App() {
           </button>
           {analyses.length > 0 && (
             <div className="sm:hidden" style={{ perspective: '500px' }}>
-              <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} hiddenIds={hiddenIds} onHide={hideAnalysis} onShow={showAnalysis} />
+              <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} hiddenIds={hiddenIds} onHide={hideAnalysis} onShow={showAnalysis} sampleIds={SAMPLE_IDS} />
             </div>
           )}
         </div>
@@ -368,7 +375,7 @@ export default function App() {
             </button>
           </div>
           {analyses.length > 0 && (
-            <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} hiddenIds={hiddenIds} onHide={hideAnalysis} onShow={showAnalysis} />
+            <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} hiddenIds={hiddenIds} onHide={hideAnalysis} onShow={showAnalysis} sampleIds={SAMPLE_IDS} />
           )}
         </div>
       </header>

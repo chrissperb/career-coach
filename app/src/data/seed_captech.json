@@ -1,0 +1,406 @@
+{
+  "id": "sample_captech_spm_2026",
+  "metadata": {
+    "analysisDate": "2026-06-13",
+    "candidateName": "Fernando Abreu",
+    "company": "CapTech Consulting",
+    "executiveSummary": "Fernando is a very strong candidate for this role: a 25-year IT career, a decade at Microsoft managing complex consulting programs for Fortune 500 clients, an active PMP certification, and residency in Richmond, VA. The areas to reinforce are explicit account management / long-term client relationship experience and digital accessibility advocacy, where the resume is more implicit than explicit.",
+    "jobNumber": "",
+    "jobTitle": "Senior Program Manager / Account Manager",
+    "jobUrl": "https://jobs.smartrecruiters.com/CapTechConsulting/744000115238517-senior-program-manager-account-manager",
+    "location": "Richmond, VA, United States",
+    "overallMatchLevel": "strong",
+    "overallScore": 88,
+    "postedDate": "",
+    "worksite": "hybrid"
+  },
+  "responsibilities": [
+    {
+      "_category": "responsibility",
+      "description": "Establish collaborative partnership with key stakeholders to assess and recommend optimal business and technical solutions.",
+      "id": "r1",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Champions buy-in from collaborating organizations on solution approach, architecture decisions, and delivery plans at Microsoft.",
+        "Testimonial from Joe Newel (Architect Manager, Microsoft): 'a very collaborative partner, genuinely interested in acceptable solutions to difficult challenges'.",
+        "Advised clients at Meta Brasil on optimized IT-and-Business integration through a PMO."
+      ],
+      "talkingPoints": [
+        "Bring a concrete example of an architecture decision where you built consensus across engineering, cloud architecture, and the client.",
+        "Highlight how you assess client needs to recommend the best-fit technical and business solution.",
+        "Show how you balance the technical vision with the executive stakeholder's business goals."
+      ],
+      "title": "Collaborative partnership with stakeholders",
+      "userMatchScore": null
+    },
+    {
+      "description": "Lead cross-functional delivery teams to deliver impactful business outcomes.",
+      "id": "r2",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Coordinates and orchestrates delivery teams across engineers, cloud architects, analytics leads, business analysts, and external vendors.",
+        "Led the Modern Applications practice from the ground up, heading a group of 22 people at its peak, delivering for USPS, Schlumberger, and HangIT.",
+        "Coordinated cross-functional teams using Azure DevOps under Agile and SAFe delivery models at Microsoft."
+      ],
+      "talkingPoints": [
+        "Quantify the size and diversity of the teams you led (22 people, multidisciplinary).",
+        "Connect team leadership directly to business outcomes delivered to the client.",
+        "Mention nearshore/offshore models to demonstrate distributed team leadership."
+      ],
+      "title": "Lead cross-functional delivery teams",
+      "userMatchScore": null
+    },
+    {
+      "description": "Develop integrated plans to establish, monitor, manage and report key milestones and deliverables.",
+      "id": "r3",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Owns the full project lifecycle: scope, schedule, budget, RAID log, stakeholder communication, and delivery governance.",
+        "Plans and manages end-to-end delivery of an Azure data platform — from roadmap and WBS to sign-off and go-live.",
+        "Tracks OKRs, KPIs, and delivery-health metrics in Monthly Business Reviews."
+      ],
+      "talkingPoints": [
+        "Describe your approach to WBS, dependency mapping, and velocity tracking on multi-track programs.",
+        "Show how you use monthly Business Reviews to report progress to executives.",
+        "Cite concrete tools (Azure DevOps, ServiceNow, JIRA) that support the monitoring."
+      ],
+      "title": "Integrated plans, milestones, and reporting",
+      "userMatchScore": null
+    },
+    {
+      "description": "Support the triage and resolution of critical program or project issues and scope changes throughout the project phases.",
+      "id": "r4",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Proactively identifies and manages risks, issues, and change requests against enterprise architecture, governance, and data-security standards.",
+        "Incorporates Agentic AI risk-assessment tooling to anticipate patterns and accelerate resolution across portfolios.",
+        "Experience running Risk Management & Lessons Learned as a global program at Microsoft."
+      ],
+      "talkingPoints": [
+        "Tell the story of a critical scope change you managed without compromising schedule or budget.",
+        "Explain your use of the RAID log and AI companions to surface issues early.",
+        "Demonstrate a structured triage and prioritization process under schedule pressure."
+      ],
+      "title": "Triage and resolution of critical issues and scope changes",
+      "userMatchScore": null
+    },
+    {
+      "description": "Develop a trusted advisor relationship with key client stakeholders and executive sponsors.",
+      "id": "r5",
+      "matchLevel": "strong",
+      "matchScore": 4,
+      "notes": "",
+      "resumeExamples": [
+        "Translates complex technical concepts into clear, actionable updates for executive and business stakeholders.",
+        "Testimonial from Dawna Covey (Enterprise ADL, Microsoft): 'I have unwavering confidence in everything you do... I see you as a leader in your field'.",
+        "Operates as a highly consultative senior advisor on Fortune 500 engagements."
+      ],
+      "talkingPoints": [
+        "Use the Microsoft executive testimonials as social proof of trusted relationships.",
+        "Give an example of evolving from delivery vendor to strategic advisor for a client.",
+        "Show how you sustain executive relationships across multi-year programs."
+      ],
+      "title": "Trusted advisor relationship with clients and executive sponsors",
+      "userMatchScore": null
+    },
+    {
+      "description": "Build and maintain strong, long-lasting customer relationships.",
+      "id": "r6",
+      "matchLevel": "strong",
+      "matchScore": 4,
+      "notes": "",
+      "resumeExamples": [
+        "Portfolio of long-term anchor accounts: AT&T, Chevron, Coca-Cola, Disney, FedEx, Ford, Nike, Verizon, among others.",
+        "10 years at Microsoft sustaining Fortune 500 client relationships in Professional Services.",
+        "Manages P&L health, financial forecasting, and customer satisfaction (CSAT) metrics."
+      ],
+      "talkingPoints": [
+        "Cite a specific account you cultivated and expanded over several years.",
+        "Point to CSAT and renewals/expansions as proof of lasting relationships.",
+        "Reinforce your account-management role at the Dexian-Disys practice (lead-to-order, order-to-cash)."
+      ],
+      "title": "Build long-lasting customer relationships",
+      "userMatchScore": null
+    },
+    {
+      "_category": "responsibility",
+      "description": "Perform hands-on project work, including analysis, design, process engineering, and change management, as needed by the project.",
+      "id": "r7",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Software engineering background: Full Stack Engineer building client-server and web applications (Delphi, VB, ASP.NET, SQL Server).",
+        "Hands-on end-to-end oversight, from presales through production deployment.",
+        "Change Management and Quality Assurance listed as leadership competencies; implemented management methodologies at Meta Brasil."
+      ],
+      "talkingPoints": [
+        "Highlight the engineering background as a differentiator for hands-on projects.",
+        "Give a process-engineering example — e.g., automating Deal & Delivery processes and IP harvesting.",
+        "Show change-management experience from Agile/CMMI adoptions."
+      ],
+      "title": "Hands-on work: analysis, design, process engineering, and change management",
+      "userMatchScore": null
+    },
+    {
+      "_category": "responsibility",
+      "description": "Advocates for digital accessibility and inclusive design practices in all projects and client interactions.",
+      "id": "r8",
+      "matchLevel": "limited",
+      "matchScore": 2,
+      "notes": "",
+      "resumeExamples": [
+        "Early experience in UX/UI wireframing and product engineering at Dinamize.",
+        "Worked on global programs adopting corporate practices and standards, a base for incorporating accessibility guidelines.",
+        "Led solution design focused on end-user experience in M365/Power Platform deliveries."
+      ],
+      "talkingPoints": [
+        "This is the biggest gap: be ready to demonstrate familiarity with WCAG and inclusive design principles.",
+        "Connect your UX/UI and quality-standards experience to accessibility advocacy.",
+        "If possible, bring an example where accessibility or inclusion was a delivery requirement."
+      ],
+      "title": "Advocate for digital accessibility and inclusive design",
+      "userMatchScore": 2
+    }
+  ],
+  "requiredQualifications": [
+    {
+      "description": "Bachelor's degree in Business Administration, Computer Science, MIS or equivalent combination of education and experience.",
+      "id": "rq1",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "B.S. in Computer Science — PUC-RS, Summa cum laude (2007).",
+        "Master's in Business Strategy (MBA) — Unisinos, Magna cum laude (2011).",
+        "Associate's in Software Engineering — Escola Técnica Santo Inácio (2002)."
+      ],
+      "talkingPoints": [
+        "Meets and exceeds the requirement with dual training in CS and Business Strategy.",
+        "Highlight the academic distinctions (Summa and Magna cum laude).",
+        "The MBA reinforces the account/program management track."
+      ],
+      "title": "Bachelor's in Business Administration, Computer Science, MIS, or equivalent",
+      "userMatchScore": null
+    },
+    {
+      "description": "PMP certification preferred.",
+      "id": "rq2",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Active PMP — Project Management Institute.",
+        "Complementary certifications: CSPO, CSM (Scrum Alliance), ITIL (Exin).",
+        "CMMI SCAMPI A & B — SEI Carnegie Mellon."
+      ],
+      "talkingPoints": [
+        "Holds the preferred PMP plus a robust set of Agile and process certifications.",
+        "Use CSPO/CSM to reinforce full-lifecycle Agile fluency.",
+        "Mention CMMI as a differentiator in quality governance."
+      ],
+      "title": "PMP certification (preferred)",
+      "userMatchScore": null
+    },
+    {
+      "description": "Proven account management or other relevant experience.",
+      "id": "rq3",
+      "matchLevel": "strong",
+      "matchScore": 4,
+      "notes": "",
+      "resumeExamples": [
+        "As Practice Manager at Dexian-Disys: full ownership of lead-to-order and order-to-cash processes, forecasting, and profitability analysis.",
+        "Pursuit Leadership & Go-to-Market: managing P&L health, financial forecasting, and customer satisfaction metrics.",
+        "Managed a portfolio of Fortune 500 anchor accounts at Microsoft."
+      ],
+      "talkingPoints": [
+        "The job title includes Account Manager — frame your P&L and relationship experience as account management.",
+        "Differentiate delivery management from account management and show you do both.",
+        "Bring revenue/portfolio figures you were responsible for."
+      ],
+      "title": "Proven account management or relevant experience",
+      "userMatchScore": null
+    },
+    {
+      "description": "Minimum 8 years of experience in project or program management role, preferably with full agile development life cycle experience.",
+      "id": "rq4",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "10 years as Technical Project Manager at Microsoft (Azure Cloud & AI Professional Services).",
+        "Technical Program Manager at Meta Brasil and Practice Manager at Dexian-Disys.",
+        "Full Agile lifecycle mastery: sprint planning, backlog grooming, milestone tracking, velocity reporting in Scrum and SAFe."
+      ],
+      "talkingPoints": [
+        "Comfortably exceeds the 8 years — 15+ years in PM/Program Management roles.",
+        "Emphasize full-agile-lifecycle experience with Azure DevOps.",
+        "Show fluency in SAFe and hybrid models beyond pure Scrum."
+      ],
+      "title": "Minimum 8 years in project or program management (preferably full Agile lifecycle)",
+      "userMatchScore": null
+    },
+    {
+      "description": "Demonstrated track record of successful ability to manage large and complex consulting engagements.",
+      "id": "rq5",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Managed a multimillion-dollar portfolio of Azure programs for Fortune 500 clients at Microsoft.",
+        "Built a Modern Applications services practice from scratch, with 22 people, serving USPS and Schlumberger.",
+        "Global nearshore/offshore software-factory programs, Agile adoption, and CMMI implementation."
+      ],
+      "talkingPoints": [
+        "Quantify the size of the engagements (value, teams, duration).",
+        "Use the built-from-scratch practice as evidence of complexity and scope.",
+        "Demonstrate how you governed multiple simultaneous workstreams."
+      ],
+      "title": "Track record managing large, complex consulting engagements",
+      "userMatchScore": null
+    },
+    {
+      "description": "Ability to assess client needs, identify omissions and gaps, and design optimal solution.",
+      "id": "rq6",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Technical Presales and SOW Design: intake, design, and approval of consulting solutions.",
+        "Designs technical proposals, WBS, staffing plans, pricing models, and Statements of Work.",
+        "Advised clients at Meta Brasil on optimized IT-and-Business integration through a PMO."
+      ],
+      "talkingPoints": [
+        "Describe your client-needs assessment process during presales.",
+        "Give an example of a gap you identified that changed the solution design.",
+        "Connect SOW Design to delivering an optimal end-to-end solution."
+      ],
+      "title": "Assess client needs, identify gaps, and design the optimal solution",
+      "userMatchScore": null
+    },
+    {
+      "description": "Creative thinking and seeking innovative solutions to complex technical/business problems.",
+      "id": "rq7",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Fluent in AI-driven solutions and agentification (Claude Code, Copilot Studio) for portfolio monitoring and data-driven decisions.",
+        "AI companions (Delivery, Pursuit, Sales) for monitoring and accelerating issue resolution.",
+        "Automated the Deal & Delivery process and IP harvesting as operational innovation."
+      ],
+      "talkingPoints": [
+        "Use the AI companion agents as a concrete example of innovation applied to delivery.",
+        "Tell the story of a complex technical problem solved unconventionally.",
+        "Show how your automation mindset reduces overhead and anticipates risk."
+      ],
+      "title": "Creative thinking and innovative solutions to complex problems",
+      "userMatchScore": null
+    },
+    {
+      "description": "Ability to establish immediate credibility with clients, build consensus, and achieve goals through influence.",
+      "id": "rq8",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Testimonial from Adam Ryncarz (Account Delivery Executive, Microsoft): 'one of the most knowledgeable and effective resources I've met in 20+ years at MSFT'.",
+        "Champions buy-in from collaborating organizations on approach, architecture, and delivery plans.",
+        "Testimonial from Melissa Hooper (Sales Director, Microsoft): 'even outside his scope, he engages to support the team'."
+      ],
+      "talkingPoints": [
+        "The senior-leader testimonials are direct proof of credibility and influence.",
+        "Give an example of a goal achieved without formal authority, through influence alone.",
+        "Show how you build consensus across groups with diverging interests."
+      ],
+      "title": "Establish credibility, build consensus, and achieve goals through influence",
+      "userMatchScore": null
+    },
+    {
+      "description": "Excellent communication skills, listening, negotiation and presentation skills.",
+      "id": "rq9",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Translates complex technical concepts into clear updates for executives and presents in Monthly/Business Reviews.",
+        "Negotiates contracts, SOWs, Work Orders, and Amendments in the Pursuit Leadership role.",
+        "Multilingual: native English and Portuguese, proficient French, conversational Spanish."
+      ],
+      "talkingPoints": [
+        "Use the multilingual fluency as a differentiator with diverse clients.",
+        "Cite executive Business Reviews as an example of presentation skill.",
+        "Bring a difficult negotiation (scope, price, or schedule) that ended well."
+      ],
+      "title": "Excellent communication, listening, negotiation, and presentation skills",
+      "userMatchScore": null
+    }
+  ],
+  "preferredQualifications": [
+    {
+      "description": "PMP certification preferred.",
+      "id": "pq1",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Active PMP issued by the Project Management Institute.",
+        "Broad certification portfolio: CSPO, CSM, ITIL, CMMI SCAMPI A & B.",
+        "MBA in Business Strategy reinforcing the management foundation."
+      ],
+      "talkingPoints": [
+        "Meets the preferred requirement — lead with the PMP.",
+        "Position the other certifications as evidence of continuous learning.",
+        "Relate CMMI/ITIL to delivery-process maturity."
+      ],
+      "title": "PMP certification",
+      "userMatchScore": null
+    },
+    {
+      "description": "Preferably with full agile development life cycle experience.",
+      "id": "pq2",
+      "matchLevel": "exceptional",
+      "matchScore": 5,
+      "notes": "",
+      "resumeExamples": [
+        "Drives delivery cadence in Scrum, SAFe, and hybrid models using Azure DevOps and ServiceNow.",
+        "Manages sprint planning, backlog grooming, milestone tracking, dependency mapping, and velocity reporting.",
+        "CSPO and CSM certifications (Scrum Alliance) plus SAFe practice."
+      ],
+      "talkingPoints": [
+        "Demonstrate the full Agile cycle, from backlog to go-live, with concrete tooling.",
+        "Differentiate your SAFe (at-scale) experience from single-team Scrum.",
+        "Show how you adapt the method (hybrid) to each client's reality."
+      ],
+      "title": "Full Agile development lifecycle experience",
+      "userMatchScore": null
+    },
+    {
+      "description": "Applicants must be authorized to work directly for any employer in the United States without visa sponsorship.",
+      "id": "pq3",
+      "matchLevel": "strong",
+      "matchScore": 4,
+      "notes": "",
+      "resumeExamples": [
+        "Resident of Richmond, VA — the same location as the role.",
+        "15+ years of U.S. career history (Microsoft, Dexian-Disys in Houston and the Washington D.C. metro).",
+        "Native English, fully integrated into the U.S. market."
+      ],
+      "talkingPoints": [
+        "Proactively confirm work authorization with no sponsorship needed.",
+        "Richmond residency removes any relocation concern.",
+        "The U.S. work history reinforces immediate eligibility."
+      ],
+      "title": "Authorized to work in the U.S. without visa sponsorship",
+      "userMatchScore": null
+    }
+  ]
+}
