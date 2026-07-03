@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Building2, Calendar, MapPin, Search, ExternalLink, GraduationCap, TrendingUp, ChevronRight, ArrowRight, FileText, X } from 'lucide-react'
+import { Building2, Calendar, MapPin, Search, ExternalLink, GraduationCap, TrendingUp, ChevronRight, ArrowRight, FileText, X, BadgeCheck } from 'lucide-react'
 import AssessmentCard from './AssessmentCard.jsx'
 import ScoreGauge from './ScoreGauge.jsx'
 import { getScoreConfig } from './ScoreBadge.jsx'
@@ -125,21 +125,21 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 sm:gap-8 relative">
           {/* Left column: the score ring, with the interview handoff right under
               it — moving on reads as the natural next step from the score. */}
-          <div className="shrink-0 flex flex-col items-center gap-2.5 text-center" style={{ width: 176 }}>
+          <div className="shrink-0 flex flex-col items-center gap-3 text-center" style={{ width: 200 }}>
             <div data-tour="gauge"><ScoreGauge score={overallScore} /></div>
             {onPrep && (
               <>
-                <span style={{ fontFamily: 'Caveat, cursive', fontSize: '16px', color: 'var(--text-secondary)', lineHeight: 1.25 }}>
+                <span style={{ fontFamily: 'Caveat, cursive', fontSize: '17px', color: 'var(--text-secondary)', lineHeight: 1.3, maxWidth: 180 }}>
                   {overallScore >= 85 ? t('strong fit — now get ready to win it')
                     : overallScore >= 70 ? t('solid fit — let’s get you interview-ready')
                     : t('close the gaps, then prep to impress')}
                 </span>
                 <button
                   onClick={onPrep}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-90 whitespace-nowrap"
+                  className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
                   style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                 >
-                  {t('Prep for this interview')} <ArrowRight className="w-4 h-4" />
+                  {t('Prep for this interview')} <ArrowRight className="w-4 h-4 shrink-0" />
                 </button>
               </>
             )}
@@ -215,9 +215,25 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
               {metadata.executiveSummary}
             </p>
 
-            {/* Upskilling / Growth CTA — shown for non-expert matches */}
-            {onUpskill && scoreBand(metadata.overallScore) !== 'expert' && (() => {
-              const growth = scoreBand(metadata.overallScore) === 'growth'
+            {/* Skill-fit band — the same space for every band so the summary
+                reads consistently: expert gets its verdict here too, not silence. */}
+            {onUpskill && (() => {
+              const band = scoreBand(metadata.overallScore)
+              if (band === 'expert') {
+                const accent = '#059669'
+                return (
+                  <div
+                    className="mt-3 w-full flex items-center gap-2.5 text-left text-sm p-3 rounded-lg"
+                    style={{ background: `${accent}14`, border: `1px solid ${accent}40`, color: accent }}
+                  >
+                    <BadgeCheck className="w-4 h-4 shrink-0" />
+                    <span className="flex-1 font-medium">
+                      {t('You’re an expert match for this role — no upskilling needed.')}
+                    </span>
+                  </div>
+                )
+              }
+              const growth = band === 'growth'
               const accent = growth ? '#059669' : '#d97706'
               return (
                 <button

@@ -20,7 +20,7 @@ export const SITE_TEMPLATES = [
   { id: 'got', name: 'Game of Thrones', desc: 'Claim the Iron Throne', render: got,
     variants: [{ id: 'stark', label: 'House Stark', on: '#3a4a5a' }, { id: 'targaryen', label: 'House Targaryen', on: '#8a1212' }] },
   { id: 'f1', name: 'Drive to Survive', desc: 'Formula 1 themed', render: f1,
-    variants: [{ id: 'senna', label: 'Senna McLaren', on: '#ff8000' }, { id: 'lauda', label: 'Lauda Ferrari', on: '#dc0000' }, { id: 'hayes', label: 'Hayes APXGP', on: '#b8860b' }] },
+    variants: [{ id: 'senna', label: 'McLaren', on: '#ff8000' }, { id: 'lauda', label: 'Ferrari', on: '#dc0000' }, { id: 'hayes', label: 'APXGP', on: '#b8860b' }] },
 ]
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))

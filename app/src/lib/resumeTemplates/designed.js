@@ -4,8 +4,8 @@
 const PALETTES = {
   blue:   { name: 'Something Blue',       swatch: '#0f1e3c', navy: '#0f1e3c', accent: '#1e6fd9', sidebar: '#eef4fd', text: '#1c2030', muted: '#6b7280', tagBg: 'rgba(30,111,217,.08)', tagBorder: 'rgba(30,111,217,.22)', star: '#c8a96e' },
   green:  { name: 'Geniuses Pick Green', swatch: '#2f4a39', navy: '#22382b', accent: '#3a5a46', sidebar: '#eaf1ec', text: '#1a2922', muted: '#566b5f', tagBg: 'rgba(34,56,43,.09)', tagBorder: 'rgba(34,56,43,.28)', star: '#b08d57' },
-  teal:   { name: 'Keep it teal',        swatch: '#115e59', navy: '#115e59', accent: '#0d9488', sidebar: '#e7f4f2', text: '#132e2b', muted: '#557370', tagBg: 'rgba(13,148,136,.09)', tagBorder: 'rgba(13,148,136,.26)', star: '#c8a96e' },
   pastel: { name: 'Career Coach Pastel', swatch: '#92400e', navy: '#92400e', accent: '#92400e', sidebar: '#e2d9cc', text: '#2c1f14', muted: '#8c7556', tagBg: 'rgba(146,64,14,.10)', tagBorder: 'rgba(146,64,14,.28)', star: '#c8a96e' },
+  teal:   { name: 'Keep it teal',        swatch: '#115e59', navy: '#115e59', accent: '#0d9488', sidebar: '#e7f4f2', text: '#132e2b', muted: '#557370', tagBg: 'rgba(13,148,136,.09)', tagBorder: 'rgba(13,148,136,.26)', star: '#c8a96e' },
 }
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
