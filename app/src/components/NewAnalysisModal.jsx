@@ -52,7 +52,8 @@ function Capture({ kind, captured, onCapture, onClear, savedItems, onPickSaved, 
   const fileRef = useRef(null)
 
   async function handlePDF(e) {
-    const file = e.target.files?.[0]; e.target.value = ''
+    const input = e.target
+    const file = input.files?.[0]
     if (!file) return
     setBusy(true); setErr('')
     try {
@@ -62,7 +63,12 @@ function Capture({ kind, captured, onCapture, onClear, savedItems, onPickSaved, 
         throw new Error(t('That PDF had very little readable text (only {n} characters) — it may be a scanned image. Try a text-based PDF.', { n: len }))
       }
       onCapture({ kind: 'pdf', label: file.name, text })
-    } catch (e2) { setErr(e2.message) } finally { setBusy(false) }
+    } catch (e2) { setErr(e2.message) } finally {
+      setBusy(false)
+      // Safari revokes File handles when the input's value is cleared —
+      // reset only after the read has finished, never before.
+      input.value = ''
+    }
   }
   async function handleFetch() {
     const u = url.trim(); if (!u) return

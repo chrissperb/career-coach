@@ -50,8 +50,8 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
   const fileRef = useRef(null)
 
   async function handlePDF(e) {
-    const file = e.target.files?.[0]
-    e.target.value = ''
+    const input = e.target
+    const file = input.files?.[0]
     if (!file) return
     setStatus({ type: 'loading', msg: t('Reading {file}…', { file: file.name }) })
     try {
@@ -62,6 +62,10 @@ function InputSection({ title, icon: Icon, value, onChange, placeholder, rows = 
       setStatus({ type: 'ok', msg: t('✓ Extracted from PDF ({pages} pages, {chars} chars)', { pages, chars: text.length.toLocaleString() }) })
     } catch (err) {
       setStatus({ type: 'err', msg: err.message })
+    } finally {
+      // Safari revokes File handles when the input's value is cleared —
+      // reset only after the read has finished, never before.
+      input.value = ''
     }
   }
 

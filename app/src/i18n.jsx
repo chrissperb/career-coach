@@ -63,6 +63,8 @@ const PT = {
     'Adicione seu currículo primeiro — envie um PDF ou escolha um salvo no Ponto de Partida. A vaga de exemplo é só para explorar.',
   'No readable text in {file} — scanned images can’t be used. Try an original PDF or a .txt export.':
     'Nenhum texto legível em {file} — imagens escaneadas não funcionam. Tente um PDF original ou um arquivo .txt.',
+  '{file} isn’t supported — upload a PDF or .txt file.':
+    '{file} não é suportado — envie um arquivo PDF ou .txt.',
   'Free until you land the job': 'Grátis até você conseguir a vaga',
   'Every candidate tool is free — no limits, no paywall. When you get the offer, come back and donate to fund the next person’s search.':
     'Toda ferramenta para candidatos é grátis — sem limites, sem paywall. Quando receber a proposta, volte e doe para financiar a busca da próxima pessoa.',

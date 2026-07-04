@@ -95,11 +95,17 @@ export default function WebsiteBuilder({ analysis, isSample, shared, onClose, on
 
 
   async function onFiles(e) {
-    const files = [...(e.target.files || [])].slice(0, 3 - uploads.length); e.target.value = ''
+    const input = e.target
+    const files = [...(input.files || [])].slice(0, 3 - uploads.length)
     for (const f of files) {
       try {
         // .txt goes straight through; only real PDFs hit the PDF extractor.
         const isText = /\.(txt|md|text)$/i.test(f.name) || f.type.startsWith('text/')
+        const isPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf'
+        if (!isText && !isPdf) {
+          setError(t('{file} isn’t supported — upload a PDF or .txt file.', { file: f.name }))
+          continue
+        }
         const text = isText ? await f.text() : (await extractPDFText(f)).text
         // A scanned/image PDF "succeeds" with zero text — reject it loudly
         // instead of letting a contentless upload ride into generation.
@@ -112,8 +118,19 @@ export default function WebsiteBuilder({ analysis, isSample, shared, onClose, on
         setError('')
       } catch { setError(t('Could not read {file}.', { file: f.name })) }
     }
+    // Safari revokes File handles the moment the input's value is cleared —
+    // reset only after every read has finished, never before.
+    input.value = ''
   }
-  function onPhoto(e) { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => setPhoto(r.result); r.readAsDataURL(f) }
+  function onPhoto(e) {
+    const input = e.target
+    const f = input.files?.[0]
+    if (!f) return
+    const r = new FileReader()
+    r.onload = () => setPhoto(r.result)
+    r.onloadend = () => { input.value = '' } // reset after the read (Safari)
+    r.readAsDataURL(f)
+  }
 
   // Default to the chosen template's first variant (null if it has none).
   useEffect(() => {
