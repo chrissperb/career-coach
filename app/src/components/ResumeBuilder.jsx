@@ -66,7 +66,7 @@ function sketchify(html) {
   return html.replace('</head>', `${style}</head>`).replace('</body>', `<div class="draft-stamp">sample · sketch</div></body>`)
 }
 
-export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
+export default function ResumeBuilder({ analysis, isSample, onClose, onOpenSettings }) {
   const { t } = useLang()
   const { hasKey } = useSettings()
   const canBuild = hasKey || !!TRIAL_URL
@@ -112,12 +112,21 @@ export default function ResumeBuilder({ analysis, onClose, onOpenSettings }) {
 
   async function generate() {
     if (!canBuild) { onOpenSettings?.(); return }
+    // The built-in sample can't be anyone's source material — without the
+    // user's own résumé we'd generate the sample candidate's résumé for them.
+    const ownMaterial = uploadedText.trim()
+    if (isSample && !ownMaterial) {
+      setError(t('Add your résumé first — upload a PDF or pick a saved one in the Starting Block. The sample job is just for browsing.'))
+      return
+    }
     setLoading(true); setError('')
     try {
-      const resumeText = uploadedText.trim() || analysisToResume(analysis)
+      const resumeText = ownMaterial || analysisToResume(analysis)
       const links = linkedin.trim() ? [linkedin.trim()] : []
       // Only feed the target job when the candidate opted into "Tailor to this role".
-      const result = await buildResume({ resumeText, jd: tailor ? jd : null, length, tailor, candidateName: analysis.metadata?.candidateName, links })
+      // When the user brought their own material, the model infers the name from
+      // it — never stamp the analysis' candidate (for first-timers: the sample).
+      const result = await buildResume({ resumeText, jd: tailor ? jd : null, length, tailor, candidateName: ownMaterial ? undefined : analysis.metadata?.candidateName, links })
       setResume(result)
       track('resume_built', { layout, length, tailor })
       // Keep the built résumé in the user's library so it can be re-applied to

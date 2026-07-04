@@ -431,7 +431,7 @@ export default function App() {
           />
         )}
         {activeTab === 'builder' && activeAnalysis && (
-          <BuilderView analysis={activeAnalysis} onOpenSettings={() => setShowSettings(true)} />
+          <BuilderView analysis={activeAnalysis} isSample={isSample} onOpenSettings={() => setShowSettings(true)} />
         )}
       </main>
 

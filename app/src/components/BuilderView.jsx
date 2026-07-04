@@ -16,7 +16,7 @@ const TOOLS = [
   { id: 'website', label: 'Website Builder', Icon: Globe, tint: 'var(--data-green)' },
 ]
 
-export default function BuilderView({ analysis, onOpenSettings }) {
+export default function BuilderView({ analysis, isSample, onOpenSettings }) {
   const { t } = useLang()
   const [tool, setTool] = useState('resume')
   const [saved, setSaved] = useState(() => loadResumes())
@@ -74,8 +74,8 @@ export default function BuilderView({ analysis, onOpenSettings }) {
       {/* Main — the existing builder panel (config-options + live preview). */}
       <main className="flex-1 min-w-0 min-h-[70vh] sm:min-h-0">
         {tool === 'resume'
-          ? <ResumeBuilder analysis={analysis} onOpenSettings={onOpenSettings} />
-          : <WebsiteBuilder analysis={analysis} onOpenSettings={onOpenSettings} />}
+          ? <ResumeBuilder analysis={analysis} isSample={isSample} onOpenSettings={onOpenSettings} />
+          : <WebsiteBuilder analysis={analysis} isSample={isSample} onOpenSettings={onOpenSettings} />}
       </main>
     </div>
   )

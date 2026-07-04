@@ -109,13 +109,27 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
 
   const bespoke = template === 'bespoke'
   const candidateName = analysis.metadata?.candidateName
-  const siteSlug = (candidateName || 'you').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'you'
+  // Post-build surfaces (slug, share meta, filename) prefer the name the model
+  // wrote into the site; the analysis' name only stands in when the material
+  // came from the analysis itself (never for a user's own upload on the sample).
+  const builtName = site?.name || (uploadedText.trim() ? '' : candidateName) || ''
+  const siteSlug = (builtName || 'you').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'you'
 
   async function generate() {
     if (!canBuild) { onOpenSettings?.(); return }
+    // The built-in sample can't be anyone's source material — without the
+    // user's own résumé we'd generate the sample candidate's website for them.
+    const ownMaterial = uploadedText.trim()
+    if (isSample && !ownMaterial) {
+      setError(t('Add your résumé first — upload a PDF or pick a saved one in the Starting Block. The sample job is just for browsing.'))
+      return
+    }
     setLoading(true); setError('')
     try {
-      const resumeText = uploadedText.trim() || analysisToResume(analysis)
+      const resumeText = ownMaterial || analysisToResume(analysis)
+      // When the user brought their own material, the model infers the name from
+      // it — never stamp the analysis' candidate (for first-timers: the sample).
+      const promptName = ownMaterial ? undefined : candidateName
       const links = linkedin.trim() ? [linkedin.trim()] : []
       if (bespoke) {
         // The reference can be a URL (we fetch it) or a free-text idea (used as-is).
@@ -129,10 +143,10 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
         // Website content is built from the candidate's own material — never the
         // selected job. We do pass whether a photo exists so the design can build
         // a portrait spot around it (the actual photo is injected at render).
-        setBespokeHtml(await buildBespokeWebsite({ resumeText, candidateName, links, reference, hasPhoto: !!photo }))
+        setBespokeHtml(await buildBespokeWebsite({ resumeText, candidateName: promptName, links, reference, hasPhoto: !!photo }))
         track('website_built', { template, bespoke, hasReference: !!reference })
       } else {
-        setSite(await buildWebsite({ resumeText, candidateName, links }))
+        setSite(await buildWebsite({ resumeText, candidateName: promptName, links }))
         track('website_built', { template, bespoke, hasReference: false })
       }
     } catch (err) {
@@ -150,16 +164,16 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
       // Swap the candidate's real headshot into the portrait slot the model left.
       const withPhoto = photo ? bespokeHtml.split('__CC_PHOTO__').join(photo) : bespokeHtml
       // Share meta stays job-agnostic — the site is about the person, not a role.
-      return withShareMeta(withPhoto, { name: candidateName })
+      return withShareMeta(withPhoto, { name: builtName })
     }
     return renderSite(template, site || sample(analysis), { photo, variant })
-  }, [bespoke, bespokeHtml, template, site, photo, variant, referenceUrl, analysis, candidateName])
+  }, [bespoke, bespokeHtml, template, site, photo, variant, referenceUrl, analysis, builtName])
 
   function download() {
     const blob = new Blob([html], { type: 'text/html' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
-    a.href = url; a.download = `${((bespoke ? candidateName : site?.name) || 'website').replace(/\s+/g, '-').toLowerCase()}.html`; a.click()
+    a.href = url; a.download = `${(builtName || 'website').replace(/\s+/g, '-').toLowerCase()}.html`; a.click()
     URL.revokeObjectURL(url)
   }
 
