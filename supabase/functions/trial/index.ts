@@ -229,6 +229,50 @@ Deno.serve(async (req) => {
     ddLog({ status: 'info', message: 'trial_request', kind, identity })
     const done = (data: any) => ddLog({ status: 'info', message: 'trial_done', kind, ms: Date.now() - t0, tokens: tokensOf(data) })
 
+    // Server-side URL fetch for job postings / résumés. The third-party CORS
+    // proxies the client used to rely on have rotted (r.jina.ai now 401s
+    // anonymous traffic; allorigins times out) — fetching here is reliable and
+    // CORS-clean. Returns raw HTML (client parses: JSON-LD → __NEXT_DATA__ →
+    // visible text) or base64 PDF bytes (client extracts via pdf.js).
+    if (kind === 'fetch_url') {
+      let target: URL
+      try { target = new URL(String(body.url || '')) } catch { return json({ detail: 'Invalid URL' }, 400) }
+      if (target.protocol !== 'https:' && target.protocol !== 'http:') return json({ detail: 'Only http(s) URLs are supported' }, 400)
+      const host = target.hostname
+      if (
+        /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host) ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(host) || host.includes(':')  // private ranges + raw IPv6
+      ) return json({ detail: 'Blocked host' }, 400)
+      const ctrl = new AbortController()
+      const timer = setTimeout(() => ctrl.abort(), 20000)
+      try {
+        const res = await fetch(target.href, {
+          signal: ctrl.signal,
+          redirect: 'follow',
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/pdf;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'en;q=0.9,pt-BR;q=0.8',
+          },
+        })
+        if (!res.ok) return json({ detail: `The page answered with HTTP ${res.status}` }, 502)
+        const buf = await res.arrayBuffer()
+        if (buf.byteLength > 8_000_000) return json({ detail: 'Response too large' }, 502)
+        const bytes = new Uint8Array(buf)
+        const looksPdf = bytes.length > 4 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 // %PDF
+        const ct = res.headers.get('content-type') || ''
+        ddLog({ status: 'info', message: 'trial_done', kind, ms: Date.now() - t0, bytes: buf.byteLength })
+        if (looksPdf || /pdf/i.test(ct)) {
+          let b64 = ''
+          for (let i = 0; i < bytes.length; i += 32768) b64 += String.fromCharCode(...bytes.subarray(i, i + 32768))
+          return json({ kind: 'pdf', b64: btoa(b64) })
+        }
+        return json({ kind: 'html', html: new TextDecoder('utf-8').decode(bytes).slice(0, 2_000_000) })
+      } catch (e) {
+        return json({ detail: (e as Error).name === 'AbortError' ? 'The page took too long to respond' : 'Could not fetch that URL' }, 502)
+      } finally { clearTimeout(timer) }
+    }
+
     if (kind === 'analyze') {
       const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: analysisPrompt(body.job_description, body.resume_text, body.candidate_name, body.lang) }] })
       const data = await res.json()

@@ -1,9 +1,12 @@
 // URL → clean text extraction, shared by New Analysis (job descriptions / résumés)
 // and the Website Builder (design/content reference). Local dev routes through the
 // FastAPI backend (handles bot-protected sites + known job-board APIs); production
-// uses reader proxies (Jina reads HTML *and* PDFs and is CORS-friendly; allorigins
-// is the HTML fallback).
-import { IS_LOCAL } from '../config.js'
+// fetches server-side through our own trial Edge Function (reliable, CORS-clean),
+// with the old reader proxies (r.jina.ai, allorigins) kept as fallbacks — both
+// have grown unreliable (Jina 401s anonymous traffic; allorigins times out).
+import { IS_LOCAL, TRIAL_URL } from '../config.js'
+import { trialHeaders } from './api.js'
+import { extractPDFText } from './pdf.js'
 
 function htmlToText(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html')
@@ -43,6 +46,47 @@ function jobPostingFromHtml(html) {
   return null
 }
 
+// Next.js ATS pages (Gupy and friends) ship no JSON-LD but embed the full job in
+// __NEXT_DATA__. Deep-search it for a posting-shaped object (long HTML description
+// + a title-ish field) and rebuild clean text from it.
+function nextDataJobFromHtml(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const el = doc.getElementById('__NEXT_DATA__')
+  if (!el) return null
+  let data
+  try { data = JSON.parse(el.textContent) } catch { return null }
+  const frag = h => htmlToText(String(h || ''))
+  const stack = [data]
+  const seen = new Set()
+  while (stack.length) {
+    const node = stack.pop()
+    if (!node || typeof node !== 'object' || seen.has(node)) continue
+    seen.add(node)
+    if (typeof node.description === 'string' && node.description.length >= 200) {
+      const desc = frag(node.description)
+      if (desc.length >= 200) {
+        const title = node.title || node.name
+        const company = node.careerPageName || node.companyName
+          || (typeof node.careerPage === 'object' ? node.careerPage?.name : null)
+          || (typeof node.company === 'object' ? node.company?.name : node.company)
+        const extras = [
+          node.prerequisites && `Requirements:\n${frag(node.prerequisites)}`,
+          node.responsibilities && typeof node.responsibilities === 'string' && `Responsibilities:\n${frag(node.responsibilities)}`,
+        ].filter(Boolean)
+        const header = [title && `Job Title: ${title}`, company && `Company: ${company}`].filter(Boolean)
+        return [header.join('\n'), desc, ...extras].filter(Boolean).join('\n\n')
+      }
+    }
+    stack.push(...Object.values(node))
+  }
+  return null
+}
+
+// The best text we can get out of a fetched HTML document.
+function textFromHtml(html) {
+  return jobPostingFromHtml(html) || nextDataJobFromHtml(html) || htmlToText(html)
+}
+
 export async function fetchURLText(url) {
   if (IS_LOCAL) {
     const res = await fetch('/api/fetch-url', {
@@ -61,7 +105,31 @@ export async function fetchURLText(url) {
     return { signal: c.signal, done: () => clearTimeout(timer) }
   }
 
-  // 1) r.jina.ai — returns clean text (and extracts PDFs)
+  // 1) Our own Edge Function — server-side fetch, reliable and CORS-clean.
+  //    Handles HTML (parsed here) and PDF URLs (bytes back through pdf.js).
+  if (TRIAL_URL) {
+    try {
+      const w = withTimeout(null, 30000)
+      const res = await fetch(TRIAL_URL, {
+        method: 'POST', headers: await trialHeaders(), signal: w.signal,
+        body: JSON.stringify({ kind: 'fetch_url', url }),
+      })
+      w.done()
+      if (res.ok) {
+        const d = await res.json()
+        if (d.kind === 'pdf' && d.b64) {
+          const bytes = Uint8Array.from(atob(d.b64), c => c.charCodeAt(0))
+          const { text } = await extractPDFText(new Blob([bytes], { type: 'application/pdf' }))
+          if (text.trim().length >= 80) return text.trim()
+        } else if (d.html) {
+          const text = textFromHtml(d.html)
+          if (text.length >= 80) return text
+        }
+      }
+    } catch { /* fall through to the reader proxies */ }
+  }
+
+  // 2) r.jina.ai — returns clean text (and extracts PDFs)
   try {
     const w = withTimeout(null, 25000)
     const res = await fetch(`https://r.jina.ai/${url}`, { signal: w.signal })
@@ -72,13 +140,13 @@ export async function fetchURLText(url) {
     }
   } catch { /* fall through */ }
 
-  // 2) allorigins fallback (HTML only)
+  // 3) allorigins fallback (HTML only)
   const w = withTimeout(null, 18000)
   try {
     const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`, { signal: w.signal })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const { contents } = await res.json()
-    const text = jobPostingFromHtml(contents || '') || htmlToText(contents || '')
+    const text = textFromHtml(contents || '')
     if (text.length < 80) throw new Error('Very little text found — the page may need a login, or block scrapers. Try uploading a PDF or pasting the text.')
     return text
   } catch (err) {

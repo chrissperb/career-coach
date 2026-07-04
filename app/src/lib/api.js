@@ -32,7 +32,7 @@ async function readError(res, fallback) {
   return new Error(err.detail || err.error?.message || err.error || fallback || `Request failed (${res.status})`)
 }
 
-async function trialHeaders() {
+export async function trialHeaders() {
   const token = await getAccessToken().catch(() => null)
   return {
     'Content-Type': 'application/json',
