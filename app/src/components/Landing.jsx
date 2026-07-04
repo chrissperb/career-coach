@@ -66,7 +66,7 @@ function JourneyCard({ j, i, onChoose }) {
           {j.tier === 'pro' ? (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold"
               style={{ background: '#fbbf24', color: '#2c1f14' }}>
-              <Sparkles className="w-3 h-3" style={{ fill: 'currentColor' }} /> {t('Pro')}
+              <Sparkles className="w-3 h-3" style={{ fill: 'currentColor' }} /> {t('Enterprise')}
             </span>
           ) : (
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold"
@@ -150,12 +150,10 @@ export default function Landing({ onChoose, onSignIn }) {
       </header>
 
       <section className="text-center mx-auto" style={{ padding: '64px 24px 30px', maxWidth: 760 }}>
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold" style={{ marginBottom: 18, background: 'var(--surface-tint)', color: 'var(--text-tint)', border: '1px solid var(--border-tint)' }}>
-          <Sparkles className="w-3 h-3" /> {t('Free to start · paid only for recruiters')}
-        </span>
+        {/* The H1 doubles as the first clause of the official tagline. */}
         <h1 style={{ margin: '0 0 14px', fontFamily: 'var(--font-display)', fontSize: 58, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.02 }}>{t('Choose your journey')}</h1>
         <p className="mx-auto" style={{ maxWidth: 540, fontFamily: 'var(--font-body)', fontSize: 17, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-          {t('One coach, three paths. Score your fit, prep to win, and land the role — then pay it forward for the next person in line.')}
+          {t('Publish your website, get interview ready, all free — pay it forward for the next person on the journey. #AIforGood')}
         </p>
       </section>
 
@@ -167,9 +165,9 @@ export default function Landing({ onChoose, onSignIn }) {
         <div className="flex items-center" style={{ background: 'var(--surface-tint)', border: '1px solid var(--border-tint)', borderRadius: 'var(--radius-lg)', padding: '26px 30px', gap: 22 }}>
           <span style={{ fontSize: 40, lineHeight: 1 }}>🎉</span>
           <div className="flex-1">
-            <h3 style={{ margin: '0 0 5px', fontFamily: 'var(--font-display)', fontSize: 26, color: 'var(--text-tint)' }}>{t('Free until you land the job')}</h3>
+            <h3 style={{ margin: '0 0 5px', fontFamily: 'var(--font-display)', fontSize: 26, color: 'var(--text-tint)' }}>{t("I'm rooting for you!")} {t('Free until you land the job')}</h3>
             <p style={{ margin: 0, fontFamily: 'var(--font-body)', fontSize: 14.5, lineHeight: 1.6, color: 'var(--text-tint)', opacity: 0.85 }}>
-              {t('Every candidate tool is free — no limits, no paywall. When you get the offer, come back and donate to fund the next person’s search. The only paid tier is Recruiter Mode.')}
+              {t('Every candidate tool is free — no limits, no paywall. When you get the offer, come back and donate to fund the next person’s search.')}
             </p>
           </div>
         </div>

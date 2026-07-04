@@ -29,10 +29,10 @@ const PT = {
   'Yes, cancel': 'Sim, cancelar',
 
   // Journey landing ("Choose your journey")
-  'Free to start · paid only for recruiters': 'Grátis para começar · pago só para recrutadores',
   'Choose your journey': 'Escolha sua jornada',
-  'One coach, three paths. Score your fit, prep to win, and land the role — then pay it forward for the next person in line.':
-    'Um coach, três caminhos. Avalie sua compatibilidade, prepare-se para vencer e conquiste a vaga — depois retribua para a próxima pessoa da fila.',
+  'Publish your website, get interview ready, all free — pay it forward for the next person on the journey. #AIforGood':
+    'Publique seu site, prepare-se para a entrevista, tudo grátis — retribua para a próxima pessoa na jornada. #AIforGood',
+  'Enterprise': 'Enterprise',
   'Free · pay it forward': 'Grátis · retribua depois',
   'The Comeback': 'A Retomada',
   'I was just laid off': 'Acabei de ser demitido',
@@ -58,9 +58,10 @@ const PT = {
   'Rank candidates vs. any JD': 'Classifique candidatos para qualquer vaga',
   'Generate interview kits at scale': 'Gere kits de entrevista em escala',
   'Open Recruiter Mode': 'Abrir o Modo Recrutador',
+  "I'm rooting for you!": 'Estou torcendo por você!',
   'Free until you land the job': 'Grátis até você conseguir a vaga',
-  'Every candidate tool is free — no limits, no paywall. When you get the offer, come back and donate to fund the next person’s search. The only paid tier is Recruiter Mode.':
-    'Toda ferramenta para candidatos é grátis — sem limites, sem paywall. Quando receber a proposta, volte e doe para financiar a busca da próxima pessoa. O único plano pago é o Modo Recrutador.',
+  'Every candidate tool is free — no limits, no paywall. When you get the offer, come back and donate to fund the next person’s search.':
+    'Toda ferramenta para candidatos é grátis — sem limites, sem paywall. Quando receber a proposta, volte e doe para financiar a busca da próxima pessoa.',
 
   'Take a tour': 'Fazer um tour',
   'Switch to light mode': 'Mudar para o modo claro',
