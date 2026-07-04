@@ -3,7 +3,7 @@ import { X, Loader2, Download, Sparkles, FileText, AlertCircle, Image as ImageIc
 import { buildResume, QuotaError } from '../lib/api.js'
 import { track } from '../lib/analytics.js'
 import { saveResume, resumeToText } from '../lib/resumes.js'
-import StartingBlock from './StartingBlock.jsx'
+import StartingBlock, { useLiftedState } from './StartingBlock.jsx'
 import { extractPDFText } from '../lib/pdf.js'
 import { useSettings } from '../settings.jsx'
 import { useLang } from '../i18n.jsx'
@@ -66,18 +66,20 @@ function sketchify(html) {
   return html.replace('</head>', `${style}</head>`).replace('</body>', `<div class="draft-stamp">sample · sketch</div></body>`)
 }
 
-export default function ResumeBuilder({ analysis, isSample, onClose, onOpenSettings }) {
+export default function ResumeBuilder({ analysis, isSample, shared, onClose, onOpenSettings }) {
   const { t } = useLang()
   const { hasKey } = useSettings()
   const canBuild = hasKey || !!TRIAL_URL
 
-  const [uploadedText, setUploadedText] = useState('')
-  const [uploads, setUploads] = useState([]) // {name}
-  const [linkedin, setLinkedin] = useState('')
+  // Source material + photo are shared with the Website Builder when rendered
+  // inside BuilderView (upload once, build both); local state otherwise.
+  const [uploadedText, setUploadedText] = useLiftedState(shared?.uploadedText, shared?.setUploadedText, '')
+  const [uploads, setUploads] = useLiftedState(shared?.uploads, shared?.setUploads, []) // {name}
+  const [linkedin, setLinkedin] = useLiftedState(shared?.linkedin, shared?.setLinkedin, '')
+  const [photo, setPhoto] = useLiftedState(shared?.photo, shared?.setPhoto, null) // data URL
   const [layout, setLayout] = useState('designed') // 'designed' | 'ats'
   const [tailor, setTailor] = useState(false) // general by default; opt in to role-tailoring
   const [palette, setPalette] = useState('blue')
-  const [photo, setPhoto] = useState(null) // data URL
   const [length, setLength] = useState(2)
   const [loading, setLoading] = useState(false)
   const [resume, setResume] = useState(null)
@@ -93,9 +95,18 @@ export default function ResumeBuilder({ analysis, isSample, onClose, onOpenSetti
     e.target.value = ''
     for (const f of files) {
       try {
-        const { text } = await extractPDFText(f)
+        // .txt goes straight through; only real PDFs hit the PDF extractor.
+        const isText = /\.(txt|md|text)$/i.test(f.name) || f.type.startsWith('text/')
+        const text = isText ? await f.text() : (await extractPDFText(f)).text
+        // A scanned/image PDF "succeeds" with zero text — reject it loudly
+        // instead of letting a contentless upload ride into generation.
+        if (!text?.trim()) {
+          setError(t('No readable text in {file} — scanned images can’t be used. Try an original PDF or a .txt export.', { file: f.name }))
+          continue
+        }
         setUploadedText(prev => `${prev}\n\n--- ${f.name} ---\n${text}`.trim())
         setUploads(prev => [...prev, { name: f.name }])
+        setError('')
       } catch {
         setError(t('Could not read {file}.', { file: f.name }))
       }

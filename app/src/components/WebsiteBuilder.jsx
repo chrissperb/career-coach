@@ -2,7 +2,7 @@ import { useState, useRef, useMemo, useEffect } from 'react'
 import { X, Loader2, Download, Sparkles, Globe, AlertCircle, Image as ImageIcon, Link2, Wand2, ExternalLink } from 'lucide-react'
 import { buildWebsite, buildBespokeWebsite, QuotaError } from '../lib/api.js'
 import { track } from '../lib/analytics.js'
-import StartingBlock from './StartingBlock.jsx'
+import StartingBlock, { useLiftedState } from './StartingBlock.jsx'
 import { fetchURLText } from '../lib/fetchUrl.js'
 import { extractPDFText } from '../lib/pdf.js'
 import { useSettings } from '../settings.jsx'
@@ -71,17 +71,19 @@ h1{font-family:'Caveat',cursive;font-size:42px;line-height:1;color:#4338ca;margi
 </div></body></html>`
 }
 
-export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
+export default function WebsiteBuilder({ analysis, isSample, shared, onClose, onOpenSettings }) {
   const { t } = useLang()
   const { hasKey } = useSettings()
   const canBuild = hasKey || !!TRIAL_URL
 
-  const [uploadedText, setUploadedText] = useState('')
-  const [uploads, setUploads] = useState([])
-  const [linkedin, setLinkedin] = useState('')
+  // Source material + photo are shared with the Résumé Builder when rendered
+  // inside BuilderView (upload once, build both); local state otherwise.
+  const [uploadedText, setUploadedText] = useLiftedState(shared?.uploadedText, shared?.setUploadedText, '')
+  const [uploads, setUploads] = useLiftedState(shared?.uploads, shared?.setUploads, [])
+  const [linkedin, setLinkedin] = useLiftedState(shared?.linkedin, shared?.setLinkedin, '')
+  const [photo, setPhoto] = useLiftedState(shared?.photo, shared?.setPhoto, null)
   const [referenceUrl, setReferenceUrl] = useState('')
   const [template, setTemplate] = useState('coder') // theme id | 'bespoke'
-  const [photo, setPhoto] = useState(null)
   // Themed templates (Star Wars, GoT, F1) carry an in-chip variant toggle.
   const [variant, setVariant] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -95,8 +97,20 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
   async function onFiles(e) {
     const files = [...(e.target.files || [])].slice(0, 3 - uploads.length); e.target.value = ''
     for (const f of files) {
-      try { const { text } = await extractPDFText(f); setUploadedText(p => `${p}\n\n${text}`.trim()); setUploads(p => [...p, { name: f.name }]) }
-      catch { setError(t('Could not read {file}.', { file: f.name })) }
+      try {
+        // .txt goes straight through; only real PDFs hit the PDF extractor.
+        const isText = /\.(txt|md|text)$/i.test(f.name) || f.type.startsWith('text/')
+        const text = isText ? await f.text() : (await extractPDFText(f)).text
+        // A scanned/image PDF "succeeds" with zero text — reject it loudly
+        // instead of letting a contentless upload ride into generation.
+        if (!text?.trim()) {
+          setError(t('No readable text in {file} — scanned images can’t be used. Try an original PDF or a .txt export.', { file: f.name }))
+          continue
+        }
+        setUploadedText(p => `${p}\n\n--- ${f.name} ---\n${text}`.trim())
+        setUploads(p => [...p, { name: f.name }])
+        setError('')
+      } catch { setError(t('Could not read {file}.', { file: f.name })) }
     }
   }
   function onPhoto(e) { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => setPhoto(r.result); r.readAsDataURL(f) }
@@ -260,6 +274,7 @@ export default function WebsiteBuilder({ analysis, onClose, onOpenSettings }) {
             fileRef={fileRef}
             onFiles={onFiles}
             onPickSaved={(text, rec) => { setUploadedText(text); setUploads([{ name: rec.name }]) }}
+            onClear={() => { setUploads([]); setUploadedText('') }}
             linkedin={linkedin}
             setLinkedin={setLinkedin}
           />

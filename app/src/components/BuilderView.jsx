@@ -21,6 +21,14 @@ export default function BuilderView({ analysis, isSample, onOpenSettings }) {
   const [tool, setTool] = useState('resume')
   const [saved, setSaved] = useState(() => loadResumes())
 
+  // Starting Block material is lifted here and shared by both builders —
+  // upload a résumé (or photo/LinkedIn) once and it follows you across tools.
+  const [uploadedText, setUploadedText] = useState('')
+  const [uploads, setUploads] = useState([])
+  const [linkedin, setLinkedin] = useState('')
+  const [photo, setPhoto] = useState(null)
+  const shared = { uploadedText, setUploadedText, uploads, setUploads, linkedin, setLinkedin, photo, setPhoto }
+
   useEffect(() => { syncResumes().then(setSaved).catch(() => {}) }, [])
 
   return (
@@ -71,11 +79,16 @@ export default function BuilderView({ analysis, isSample, onOpenSettings }) {
         )}
       </aside>
 
-      {/* Main — the existing builder panel (config-options + live preview). */}
+      {/* Main — the existing builder panel (config-options + live preview).
+          Both builders stay mounted; switching hides one, so choices and
+          generated output persist instead of starting over. */}
       <main className="flex-1 min-w-0 min-h-[70vh] sm:min-h-0">
-        {tool === 'resume'
-          ? <ResumeBuilder analysis={analysis} isSample={isSample} onOpenSettings={onOpenSettings} />
-          : <WebsiteBuilder analysis={analysis} isSample={isSample} onOpenSettings={onOpenSettings} />}
+        <div className="h-full" style={{ display: tool === 'resume' ? undefined : 'none' }}>
+          <ResumeBuilder analysis={analysis} isSample={isSample} shared={shared} onOpenSettings={onOpenSettings} />
+        </div>
+        <div className="h-full" style={{ display: tool === 'website' ? undefined : 'none' }}>
+          <WebsiteBuilder analysis={analysis} isSample={isSample} shared={shared} onOpenSettings={onOpenSettings} />
+        </div>
       </main>
     </div>
   )

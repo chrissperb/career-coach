@@ -1,6 +1,15 @@
+import { useState } from 'react'
 import { Upload } from 'lucide-react'
 import SavedResumePicker from './SavedResumePicker.jsx'
 import { useLang } from '../i18n.jsx'
+
+// Use the lifted state when a parent provides it (BuilderView shares the
+// Starting Block material across both builders); otherwise fall back to
+// component-local state so standalone usage keeps working.
+export function useLiftedState(value, setter, initial) {
+  const local = useState(initial)
+  return setter ? [value, setter] : local
+}
 
 // "Starting Block" (PT-BR: "Ponto de Partida") — the source material + links that
 // seed a build. Merges the old "Using this analysis" source box and the LinkedIn

@@ -61,6 +61,8 @@ const PT = {
   "I'm rooting for you!": 'Estou torcendo por você!',
   'Add your résumé first — upload a PDF or pick a saved one in the Starting Block. The sample job is just for browsing.':
     'Adicione seu currículo primeiro — envie um PDF ou escolha um salvo no Ponto de Partida. A vaga de exemplo é só para explorar.',
+  'No readable text in {file} — scanned images can’t be used. Try an original PDF or a .txt export.':
+    'Nenhum texto legível em {file} — imagens escaneadas não funcionam. Tente um PDF original ou um arquivo .txt.',
   'Free until you land the job': 'Grátis até você conseguir a vaga',
   'Every candidate tool is free — no limits, no paywall. When you get the offer, come back and donate to fund the next person’s search.':
     'Toda ferramenta para candidatos é grátis — sem limites, sem paywall. Quando receber a proposta, volte e doe para financiar a busca da próxima pessoa.',
