@@ -304,21 +304,19 @@ export default function ResumeBuilder({ analysis, isSample, shared, onClose, onO
               </div>
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-secondary)' }}>{t('Photo')}</label>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <Opt active={!photo} onClick={() => setPhoto(null)}>{t('No photo')}</Opt>
                   <button onClick={() => photoRef.current?.click()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium" style={photo ? { background: '#92400e', color: '#fef9ec' } : { background: 'var(--bg-input)', color: 'var(--text-secondary)', border: '1px solid var(--border-input)' }}>
                     <ImageIcon className="w-3.5 h-3.5" /> {photo ? t('Photo added') : t('Add photo')}
                   </button>
+                  {photo && (
+                    <label className="flex items-center gap-1.5 text-xs font-medium cursor-pointer" style={{ color: 'var(--text-secondary)' }}>
+                      <input type="checkbox" checked={enhance} onChange={e => setEnhance(e.target.checked)} style={{ accentColor: '#92400e' }} />
+                      {t('Enhance with AI')}
+                    </label>
+                  )}
                   <input ref={photoRef} type="file" accept="image/*" onChange={onPhoto} className="hidden" />
                 </div>
-                {photo && (
-                  <label className="flex items-center gap-2 mt-2 text-xs font-medium cursor-pointer" style={{ color: 'var(--text-secondary)' }}>
-                    <input type="checkbox" checked={enhance} onChange={e => setEnhance(e.target.checked)} style={{ accentColor: '#92400e' }} />
-                    {t('Enhance with AI')}
-                    <span style={{ color: 'var(--text-muted)' }}>· {t('headshot crop, lighting & sharpness')}</span>
-                  </label>
-                )}
-                <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>{t('Tip: photos & columns look great to recruiters but the ATS-clean layout parses best in application portals.')}</p>
               </div>
             </>
           )}

@@ -29,12 +29,12 @@ const PT = {
   'Yes, cancel': 'Sim, cancelar',
 
   // Journey landing ("Choose your journey")
-  'Pay it forward · AI for Good': 'Retribua adiante · AI for Good',
+  'Pay it forward · AI for Good': 'Passe adiante · IA pro Bem',
   'Choose your journey': 'Escolha sua jornada',
   'Publish your website, score your resume, get interview ready, all free — pay it forward for the next person on the journey. #AIforGood':
-    'Publique seu site, avalie seu currículo, prepare-se para a entrevista, tudo grátis — retribua para a próxima pessoa na jornada. #AIforGood',
+    'Publique seu site, avalie seu currículo, prepare-se para a entrevista, tudo grátis — passe adiante para a próxima pessoa na jornada. #IAproBem',
   'Enterprise': 'Enterprise',
-  'Free · pay it forward': 'Grátis · retribua depois',
+  'Free · pay it forward': 'Grátis · passe adiante',
   'The Comeback': 'A Retomada',
   'I was just laid off': 'Acabei de ser demitido',
   'Years of real experience, suddenly between roles. Revamp your résumé, stand up a personal site, and get your story straight — fast.':
@@ -44,7 +44,7 @@ const PT = {
   'A portfolio site that positions you': 'Um site de portfólio que te posiciona',
   'Start my comeback': 'Começar minha retomada',
   'The Job Search': 'A Busca por Emprego',
-  'I’m actively applying': 'Estou me candidatando ativamente',
+  'I’m actively applying': 'Estou aplicando regularmente',
   'Score every role, close your gaps, and walk into each interview with a plan — cue cards, a live mock, and a Special-Delivery prep dossier.':
     'Avalie cada vaga, feche suas lacunas e entre em cada entrevista com um plano — cartões de apoio, um simulado ao vivo e um dossiê de preparação "Entrega Especial".',
   'Question cue cards & live mock': 'Cartões de perguntas e simulado ao vivo',
@@ -67,7 +67,6 @@ const PT = {
   '{file} isn’t supported — upload a PDF or .txt file.':
     '{file} não é suportado — envie um arquivo PDF ou .txt.',
   'Enhance with AI': 'Aprimorar com IA',
-  'headshot crop, lighting & sharpness': 'enquadramento, iluminação e nitidez',
   'Free until you land the job': 'Grátis até você conseguir a vaga',
   'Every candidate tool is free — no limits, no paywall. When you get the offer, come back and donate to fund the next person’s search.':
     'Toda ferramenta para candidatos é grátis — sem limites, sem paywall. Quando receber a proposta, volte e doe para financiar a busca da próxima pessoa.',
@@ -470,8 +469,6 @@ const PT = {
   'No photo': 'Sem foto',
   'Photo added': 'Foto adicionada',
   'Add photo': 'Adicionar foto',
-  'Tip: photos & columns look great to recruiters but the ATS-clean layout parses best in application portals.':
-    'Dica: fotos e colunas impressionam recrutadores, mas o modelo ATS-limpo é melhor lido pelos portais de candidatura.',
   'Add a résumé to use as the basis (paste or upload).': 'Adicione um currículo como base (cole ou envie).',
   'Add your own API key in Settings for unlimited.': 'Adicione sua própria chave de API em Configurações para uso ilimitado.',
   'Writing your résumé…': 'Escrevendo seu currículo…',

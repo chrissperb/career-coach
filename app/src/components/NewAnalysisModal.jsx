@@ -288,11 +288,11 @@ export default function NewAnalysisModal({ onClose, onComplete }) {
         ) : (
           <div style={{ padding: '22px 24px 26px' }}>
             {/* Job description */}
-            <p style={{ fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#fcd34d', margin: '0 0 10px' }}>{t('Job description')}</p>
+            <p style={{ fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--accent)', margin: '0 0 10px' }}>{t('Job description')}</p>
             <Capture kind="jd" captured={jd} onCapture={setJd} onClear={() => setJd(null)} t={t} />
 
             {/* Résumé */}
-            <p style={{ fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#fcd34d', margin: '22px 0 10px' }}>{t('Choose a résumé')}</p>
+            <p style={{ fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--accent)', margin: '22px 0 10px' }}>{t('Choose a résumé')}</p>
             <Capture kind="resume" captured={resume} onCapture={captureResume} onClear={() => setResume(null)} savedItems={saved} onPickSaved={pickSavedResume} t={t} />
 
             {error && (
