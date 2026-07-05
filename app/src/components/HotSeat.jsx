@@ -10,7 +10,7 @@ const SERIF = "'Iowan Old Style', Georgia, 'Times New Roman', serif"
 // The Hot Seat — a dark "stage" takeover. One likely question at a time under a
 // spotlight; flip the card to see how you'd field it. Same pin/Prep-Package
 // behavior as the cue cards, deliberately different staging.
-export default function HotSeat({ questions, pins, onTogglePin, onClose, loading, onRegenerate, canGenerate }) {
+export default function HotSeat({ questions, pins, onTogglePin, onClose, loading, error, onRegenerate, canGenerate }) {
   const { t } = useLang()
   const ordered = useMemo(() => [...(questions || [])].sort(hsSortByType), [questions])
   const pinnedList = useMemo(() => {
@@ -98,10 +98,10 @@ export default function HotSeat({ questions, pins, onTogglePin, onClose, loading
               </>
             ) : (
               <>
-                <p className="text-sm" style={{ color: '#b8af9f' }}>{t('No questions yet.')}</p>
+                <p className="text-sm" style={{ color: '#b8af9f' }}>{error ? t(error) : t('No questions yet.')}</p>
                 {canGenerate && onRegenerate && (
                   <button onClick={onRegenerate} className="text-xs inline-flex items-center gap-1.5 hover:opacity-80" style={{ color: '#f5d90a' }}>
-                    <Sparkles className="w-3.5 h-3.5" /> {t('Generate questions')}
+                    <Sparkles className="w-3.5 h-3.5" /> {error ? t('Try again') : t('Generate questions')}
                   </button>
                 )}
               </>

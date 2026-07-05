@@ -20,10 +20,61 @@ export class QuotaError extends Error {
   }
 }
 
+// Pull the model's JSON out of a completion. Tolerates ```fences and leading
+// prose, and — critically — output truncated at the token cap (long PT-BR
+// generations hit this): we walk back to the last complete element and close
+// the open brackets, salvaging a valid (shorter) result instead of throwing.
 function extractJson(text) {
-  const m = text.match(/\{[\s\S]*\}/)
-  if (!m) throw new Error("Couldn't read a usable job description or resume. If you pasted a URL, the page may render via JavaScript or block scrapers — paste the text directly or upload a PDF instead.")
-  return JSON.parse(m[0])
+  const cleaned = String(text || '').replace(/```(?:json)?/gi, '')
+  const start = cleaned.indexOf('{')
+  if (start < 0) throw new Error("Couldn't read a usable job description or resume. If you pasted a URL, the page may render via JavaScript or block scrapers — paste the text directly or upload a PDF instead.")
+  const body = cleaned.slice(start)
+
+  // Fast path: the first balanced top-level object.
+  let depth = 0, inStr = false, escaped = false
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i]
+    if (inStr) {
+      if (escaped) escaped = false
+      else if (c === '\\') escaped = true
+      else if (c === '"') inStr = false
+      continue
+    }
+    if (c === '"') inStr = true
+    else if (c === '{' || c === '[') depth++
+    else if (c === '}' || c === ']') {
+      depth--
+      if (depth === 0) { try { return JSON.parse(body.slice(0, i + 1)) } catch { break } }
+    }
+  }
+
+  // Salvage a truncated stream: cut back to a complete element boundary and
+  // append whatever closers are still open at that point.
+  const closersFor = s => {
+    const stack = []
+    let inS = false, esc2 = false
+    for (const c of s) {
+      if (inS) {
+        if (esc2) esc2 = false
+        else if (c === '\\') esc2 = true
+        else if (c === '"') inS = false
+        continue
+      }
+      if (c === '"') inS = true
+      else if (c === '{') stack.push('}')
+      else if (c === '[') stack.push(']')
+      else if (c === '}' || c === ']') stack.pop()
+    }
+    return stack.reverse().join('')
+  }
+  let idx = body.length
+  for (let tries = 0; tries < 60; tries++) {
+    idx = body.lastIndexOf('}', idx - 1)
+    if (idx <= 0) break
+    const candidate = body.slice(0, idx + 1)
+    try { return JSON.parse(candidate + closersFor(candidate)) } catch { /* walk further back */ }
+  }
+  throw new Error('The AI response came back incomplete — please try again.')
 }
 
 async function readError(res, fallback) {
@@ -445,7 +496,7 @@ export async function interviewQuestions(analysis) {
 
   if (getActiveKey()) {
     const text = await getProvider(getProviderId()).complete({
-      prompt: questionsPrompt(analysis), maxTokens: 1500, key: getActiveKey(), model: getModel(),
+      prompt: questionsPrompt(analysis), maxTokens: 3000, key: getActiveKey(), model: getModel(),
     })
     result = extractJson(text)
   } else if (IS_LOCAL) {
@@ -502,10 +553,12 @@ ${getLang() === 'pt' ? 'Write "question", "angle" and "probe" in Brazilian Portu
 }
 
 export async function anticipatedQuestions(analysis) {
+  // Generous cap: PT-BR output runs ~30% longer and a truncated JSON used to
+  // fail the whole deck (the hardened extractJson now salvages the remainder).
   const text = await completeChat({
     systemPrompt: anticipatedQuestionsPrompt(analysis),
     messages: [{ role: 'user', content: 'Generate the questions I should be ready to answer, as JSON only.' }],
-    maxTokens: 1600,
+    maxTokens: 4000,
   })
   const result = extractJson(text)
   const list = result.questions || []

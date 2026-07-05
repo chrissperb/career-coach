@@ -282,7 +282,8 @@ Deno.serve(async (req) => {
     }
 
     if (kind === 'questions') {
-      const res = await callClaude({ max_tokens: 1500, messages: [{ role: 'user', content: questionsPrompt(body.analysis, body.lang) }] })
+      // 3000, not 1500 — PT-BR question sets truncated at the old cap.
+      const res = await callClaude({ max_tokens: 3000, messages: [{ role: 'user', content: questionsPrompt(body.analysis, body.lang) }] })
       const data = await res.json()
       await addUsage(identity, { tokens: tokensOf(data) })
       done(data)

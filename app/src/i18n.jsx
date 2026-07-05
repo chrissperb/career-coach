@@ -364,7 +364,9 @@ const PT = {
   'Dictate your answer': 'Ditar sua resposta',
   'Stop dictation': 'Parar ditado',
   // Starter prompts (labels)
-  'Full Mock Interview': 'Entrevista Simulada Completa',
+  'Full Mock Interview': 'Entrevista simulada',
+  'Try again': 'Tentar novamente',
+  'The AI response came back incomplete — please try again.': 'A resposta da IA veio incompleta — tente novamente.',
   'Tell Me About Yourself': 'Fale Sobre Você',
   'Why This Role?': 'Por Que Esta Vaga?',
   'Behavioral (STAR)': 'Comportamental (STAR)',

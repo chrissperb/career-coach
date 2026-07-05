@@ -15,7 +15,7 @@ import PrepPackage, { PrepPackageCard } from './PrepPackage.jsx'
 import HotSeat from './HotSeat.jsx'
 import { loadInterviews } from '../lib/interviews.js'
 import {
-  QUESTION_CATEGORY_ORDER, themeFor, cueEyebrow, sortByCategory,
+  themeFor, cueEyebrow, sortByCategory,
   loadPins, savePins, loadCachedQuestions, cacheQuestions,
 } from '../lib/cueCards.js'
 import { loadHsQuestions, cacheHsQuestions, loadHsPins, saveHsPins } from '../lib/hotSeat.js'
@@ -402,6 +402,7 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
   // ── "Are you ready for this?" — questions the candidate should ANSWER ──
   const [hsQuestions, setHsQuestions] = useState(() => loadHsQuestions(analysis.id))
   const [hsLoading, setHsLoading] = useState(false)
+  const [hsError, setHsError] = useState('')
   const [hsPins, setHsPins] = useState(() => loadHsPins(analysis.id))
   const [showHotSeat, setShowHotSeat] = useState(false)
 
@@ -409,19 +410,17 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
-  // Load cached questions + pins when switching analyses; auto-generate the first time.
-  // Only the oldest caches (pre-band schema, whose `category` holds a theme name
-  // rather than a Strengths/Growth/Gaps band) are auto-refreshed. Newer caches
-  // that carry a band but no `topic` stay as-is — topicOf() infers the color —
-  // so we never regenerate on every load (which would burn the trial quota).
+  // Load cached questions + pins when switching analyses; auto-generate ONLY
+  // when there's no cache at all. Any cached set is kept as-is — generated
+  // questions persist across navigation and role-switching until the user
+  // explicitly hits Regenerate (topicOf() tolerates older schemas).
   useEffect(() => {
     const cached = loadCachedQuestions(analysis.id)
-    const usable = cached?.some(q => QUESTION_CATEGORY_ORDER.includes(q.category)) ? cached : null
-    setQuestions(usable)
+    setQuestions(cached)
     setQuestionsError('')
     setPins(loadPins(analysis.id))
     setShowCueCards(false)
-    if (!usable && canCall) generateQuestions({ keepPins: true })
+    if (!cached?.length && canCall) generateQuestions({ keepPins: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [analysis.id])
 
@@ -483,12 +482,15 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
 
   async function generateHotSeat() {
     setHsLoading(true)
+    setHsError('')
     try {
       const list = await anticipatedQuestions(analysis)
       setHsQuestions(list)
       cacheHsQuestions(analysis.id, list)
-    } catch {
-      // leave the stage's empty/generate state to offer a retry
+    } catch (err) {
+      // Surface the failure on the stage — a silent catch left users staring
+      // at "No questions yet." with no idea the generation had failed.
+      setHsError(err.message)
     } finally {
       setHsLoading(false)
     }
@@ -793,6 +795,7 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
         onTogglePin={hsTogglePin}
         onClose={() => setShowHotSeat(false)}
         loading={hsLoading}
+        error={hsError}
         onRegenerate={generateHotSeat}
         canGenerate={canCall}
       />
