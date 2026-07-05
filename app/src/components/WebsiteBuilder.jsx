@@ -5,7 +5,9 @@ import { track } from '../lib/analytics.js'
 import StartingBlock, { useLiftedState } from './StartingBlock.jsx'
 import { fetchURLText } from '../lib/fetchUrl.js'
 import { extractPDFText } from '../lib/pdf.js'
+import { enhancePhoto } from '../lib/photoEnhance.js'
 import { useSettings } from '../settings.jsx'
+import { useAuth } from '../auth.jsx'
 import { useLang } from '../i18n.jsx'
 import { TRIAL_URL } from '../config.js'
 import { SITE_TEMPLATES, renderSite, withShareMeta } from '../lib/siteTemplates/index.js'
@@ -22,8 +24,8 @@ function analysisToResume(a) {
   return `Candidate: ${a.metadata?.candidateName || ''}\n\n${items.flatMap(i => (i.resumeExamples || []).map(e => `- ${e}`)).join('\n')}`
 }
 
-const sample = a => ({
-  name: a.metadata?.candidateName || 'Your Name', headline: a.metadata?.jobTitle || 'Your Headline',
+const sample = (a, previewName) => ({
+  name: previewName || a.metadata?.candidateName || 'Your Name', headline: a.metadata?.jobTitle || 'Your Headline',
   tagline: 'A punchy one-liner about you appears here.', about: 'Your bio will appear here once you generate — tuned to how you want to be seen.',
   highlights: ['A quantified win', 'Another standout result'], experience: [{ company: 'Most Recent Co.', role: a.metadata?.jobTitle || 'Your Role', dates: '20XX–Now', summary: 'What you did and the impact.' }],
   projects: [{ name: 'A project', blurb: 'What it was and why it mattered.' }], skills: ['Skill', 'Skill', 'Skill'],
@@ -82,6 +84,7 @@ export default function WebsiteBuilder({ analysis, isSample, shared, onClose, on
   const [uploads, setUploads] = useLiftedState(shared?.uploads, shared?.setUploads, [])
   const [linkedin, setLinkedin] = useLiftedState(shared?.linkedin, shared?.setLinkedin, '')
   const [photo, setPhoto] = useLiftedState(shared?.photo, shared?.setPhoto, null)
+  const [enhance, setEnhance] = useLiftedState(shared?.enhance, shared?.setEnhance, false)
   const [referenceUrl, setReferenceUrl] = useState('')
   const [template, setTemplate] = useState('coder') // theme id | 'bespoke'
   // Themed templates (Star Wars, GoT, F1) carry an in-chip variant toggle.
@@ -140,11 +143,30 @@ export default function WebsiteBuilder({ analysis, isSample, shared, onClose, on
 
   const bespoke = template === 'bespoke'
   const candidateName = analysis.metadata?.candidateName
+  // Preview identity: never show the sample candidate's name to a visitor —
+  // use their account name once signed in, else a neutral placeholder.
+  const { user } = useAuth()
+  const authName = user?.user_metadata?.full_name || user?.user_metadata?.name || null
+  const previewName = isSample ? (authName || '<Candidate Name>') : (candidateName || 'Your Name')
   // Post-build surfaces (slug, share meta, filename) prefer the name the model
   // wrote into the site; the analysis' name only stands in when the material
   // came from the analysis itself (never for a user's own upload on the sample).
-  const builtName = site?.name || (uploadedText.trim() ? '' : candidateName) || ''
+  const builtName = site?.name || (uploadedText.trim() || isSample ? '' : candidateName) || ''
   const siteSlug = (builtName || 'you').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'you'
+
+  // "Enhance with AI": on-device headshot polish applied to preview + output.
+  const [displayPhoto, setDisplayPhoto] = useState(photo)
+  useEffect(() => {
+    let alive = true
+    if (photo && enhance) {
+      enhancePhoto(photo)
+        .then(p => { if (alive) setDisplayPhoto(p) })
+        .catch(() => { if (alive) setDisplayPhoto(photo) })
+    } else {
+      setDisplayPhoto(photo)
+    }
+    return () => { alive = false }
+  }, [photo, enhance])
 
   async function generate() {
     if (!canBuild) { onOpenSettings?.(); return }
@@ -193,12 +215,12 @@ export default function WebsiteBuilder({ analysis, isSample, shared, onClose, on
     if (bespoke) {
       if (!bespokeHtml) return openCanvas(referenceUrl)
       // Swap the candidate's real headshot into the portrait slot the model left.
-      const withPhoto = photo ? bespokeHtml.split('__CC_PHOTO__').join(photo) : bespokeHtml
+      const withPhoto = displayPhoto ? bespokeHtml.split('__CC_PHOTO__').join(displayPhoto) : bespokeHtml
       // Share meta stays job-agnostic — the site is about the person, not a role.
       return withShareMeta(withPhoto, { name: builtName })
     }
-    return renderSite(template, site || sample(analysis), { photo, variant })
-  }, [bespoke, bespokeHtml, template, site, photo, variant, referenceUrl, analysis, builtName])
+    return renderSite(template, site || sample(analysis, previewName), { photo: displayPhoto, variant })
+  }, [bespoke, bespokeHtml, template, site, displayPhoto, variant, referenceUrl, analysis, previewName, builtName])
 
   function download() {
     const blob = new Blob([html], { type: 'text/html' })
@@ -283,6 +305,13 @@ export default function WebsiteBuilder({ analysis, isSample, shared, onClose, on
               </button>
               <input ref={photoRef} type="file" accept="image/*" onChange={onPhoto} className="hidden" />
             </div>
+            {photo && (
+              <label className="flex items-center gap-2 mt-2 text-xs font-medium cursor-pointer" style={{ color: 'var(--text-secondary)' }}>
+                <input type="checkbox" checked={enhance} onChange={e => setEnhance(e.target.checked)} style={{ accentColor: '#92400e' }} />
+                {t('Enhance with AI')}
+                <span style={{ color: 'var(--text-muted)' }}>· {t('headshot crop, lighting & sharpness')}</span>
+              </label>
+            )}
           </div>
 
           {/* Starting Block — source material + links, last before Generate */}

@@ -1,10 +1,18 @@
-// "Marvel" — bold comic-book. Halftone dots, red/black, panel layout, heavy
-// condensed display type. render(site, opts) → self-contained HTML.
+// "Comic Books" — bold comic-book. Halftone dots, panel layout, heavy condensed
+// display type. render(site, opts) → self-contained HTML. Two variants: the
+// original Marvel look (red on aged paper) and DC Comics (the same layout,
+// reskinned to DC's darker blue/night branding — colors only, nothing else).
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
 export const meta = { id: 'marvel', name: 'Comic' }
 
-export function render(s = {}, { photo = null } = {}) {
+const THEMES = {
+  marvel: { accent: '#e62429', ink: '#0b0b0d', paper: '#f4f1e9', gold: '#f5b324', text: '#0b0b0d', dot: '#0b0b0d' },
+  dc:     { accent: '#1e5fd6', ink: '#05070c', paper: '#14171e', gold: '#d3dbe6', text: '#e8ecf3', dot: 'rgba(255,255,255,.09)' },
+}
+
+export function render(s = {}, { photo = null, variant = 'marvel' } = {}) {
+  const th = THEMES[variant] || THEMES.marvel
   const links = (s.links || []).map(l => `<a href="${esc(l.url)}">${esc(l.label || l.url)}</a>`).join('')
   const hi = (s.highlights || []).map(h => `<li>${esc(h)}</li>`).join('')
   const exp = (s.experience || []).map((j, i) => `
@@ -31,11 +39,11 @@ export function render(s = {}, { photo = null } = {}) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Saira+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--red:#e62429;--ink:#0b0b0d;--paper:#f4f1e9;--gold:#f5b324;--line:#0b0b0d;}
+:root{--red:${th.accent};--ink:${th.ink};--paper:${th.paper};--gold:${th.gold};--text:${th.text};--line:${th.ink};}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{background:var(--paper);color:var(--ink);font-family:'Saira Condensed',system-ui,sans-serif;font-size:18px;line-height:1.55;overflow-x:hidden;
-  background-image:radial-gradient(var(--ink) 1px,transparent 1.4px);background-size:14px 14px;background-attachment:fixed}
+body{background:var(--paper);color:var(--text);font-family:'Saira Condensed',system-ui,sans-serif;font-size:18px;line-height:1.55;overflow-x:hidden;
+  background-image:radial-gradient(${th.dot} 1px,transparent 1.4px);background-size:14px 14px;background-attachment:fixed}
 .wrap{max-width:960px;margin:0 auto;padding:0 20px 80px}
 /* hero */
 header{position:relative;margin-top:26px;background:var(--red);border:4px solid var(--line);box-shadow:10px 10px 0 var(--line);
@@ -59,13 +67,13 @@ ul li{position:relative;padding-left:30px;font-weight:600}
 ul li::before{content:"★";position:absolute;left:0;color:var(--red)}
 /* experience panels */
 .panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
-.panel{position:relative;background:#fff;border:3px solid var(--line);box-shadow:6px 6px 0 var(--line);padding:18px 18px 16px}
+.panel{position:relative;background:#fff;border:3px solid var(--line);box-shadow:6px 6px 0 var(--line);padding:18px 18px 16px;color:var(--ink)}
 .panel .num{position:absolute;top:-14px;right:12px;font-family:'Anton',sans-serif;font-size:26px;color:var(--red);background:var(--paper);padding:0 6px;border:3px solid var(--line)}
 .panel h3{font-family:'Anton',sans-serif;font-size:23px;text-transform:uppercase;line-height:1}
 .panel .org{font-weight:700;color:var(--red);margin:4px 0 8px}
 .panel .org em{color:var(--ink);font-weight:600;font-style:normal;opacity:.6;font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-.proj{background:var(--gold);border:3px solid var(--line);box-shadow:5px 5px 0 var(--line);padding:16px}
+.proj{background:var(--gold);border:3px solid var(--line);box-shadow:5px 5px 0 var(--line);padding:16px;color:var(--ink)}
 .proj h4{font-family:'Anton',sans-serif;font-size:20px;text-transform:uppercase;margin-bottom:4px}
 .chips{display:flex;flex-wrap:wrap;gap:10px}
 .chip{font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:15px;background:var(--ink);color:#fff;padding:5px 14px;transform:rotate(-1deg)}

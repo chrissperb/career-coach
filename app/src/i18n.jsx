@@ -29,9 +29,10 @@ const PT = {
   'Yes, cancel': 'Sim, cancelar',
 
   // Journey landing ("Choose your journey")
+  'Pay it forward · AI for Good': 'Retribua adiante · AI for Good',
   'Choose your journey': 'Escolha sua jornada',
-  'Publish your website, get interview ready, all free — pay it forward for the next person on the journey. #AIforGood':
-    'Publique seu site, prepare-se para a entrevista, tudo grátis — retribua para a próxima pessoa na jornada. #AIforGood',
+  'Publish your website, score your resume, get interview ready, all free — pay it forward for the next person on the journey. #AIforGood':
+    'Publique seu site, avalie seu currículo, prepare-se para a entrevista, tudo grátis — retribua para a próxima pessoa na jornada. #AIforGood',
   'Enterprise': 'Enterprise',
   'Free · pay it forward': 'Grátis · retribua depois',
   'The Comeback': 'A Retomada',
@@ -65,6 +66,8 @@ const PT = {
     'Nenhum texto legível em {file} — imagens escaneadas não funcionam. Tente um PDF original ou um arquivo .txt.',
   '{file} isn’t supported — upload a PDF or .txt file.':
     '{file} não é suportado — envie um arquivo PDF ou .txt.',
+  'Enhance with AI': 'Aprimorar com IA',
+  'headshot crop, lighting & sharpness': 'enquadramento, iluminação e nitidez',
   'Free until you land the job': 'Grátis até você conseguir a vaga',
   'Every candidate tool is free — no limits, no paywall. When you get the offer, come back and donate to fund the next person’s search.':
     'Toda ferramenta para candidatos é grátis — sem limites, sem paywall. Quando receber a proposta, volte e doe para financiar a busca da próxima pessoa.',

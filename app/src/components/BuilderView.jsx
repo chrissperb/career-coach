@@ -27,7 +27,8 @@ export default function BuilderView({ analysis, isSample, onOpenSettings }) {
   const [uploads, setUploads] = useState([])
   const [linkedin, setLinkedin] = useState('')
   const [photo, setPhoto] = useState(null)
-  const shared = { uploadedText, setUploadedText, uploads, setUploads, linkedin, setLinkedin, photo, setPhoto }
+  const [enhance, setEnhance] = useState(false)
+  const shared = { uploadedText, setUploadedText, uploads, setUploads, linkedin, setLinkedin, photo, setPhoto, enhance, setEnhance }
 
   useEffect(() => { syncResumes().then(setSaved).catch(() => {}) }, [])
 

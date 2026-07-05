@@ -1,11 +1,13 @@
-import { useState, useRef, useMemo } from 'react'
+import { useState, useRef, useMemo, useEffect } from 'react'
 import { X, Loader2, Download, Sparkles, FileText, AlertCircle, Image as ImageIcon, Check } from 'lucide-react'
 import { buildResume, QuotaError } from '../lib/api.js'
 import { track } from '../lib/analytics.js'
 import { saveResume, resumeToText } from '../lib/resumes.js'
 import StartingBlock, { useLiftedState } from './StartingBlock.jsx'
 import { extractPDFText } from '../lib/pdf.js'
+import { enhancePhoto } from '../lib/photoEnhance.js'
 import { useSettings } from '../settings.jsx'
+import { useAuth } from '../auth.jsx'
 import { useLang } from '../i18n.jsx'
 import { TRIAL_URL } from '../config.js'
 import { render as renderDesigned, PALETTE_OPTIONS } from '../lib/resumeTemplates/designed.js'
@@ -28,12 +30,12 @@ function analysisToResume(a) {
 }
 
 // A relevant-but-placeholder résumé to show in the draft/sketch preview.
-function sampleResume(a) {
+function sampleResume(a, previewName) {
   const m = a.metadata || {}
   const titles = [...(a.responsibilities || []), ...(a.requiredQualifications || [])].map(i => i.title).slice(0, 8)
   const ex = (a.responsibilities || []).flatMap(i => i.resumeExamples || []).slice(0, 4)
   return {
-    name: m.candidateName || 'Your Name',
+    name: previewName || m.candidateName || 'Your Name',
     title: m.jobTitle || 'Your Target Role',
     location: 'City, Country', email: 'you@email.com', phone: '+1 555 000 0000',
     links: [{ label: 'LinkedIn', url: 'linkedin.com/in/you' }],
@@ -77,6 +79,7 @@ export default function ResumeBuilder({ analysis, isSample, shared, onClose, onO
   const [uploads, setUploads] = useLiftedState(shared?.uploads, shared?.setUploads, []) // {name}
   const [linkedin, setLinkedin] = useLiftedState(shared?.linkedin, shared?.setLinkedin, '')
   const [photo, setPhoto] = useLiftedState(shared?.photo, shared?.setPhoto, null) // data URL
+  const [enhance, setEnhance] = useLiftedState(shared?.enhance, shared?.setEnhance, false)
   const [layout, setLayout] = useState('designed') // 'designed' | 'ats'
   const [tailor, setTailor] = useState(false) // general by default; opt in to role-tailoring
   const [palette, setPalette] = useState('blue')
@@ -89,6 +92,27 @@ export default function ResumeBuilder({ analysis, isSample, shared, onClose, onO
   const photoRef = useRef(null)
 
   const jd = useMemo(() => analysisToJD(analysis), [analysis])
+
+  // Preview identity: never show the sample candidate's name to a visitor —
+  // use their account name once signed in, else a neutral placeholder. The
+  // generated résumé carries the real name from their own material.
+  const { user } = useAuth()
+  const authName = user?.user_metadata?.full_name || user?.user_metadata?.name || null
+  const previewName = isSample ? (authName || '<Candidate Name>') : (analysis.metadata?.candidateName || 'Your Name')
+
+  // "Enhance with AI": on-device headshot polish applied to preview + output.
+  const [displayPhoto, setDisplayPhoto] = useState(photo)
+  useEffect(() => {
+    let alive = true
+    if (photo && enhance) {
+      enhancePhoto(photo)
+        .then(p => { if (alive) setDisplayPhoto(p) })
+        .catch(() => { if (alive) setDisplayPhoto(photo) })
+    } else {
+      setDisplayPhoto(photo)
+    }
+    return () => { alive = false }
+  }, [photo, enhance])
 
   async function onFiles(e) {
     const input = e.target
@@ -169,9 +193,9 @@ export default function ResumeBuilder({ analysis, isSample, shared, onClose, onO
     } finally { setLoading(false) }
   }
 
-  const renderHtml = r => (layout === 'ats' ? renderAts(r) : renderDesigned(r, { palette, photo }))
-  const html = useMemo(() => (resume ? renderHtml(resume) : ''), [resume, layout, palette, photo])
-  const sampleHtml = useMemo(() => sketchify(renderHtml(sampleResume(analysis))), [analysis, layout, palette, photo])
+  const renderHtml = r => (layout === 'ats' ? renderAts(r) : renderDesigned(r, { palette, photo: displayPhoto }))
+  const html = useMemo(() => (resume ? renderHtml(resume) : ''), [resume, layout, palette, displayPhoto])
+  const sampleHtml = useMemo(() => sketchify(renderHtml(sampleResume(analysis, previewName))), [analysis, previewName, layout, palette, displayPhoto])
 
   function download() {
     if (!html) return
@@ -287,6 +311,13 @@ export default function ResumeBuilder({ analysis, isSample, shared, onClose, onO
                   </button>
                   <input ref={photoRef} type="file" accept="image/*" onChange={onPhoto} className="hidden" />
                 </div>
+                {photo && (
+                  <label className="flex items-center gap-2 mt-2 text-xs font-medium cursor-pointer" style={{ color: 'var(--text-secondary)' }}>
+                    <input type="checkbox" checked={enhance} onChange={e => setEnhance(e.target.checked)} style={{ accentColor: '#92400e' }} />
+                    {t('Enhance with AI')}
+                    <span style={{ color: 'var(--text-muted)' }}>· {t('headshot crop, lighting & sharpness')}</span>
+                  </label>
+                )}
                 <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>{t('Tip: photos & columns look great to recruiters but the ATS-clean layout parses best in application portals.')}</p>
               </div>
             </>

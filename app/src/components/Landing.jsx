@@ -150,10 +150,13 @@ export default function Landing({ onChoose, onSignIn }) {
       </header>
 
       <section className="text-center mx-auto" style={{ padding: '64px 24px 30px', maxWidth: 760 }}>
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold" style={{ marginBottom: 18, background: 'var(--surface-tint)', color: 'var(--text-tint)', border: '1px solid var(--border-tint)' }}>
+          <Sparkles className="w-3 h-3" /> {t('Pay it forward · AI for Good')}
+        </span>
         {/* The H1 doubles as the first clause of the official tagline. */}
         <h1 style={{ margin: '0 0 14px', fontFamily: 'var(--font-display)', fontSize: 58, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.02 }}>{t('Choose your journey')}</h1>
         <p className="mx-auto" style={{ maxWidth: 540, fontFamily: 'var(--font-body)', fontSize: 17, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-          {t('Publish your website, get interview ready, all free — pay it forward for the next person on the journey. #AIforGood')}
+          {t('Publish your website, score your resume, get interview ready, all free — pay it forward for the next person on the journey. #AIforGood')}
         </p>
       </section>
 
