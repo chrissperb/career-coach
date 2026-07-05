@@ -19,6 +19,7 @@ import { usePro } from './pro.jsx'
 import { pullAnalyses, pushAnalysis } from './lib/analysesSync.js'
 import { overallScore } from './lib/score.js'
 import { track, setAnalyticsUser } from './lib/analytics.js'
+import PayItForward from './components/PayItForward.jsx'
 import seedCapTech from './data/seed_captech.json'
 import seedMsTpm from './data/seed_ms_tpm.json'
 
@@ -103,6 +104,10 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false)
   const [showUpgrade, setShowUpgrade] = useState(false)
   const [recruiterCandidate, setRecruiterCandidate] = useState(null)
+  // Pay it forward — "I landed the job" modal + The Landing Zone board.
+  const [pifOpen, setPifOpen] = useState(false)
+  const [pifPreselect, setPifPreselect] = useState(null)
+  const [landingZoneOpen, setLandingZoneOpen] = useState(false)
   const [interviewIntent, setInterviewIntent] = useState(null) // e.g. 'upskilling' from the Analysis CTA
   // Bumped when "Interview Prep" is clicked while already active — remounts the
   // view so it always returns to the section's landing page.
@@ -254,12 +259,28 @@ export default function App() {
     setShowSettings(true)
   }
 
+  // "I landed the job" — pay-it-forward flow (landing band + picker footer).
+  function openLanded(analysisId) {
+    setPifPreselect(analysisId || null)
+    setPifOpen(true)
+  }
+  const pifModal = pifOpen && (
+    <PayItForward
+      analyses={analyses}
+      sampleIds={SAMPLE_IDS}
+      preselectId={pifPreselect}
+      onClose={() => setPifOpen(false)}
+      onOpenLandingZone={() => setLandingZoneOpen(true)}
+    />
+  )
+
   // ── Journey landing (entry) ───────────────────────────────────────────────
   if (route === 'landing') {
     return (
       <>
-        <Landing onChoose={chooseJourney} onSignIn={openSignIn} />
+        <Landing onChoose={chooseJourney} onSignIn={openSignIn} onLanded={() => openLanded()} />
         {showSettings && <SignInModal onClose={() => setShowSettings(false)} />}
+        {pifModal}
       </>
     )
   }
@@ -325,7 +346,7 @@ export default function App() {
           </button>
           {analyses.length > 0 && (
             <div className="sm:hidden" style={{ perspective: '500px' }}>
-              <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} hiddenIds={hiddenIds} onHide={hideAnalysis} onShow={showAnalysis} sampleIds={SAMPLE_IDS} />
+              <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} hiddenIds={hiddenIds} onHide={hideAnalysis} onShow={showAnalysis} sampleIds={SAMPLE_IDS} onLanded={openLanded} />
             </div>
           )}
         </div>
@@ -375,7 +396,7 @@ export default function App() {
             </button>
           </div>
           {analyses.length > 0 && (
-            <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} hiddenIds={hiddenIds} onHide={hideAnalysis} onShow={showAnalysis} sampleIds={SAMPLE_IDS} />
+            <AnalysisPicker analyses={analyses} activeId={activeAnalysisId} onSelect={setActiveAnalysisId} hiddenIds={hiddenIds} onHide={hideAnalysis} onShow={showAnalysis} sampleIds={SAMPLE_IDS} onLanded={openLanded} />
           )}
         </div>
       </header>
@@ -458,6 +479,7 @@ export default function App() {
 
       {showSettings && <SignInModal onClose={() => setShowSettings(false)} />}
       {showUpgrade && <Upgrade onClose={() => setShowUpgrade(false)} />}
+      {pifModal}
       {authEnabled && route === 'candidate' && <RolePrompt active={!showTour && !showSettings && !showUpgrade} />}
     </div>
   )
