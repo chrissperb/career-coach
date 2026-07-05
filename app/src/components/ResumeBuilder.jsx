@@ -30,32 +30,33 @@ function analysisToResume(a) {
 }
 
 // A relevant-but-placeholder résumé to show in the draft/sketch preview.
-function sampleResume(a, previewName) {
+// Placeholder copy runs through t() so the preview follows the app language.
+function sampleResume(a, previewName, t) {
   const m = a.metadata || {}
   const titles = [...(a.responsibilities || []), ...(a.requiredQualifications || [])].map(i => i.title).slice(0, 8)
   const ex = (a.responsibilities || []).flatMap(i => i.resumeExamples || []).slice(0, 4)
   return {
-    name: previewName || m.candidateName || 'Your Name',
-    title: m.jobTitle || 'Your Target Role',
-    location: 'City, Country', email: 'you@email.com', phone: '+1 555 000 0000',
-    links: [{ label: 'LinkedIn', url: 'linkedin.com/in/you' }],
-    summary: 'Your tailored professional summary will appear here — a few sharp sentences positioning you for this exact role.',
-    skills: titles.length ? titles : ['Skill one', 'Skill two', 'Skill three', 'Skill four', 'Skill five'],
-    achievements: ex.length ? ex : ['A quantified achievement will appear here.', 'Another standout result will appear here.'],
+    name: previewName || m.candidateName || t('Your Name'),
+    title: m.jobTitle || t('Your Target Role'),
+    location: t('City, Country'), email: t('you@email.com'), phone: '+1 555 000 0000',
+    links: [{ label: 'LinkedIn', url: t('linkedin.com/in/you') }],
+    summary: t('Your tailored professional summary will appear here — a few sharp sentences positioning you for this exact role.'),
+    skills: titles.length ? titles : [t('Skill one'), t('Skill two'), t('Skill three'), t('Skill four'), t('Skill five')],
+    achievements: ex.length ? ex : [t('A quantified achievement will appear here.'), t('Another standout result will appear here.')],
     experience: [{
-      company: 'Most Recent Company', role: m.jobTitle || 'Your Role', dates: '20XX – Present', location: 'City',
-      bullets: ex.length ? ex.slice(0, 3) : ['Impact bullet with a metric will appear here.', 'Another impact bullet will appear here.'],
+      company: t('Most Recent Company'), role: m.jobTitle || t('Your Role'), dates: t('20XX – Present'), location: t('City'),
+      bullets: ex.length ? ex.slice(0, 3) : [t('Impact bullet with a metric will appear here.'), t('Another impact bullet will appear here.')],
     }, {
-      company: 'Previous Company', role: 'Earlier Role', dates: '20XX – 20XX', location: 'City',
-      bullets: ['Earlier accomplishment will appear here.', 'Another earlier accomplishment will appear here.'],
+      company: t('Previous Company'), role: t('Earlier Role'), dates: '20XX – 20XX', location: t('City'),
+      bullets: [t('Earlier accomplishment will appear here.'), t('Another earlier accomplishment will appear here.')],
     }],
-    education: [{ school: 'Your University', degree: 'Your Degree', year: '20XX' }],
-    certifications: ['Your certifications appear here'],
+    education: [{ school: t('Your University'), degree: t('Your Degree'), year: '20XX' }],
+    certifications: [t('Your certifications appear here')],
   }
 }
 
 // Make a rendered résumé look like a hand-drawn draft.
-function sketchify(html) {
+function sketchify(html, stamp = 'sample · sketch') {
   const style = `<style>
     @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap');
     *{font-family:'Caveat',cursive !important;letter-spacing:.2px !important;}
@@ -65,7 +66,7 @@ function sketchify(html) {
     .draft-stamp{position:fixed;top:44%;left:50%;transform:translate(-50%,-50%) rotate(-16deg);
       font-family:'Caveat',cursive;font-size:70pt;font-weight:700;color:rgba(40,30,20,.12);white-space:nowrap;z-index:9999;}
   </style>`
-  return html.replace('</head>', `${style}</head>`).replace('</body>', `<div class="draft-stamp">sample · sketch</div></body>`)
+  return html.replace('</head>', `${style}</head>`).replace('</body>', `<div class="draft-stamp">${stamp}</div></body>`)
 }
 
 export default function ResumeBuilder({ analysis, isSample, shared, onClose, onOpenSettings }) {
@@ -98,7 +99,7 @@ export default function ResumeBuilder({ analysis, isSample, shared, onClose, onO
   // generated résumé carries the real name from their own material.
   const { user } = useAuth()
   const authName = user?.user_metadata?.full_name || user?.user_metadata?.name || null
-  const previewName = isSample ? (authName || '<Candidate Name>') : (analysis.metadata?.candidateName || 'Your Name')
+  const previewName = isSample ? (authName || t('<Candidate Name>')) : (analysis.metadata?.candidateName || t('Your Name'))
 
   // "Enhance with AI": on-device headshot polish applied to preview + output.
   const [displayPhoto, setDisplayPhoto] = useState(photo)
@@ -195,7 +196,7 @@ export default function ResumeBuilder({ analysis, isSample, shared, onClose, onO
 
   const renderHtml = r => (layout === 'ats' ? renderAts(r) : renderDesigned(r, { palette, photo: displayPhoto }))
   const html = useMemo(() => (resume ? renderHtml(resume) : ''), [resume, layout, palette, displayPhoto])
-  const sampleHtml = useMemo(() => sketchify(renderHtml(sampleResume(analysis, previewName))), [analysis, previewName, layout, palette, displayPhoto])
+  const sampleHtml = useMemo(() => sketchify(renderHtml(sampleResume(analysis, previewName, t)), t('sample · sketch')), [analysis, previewName, layout, palette, displayPhoto, t])
 
   function download() {
     if (!html) return

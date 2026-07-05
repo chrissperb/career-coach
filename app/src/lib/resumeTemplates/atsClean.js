@@ -1,14 +1,22 @@
 // Clean single-column ATS résumé, ported from fefoabreu.me/resume-ats.html.
 // Arial, hr dividers, no photo/columns — parses cleanly in real ATS systems.
 // render(resume) → full printable HTML string. Flows naturally across pages.
+import { getLang } from '../../i18n.jsx'
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
+// Section headings follow the app language so a PT-BR résumé is PT end-to-end.
+const LABELS = {
+  en: { summary: 'Professional Summary', experience: 'Experience', education: 'Education', skills: 'Key Skills', certifications: 'Certifications' },
+  pt: { summary: 'Resumo Profissional', experience: 'Experiência', education: 'Formação', skills: 'Principais Habilidades', certifications: 'Certificações' },
+}
+
 export function render(r = {}) {
+  const L = LABELS[getLang()] || LABELS.en
   const contact = [r.location, r.email, r.phone, ...(r.links || []).map(l => l.url || l.label)].filter(Boolean)
 
   const skills = (r.skills || []).length
-    ? `<div class="section-header">Key Skills</div><p class="skills">${(r.skills || []).map(esc).join(' · ')}</p>` : ''
+    ? `<div class="section-header">${L.skills}</div><p class="skills">${(r.skills || []).map(esc).join(' · ')}</p>` : ''
 
   const experience = (r.experience || []).map(j => `
     <div class="job">
@@ -27,7 +35,7 @@ export function render(r = {}) {
     ? `<div class="section-header">Selected Achievements</div><ul class="job-bullets">${(r.achievements || []).map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''
 
   const certs = (r.certifications || []).length
-    ? `<div class="section-header">Certifications</div><p>${(r.certifications || []).map(esc).join(' · ')}</p>` : ''
+    ? `<div class="section-header">${L.certifications}</div><p>${(r.certifications || []).map(esc).join(' · ')}</p>` : ''
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" />
 <title>${esc(r.name || 'Résumé')}</title>
@@ -56,11 +64,11 @@ hr{border:none;border-top:1.5px solid #111;margin:.1in 0 .08in;}
 <div class="header-title">${esc(r.title || '')}</div>
 <div class="header-contact">${contact.map(c => `<span>${esc(c)}</span>`).join('')}</div>
 <hr />
-${r.summary ? `<div class="section-header">Professional Summary</div><p class="summary">${esc(r.summary)}</p>` : ''}
+${r.summary ? `<div class="section-header">${L.summary}</div><p class="summary">${esc(r.summary)}</p>` : ''}
 ${skills}
-${experience ? `<div class="section-header">Experience</div>${experience}` : ''}
+${experience ? `<div class="section-header">${L.experience}</div>${experience}` : ''}
 ${achievements}
-${education ? `<div class="section-header">Education</div>${education}` : ''}
+${education ? `<div class="section-header">${L.education}</div>${education}` : ''}
 ${certs}
 </body></html>`
 }

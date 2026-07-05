@@ -1,5 +1,12 @@
 // Designed résumé (navy 2-column), ported from fefoabreu.me/resume-sr-tech-pm.html.
 // render(resume, { palette, photo }) → full printable HTML string (selectable text).
+import { getLang } from '../../i18n.jsx'
+
+// Section headings follow the app language so a PT-BR résumé is PT end-to-end.
+const LABELS = {
+  en: { summary: 'Professional Summary', experience: 'Experience', education: 'Education', skills: 'Skills', achievements: 'Key Achievements', certifications: 'Certifications' },
+  pt: { summary: 'Resumo Profissional', experience: 'Experiência', education: 'Formação', skills: 'Habilidades', achievements: 'Principais Conquistas', certifications: 'Certificações' },
+}
 
 const PALETTES = {
   blue:   { name: 'Something Blue',       swatch: '#0f1e3c', navy: '#0f1e3c', accent: '#1e6fd9', sidebar: '#eef4fd', text: '#1c2030', muted: '#6b7280', tagBg: 'rgba(30,111,217,.08)', tagBorder: 'rgba(30,111,217,.22)', star: '#c8a96e' },
@@ -14,6 +21,7 @@ export const PALETTE_OPTIONS = Object.entries(PALETTES).map(([id, p]) => ({ id, 
 
 export function render(r = {}, { palette = 'blue', photo = null } = {}) {
   const p = PALETTES[palette] || PALETTES.blue
+  const L = LABELS[getLang()] || LABELS.en
   const contact = [r.location, r.email, r.phone, ...(r.links || []).map(l => l.url || l.label)].filter(Boolean)
 
   const experience = (r.experience || []).map(j => `
@@ -92,14 +100,14 @@ body{font-family:'DM Sans',system-ui,sans-serif;color:var(--text);font-size:9.5p
 </header>
 <div class="body">
   <div class="col-left">
-    ${r.summary ? `<div class="summary"><div class="section-label">Professional Summary</div><p>${esc(r.summary)}</p></div>` : ''}
-    ${experience ? `<div class="section-label">Experience</div>${experience}` : ''}
-    ${education ? `<div class="section-label" style="margin-top:.16in">Education</div>${education}` : ''}
+    ${r.summary ? `<div class="summary"><div class="section-label">${L.summary}</div><p>${esc(r.summary)}</p></div>` : ''}
+    ${experience ? `<div class="section-label">${L.experience}</div>${experience}` : ''}
+    ${education ? `<div class="section-label" style="margin-top:.16in">${L.education}</div>${education}` : ''}
   </div>
   <div class="col-right">
-    ${skills ? `<div class="sidebar-section"><div class="section-label">Skills</div><div class="tags">${skills}</div></div>` : ''}
-    ${achievements ? `<div class="sidebar-section"><div class="section-label">Key Achievements</div>${achievements}</div>` : ''}
-    ${certs ? `<div class="sidebar-section"><div class="section-label">Certifications</div>${certs}</div>` : ''}
+    ${skills ? `<div class="sidebar-section"><div class="section-label">${L.skills}</div><div class="tags">${skills}</div></div>` : ''}
+    ${achievements ? `<div class="sidebar-section"><div class="section-label">${L.achievements}</div>${achievements}</div>` : ''}
+    ${certs ? `<div class="sidebar-section"><div class="section-label">${L.certifications}</div>${certs}</div>` : ''}
   </div>
 </div>
 </body></html>`

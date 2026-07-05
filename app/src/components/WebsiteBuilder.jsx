@@ -24,12 +24,13 @@ function analysisToResume(a) {
   return `Candidate: ${a.metadata?.candidateName || ''}\n\n${items.flatMap(i => (i.resumeExamples || []).map(e => `- ${e}`)).join('\n')}`
 }
 
-const sample = (a, previewName) => ({
-  name: previewName || a.metadata?.candidateName || 'Your Name', headline: a.metadata?.jobTitle || 'Your Headline',
-  tagline: 'A punchy one-liner about you appears here.', about: 'Your bio will appear here once you generate — tuned to how you want to be seen.',
-  highlights: ['A quantified win', 'Another standout result'], experience: [{ company: 'Most Recent Co.', role: a.metadata?.jobTitle || 'Your Role', dates: '20XX–Now', summary: 'What you did and the impact.' }],
-  projects: [{ name: 'A project', blurb: 'What it was and why it mattered.' }], skills: ['Skill', 'Skill', 'Skill'],
-  education: [{ school: 'Your University', degree: 'Your Degree', year: '20XX' }], contact: { email: 'you@email.com', location: 'City' }, links: [{ label: 'LinkedIn', url: '#' }],
+// Placeholder copy runs through t() so the preview follows the app language.
+const sample = (a, previewName, t) => ({
+  name: previewName || a.metadata?.candidateName || t('Your Name'), headline: a.metadata?.jobTitle || t('Your Headline'),
+  tagline: t('A punchy one-liner about you appears here.'), about: t('Your bio will appear here once you generate — tuned to how you want to be seen.'),
+  highlights: [t('A quantified win'), t('Another standout result')], experience: [{ company: t('Most Recent Co.'), role: a.metadata?.jobTitle || t('Your Role'), dates: t('20XX–Now'), summary: t('What you did and the impact.') }],
+  projects: [{ name: t('A project'), blurb: t('What it was and why it mattered.') }], skills: [t('Skill'), t('Skill'), t('Skill')],
+  education: [{ school: t('Your University'), degree: t('Your Degree'), year: '20XX' }], contact: { email: t('you@email.com'), location: t('City') }, links: [{ label: 'LinkedIn', url: '#' }],
 })
 
 const field = { background: 'var(--bg-input)', border: '1px solid var(--border-input)', borderRadius: '6px', color: 'var(--text-primary)', outline: 'none' }
@@ -37,12 +38,12 @@ const field = { background: 'var(--bg-input)', border: '1px solid var(--border-i
 // Bespoke pre-generation preview: a blank "open canvas" that signals the site
 // will be designed from the reference URL / idea the user provides.
 const escHtml = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
-function openCanvas(ref = '') {
+function openCanvas(ref = '', t = s => s) {
   const r = (ref || '').trim()
   const isUrl = /^https?:\/\//i.test(r)
   const hint = r
-    ? `Designing from your reference:<br><span class="ref">${escHtml(r.length > 80 ? r.slice(0, 79) + '…' : r)}</span>`
-    : 'Share a site you like or describe the vibe in the box, and we’ll design one from scratch.'
+    ? `${t('Designing from your reference:')}<br><span class="ref">${escHtml(r.length > 80 ? r.slice(0, 79) + '…' : r)}</span>`
+    : t('Share a site you like or describe the vibe in the box, and we’ll design one from scratch.')
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
@@ -66,10 +67,10 @@ h1{font-family:'Caveat',cursive;font-size:42px;line-height:1;color:#4338ca;margi
 </style></head>
 <body><div class="frame">
   <div class="badge">🪄</div>
-  <h1>Your open canvas</h1>
-  <p class="sub">“Based on a true story” designs a one-of-a-kind site, made for you${isUrl ? ' from the site you shared' : ''}.</p>
+  <h1>${t('Your open canvas')}</h1>
+  <p class="sub">${isUrl ? t('“Based on a true story” designs a one-of-a-kind site, made for you from the site you shared.') : t('“Based on a true story” designs a one-of-a-kind site, made for you.')}</p>
   <p class="hint">${hint}</p>
-  <div class="tags"><span class="tag">Your facts</span><span class="tag">Its vibe</span><span class="tag">Hit generate</span></div>
+  <div class="tags"><span class="tag">${t('Your facts')}</span><span class="tag">${t('Its vibe')}</span><span class="tag">${t('Hit generate')}</span></div>
 </div></body></html>`
 }
 
@@ -147,7 +148,7 @@ export default function WebsiteBuilder({ analysis, isSample, shared, onClose, on
   // use their account name once signed in, else a neutral placeholder.
   const { user } = useAuth()
   const authName = user?.user_metadata?.full_name || user?.user_metadata?.name || null
-  const previewName = isSample ? (authName || '<Candidate Name>') : (candidateName || 'Your Name')
+  const previewName = isSample ? (authName || t('<Candidate Name>')) : (candidateName || t('Your Name'))
   // Post-build surfaces (slug, share meta, filename) prefer the name the model
   // wrote into the site; the analysis' name only stands in when the material
   // came from the analysis itself (never for a user's own upload on the sample).
@@ -213,14 +214,14 @@ export default function WebsiteBuilder({ analysis, isSample, shared, onClose, on
   const built = bespoke ? !!bespokeHtml : !!site
   const html = useMemo(() => {
     if (bespoke) {
-      if (!bespokeHtml) return openCanvas(referenceUrl)
+      if (!bespokeHtml) return openCanvas(referenceUrl, t)
       // Swap the candidate's real headshot into the portrait slot the model left.
       const withPhoto = displayPhoto ? bespokeHtml.split('__CC_PHOTO__').join(displayPhoto) : bespokeHtml
       // Share meta stays job-agnostic — the site is about the person, not a role.
       return withShareMeta(withPhoto, { name: builtName })
     }
-    return renderSite(template, site || sample(analysis, previewName), { photo: displayPhoto, variant })
-  }, [bespoke, bespokeHtml, template, site, displayPhoto, variant, referenceUrl, analysis, previewName, builtName])
+    return renderSite(template, site || sample(analysis, previewName, t), { photo: displayPhoto, variant })
+  }, [bespoke, bespokeHtml, template, site, displayPhoto, variant, referenceUrl, analysis, previewName, builtName, t])
 
   function download() {
     const blob = new Blob([html], { type: 'text/html' })
