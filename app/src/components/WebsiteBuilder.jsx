@@ -308,6 +308,7 @@ export default function WebsiteBuilder({ analysis, isSample, shared, onClose, on
                 <label className="flex items-center gap-1.5 text-xs font-medium cursor-pointer" style={{ color: 'var(--text-secondary)' }}>
                   <input type="checkbox" checked={enhance} onChange={e => setEnhance(e.target.checked)} style={{ accentColor: '#92400e' }} />
                   {t('Enhance with AI')}
+                  <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>· {t('crop, lighting & sharpness')}</span>
                 </label>
               )}
               <input ref={photoRef} type="file" accept="image/*" onChange={onPhoto} className="hidden" />

@@ -67,6 +67,7 @@ const PT = {
   '{file} isn’t supported — upload a PDF or .txt file.':
     '{file} não é suportado — envie um arquivo PDF ou .txt.',
   'Enhance with AI': 'Aprimorar com IA',
+  'crop, lighting & sharpness': 'enquadramento, iluminação e nitidez',
 
   // Builder previews — placeholder content (résumé sketch + website draft)
   '<Candidate Name>': '<Nome do Candidato>',
@@ -603,7 +604,7 @@ const PT = {
   'Upskilling': 'Capacitação',
   'Upskilling Plan': 'Plano de Capacitação',
   'Growth Opportunity': 'Oportunidade de Crescimento',
-  'Job Match': 'Compatibilidade',
+  'Job Match': 'Job Match',
   'your coach': 'seu coach',
   'What we’re working on': 'No que vamos trabalhar',
   'Mapping out your plan…': 'Montando seu plano…',

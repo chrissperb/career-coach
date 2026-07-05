@@ -134,7 +134,9 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
             <div data-tour="gauge"><ScoreGauge score={overallScore} /></div>
             {onPrep && (
               <>
-                <span className="sm:flex-1 sm:flex sm:items-center" style={{ fontFamily: 'Caveat, cursive', fontSize: '17px', color: 'var(--text-secondary)', lineHeight: 1.3, textWrap: 'balance' }}>
+                {/* Capped to the CTA's width so long translations (PT-BR) wrap
+                    instead of stretching the whole score column sideways. */}
+                <span className="sm:flex-1 sm:flex sm:items-center sm:justify-center" style={{ fontFamily: 'Caveat, cursive', fontSize: '17px', color: 'var(--text-secondary)', lineHeight: 1.3, textWrap: 'balance', maxWidth: 230, textAlign: 'center' }}>
                   {overallScore >= 85 ? t('strong fit — now get ready to win it')
                     : overallScore >= 70 ? t('solid fit — let’s get you interview-ready')
                     : t('close the gaps, then prep to impress')}
