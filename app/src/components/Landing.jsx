@@ -109,7 +109,7 @@ export default function Landing({ onChoose, onSignIn }) {
         style={{ background: 'var(--bg-header)', borderBottom: '2px solid var(--border-header)', padding: '14px 36px' }}
       >
         <div className="flex items-center" style={{ gap: 11 }}>
-          <div className="flex items-center justify-center"
+          <div className="cc-believe flex items-center justify-center"
             style={{ width: 36, height: 36, borderRadius: 'var(--radius-sm)', background: '#fbbf24', color: '#2c1f14', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18 }}>CC</div>
           <span style={{ fontFamily: 'var(--font-display)', fontSize: 23, color: '#fef9ec', letterSpacing: '.03em', whiteSpace: 'nowrap' }}>Career Coach</span>
         </div>

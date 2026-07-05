@@ -314,7 +314,7 @@ export default function App() {
             className="flex items-center gap-3 hover:opacity-90 transition-opacity"
           >
             <div
-              className="w-8 h-8 rounded flex items-center justify-center text-sm font-bold shrink-0"
+              className="cc-believe w-8 h-8 rounded flex items-center justify-center text-sm font-bold shrink-0"
               style={{ background: '#fbbf24', color: '#2c1f14', fontFamily: 'Caveat, cursive', fontSize: '16px', fontWeight: 700 }}
             >
               CC

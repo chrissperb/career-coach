@@ -59,7 +59,7 @@ export default function RecruiterWorkspace({ analyses = [], onExit, onWorkAs }) 
       <header className="sticky top-0 z-40 flex items-center gap-5" style={{ background: 'var(--bg-header)', borderBottom: '2px solid var(--border-header)', padding: '11px 26px' }}>
         <div className="flex items-center gap-2.5">
           <button onClick={onExit} title={t('Back to journeys')} className="flex items-center gap-2.5 hover:opacity-90 transition-opacity">
-            <div className="flex items-center justify-center" style={{ width: 33, height: 33, borderRadius: 'var(--radius-sm)', background: '#fbbf24', color: '#2c1f14', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 16 }}>CC</div>
+            <div className="cc-believe flex items-center justify-center" style={{ width: 33, height: 33, borderRadius: 'var(--radius-sm)', background: '#fbbf24', color: '#2c1f14', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 16 }}>CC</div>
             <span style={{ fontFamily: 'var(--font-display)', fontSize: 20, color: '#fef9ec', letterSpacing: '.03em', whiteSpace: 'nowrap' }}>Career Coach</span>
           </button>
           <span className="uppercase" style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.05em', padding: '2px 6px', borderRadius: 4, background: '#fbbf24', color: '#2c1f14', marginLeft: 4 }}>{t('Recruiter')}</span>

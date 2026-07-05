@@ -441,3 +441,21 @@
   .genie-smoke { display: none; }
   .genie-puck { transition: opacity 0.2s ease; }
 }
+
+/* The BELIEVE tile — the CC logo mark, hung slightly crooked with a piece of
+   tape on each top corner (a quiet Ted Lasso nod). Apply to header CC tiles. */
+.cc-believe { position: relative; transform: rotate(-4deg); }
+.cc-believe::before,
+.cc-believe::after {
+  content: '';
+  position: absolute;
+  width: 42%;
+  height: 14%;
+  top: -7%;
+  background: linear-gradient(180deg, rgba(250,246,232,0.85), rgba(226,217,190,0.68));
+  box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+  border-radius: 1px;
+  pointer-events: none;
+}
+.cc-believe::before { left: -13%; transform: rotate(-38deg); }
+.cc-believe::after  { right: -13%; transform: rotate(38deg); }
