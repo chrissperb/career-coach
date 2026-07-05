@@ -1,15 +1,16 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { TrendingUp, Sprout, ArrowLeft, RefreshCw, Sparkles, Loader2 } from 'lucide-react'
 import { chat, upskillTopicSystemPrompt } from '../lib/api.js'
+import { overallScore as liveScore } from '../lib/score.js'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
 import { useSettings } from '../settings.jsx'
 import { useLang } from '../i18n.jsx'
 
-// Score → band. <70 grow-into ("upskilling"), 70-84 stretch ("growth"), 85+ expert.
+// Score → band. <80 grow-into ("upskilling"), 80-89 stretch ("growth"), 90+ expert.
 export function scoreBand(score) {
   const s = Number(score) || 0
-  if (s >= 85) return 'expert'
-  if (s >= 70) return 'growth'
+  if (s >= 90) return 'expert'
+  if (s >= 80) return 'growth'
   return 'upskilling'
 }
 
@@ -271,7 +272,9 @@ function TopicPlan({ analysis, topic, band, canCall, onBack }) {
 export default function Upskilling({ analysis, onClose, onOpenSettings }) {
   const { t } = useLang()
   const { hasKey } = useSettings()
-  const band = scoreBand(analysis.metadata?.overallScore)
+  // Band off the LIVE score (same number the gauge shows) — the stored
+  // metadata score can drift after per-card adjustments.
+  const band = scoreBand(liveScore(analysis) ?? analysis.metadata?.overallScore)
   const growth = band === 'growth'
   const canCall = IS_LOCAL || hasKey || !!TRIAL_URL
   const gaps = useMemo(() => gapsOf(analysis), [analysis])

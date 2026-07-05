@@ -10,6 +10,7 @@ import { track } from '../lib/analytics.js'
 import InterviewMode from './InterviewMode.jsx'
 import InterviewRolodex from './InterviewRolodex.jsx'
 import Upskilling, { scoreBand } from './Upskilling.jsx'
+import { overallScore as liveScore } from '../lib/score.js'
 import PrepPackage, { PrepPackageCard } from './PrepPackage.jsx'
 import HotSeat from './HotSeat.jsx'
 import { loadInterviews } from '../lib/interviews.js'
@@ -364,7 +365,9 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
   // Mode so it releases its camera/mic when you leave it.
   const [panel, setPanel] = useState(null) // null | 'interview' | 'upskilling'
   const [showRolodex, setShowRolodex] = useState(false)
-  const band = scoreBand(analysis.metadata?.overallScore)
+  // Band off the LIVE score (same number the gauge shows) — the stored
+  // metadata score can drift after per-card adjustments.
+  const band = scoreBand(liveScore(analysis) ?? analysis.metadata?.overallScore)
 
   // Honor a request from the Analysis tab to jump straight into upskilling.
   useEffect(() => {

@@ -225,7 +225,9 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
             {/* Skill-fit band — the same space for every band so the summary
                 reads consistently: expert gets its verdict here too, not silence. */}
             {onUpskill && (() => {
-              const band = scoreBand(metadata.overallScore)
+              // Band off the LIVE score (same number the gauge shows) — the
+              // stored metadata score can drift after per-card adjustments.
+              const band = scoreBand(overallScore)
               if (band === 'expert') {
                 const accent = '#059669'
                 return (
