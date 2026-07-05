@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Compass, Briefcase, Users, Check, ArrowRight, Sparkles, Cloud } from 'lucide-react'
+import LandingZoneLip from './LandingZoneLip.jsx'
 import { useLang } from '../i18n.jsx'
 import { useAuth } from '../auth.jsx'
 
@@ -99,7 +100,7 @@ function JourneyCard({ j, i, onChoose }) {
   )
 }
 
-export default function Landing({ onChoose, onSignIn, onLanded }) {
+export default function Landing({ onChoose, onSignIn, onLanded, onOpenLandingZone }) {
   const { t, lang, setLang } = useLang()
   const { user } = useAuth()
   return (
@@ -184,6 +185,9 @@ export default function Landing({ onChoose, onSignIn, onLanded }) {
           )}
         </div>
       </section>
+
+      {/* The Landing Zone lip — a post-it corner peeling back over cork. */}
+      {onOpenLandingZone && <LandingZoneLip onOpen={onOpenLandingZone} />}
     </div>
   )
 }

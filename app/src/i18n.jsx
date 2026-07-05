@@ -154,6 +154,18 @@ const PT = {
   '{company} — you just made the Hall of Fame': '{company} — você acabou de entrar para o Hall da Fama',
   'Read the Chronicle': 'Ler o Chronicle',
   'A CareerCoach member': 'Um membro do CareerCoach',
+
+  // The Landing Zone (cork board + lip)
+  'The Landing Zone': 'The Landing Zone',
+  'they landed the job — pin yours next ✎': 'eles conseguiram a vaga — fixe a sua em seguida ✎',
+  'they landed — pin yours next ✎': 'eles conseguiram — fixe a sua ✎',
+  'Peel open The Landing Zone': 'Descole e abra The Landing Zone',
+  'This board': 'Este mural',
+  'Hall of Fame': 'Hall da Fama',
+  'The Archives': 'Os Arquivos',
+  'landed & reported': 'conseguiu e registrou',
+  'Connect': 'Conectar',
+  'Close the board': 'Fechar o mural',
   'Every candidate tool is free — no limits, no paywall. When you get the offer, come back and donate to fund the next person’s search.':
     'Toda ferramenta para candidatos é grátis — sem limites, sem paywall. Quando receber a proposta, volte e doe para financiar a busca da próxima pessoa.',
 
