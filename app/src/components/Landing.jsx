@@ -99,7 +99,7 @@ function JourneyCard({ j, i, onChoose }) {
   )
 }
 
-export default function Landing({ onChoose, onSignIn }) {
+export default function Landing({ onChoose, onSignIn, onLanded }) {
   const { t, lang, setLang } = useLang()
   const { user } = useAuth()
   return (
@@ -165,14 +165,23 @@ export default function Landing({ onChoose, onSignIn }) {
       </section>
 
       <section className="mx-auto" style={{ maxWidth: 880, margin: '40px auto 70px', padding: '0 36px' }}>
-        <div className="flex items-center" style={{ background: 'var(--surface-tint)', border: '1px solid var(--border-tint)', borderRadius: 'var(--radius-lg)', padding: '26px 30px', gap: 22 }}>
+        <div className="flex items-center flex-wrap" style={{ background: 'var(--surface-tint)', border: '1px solid var(--border-tint)', borderRadius: 'var(--radius-lg)', padding: '26px 30px', gap: 22 }}>
           <span style={{ fontSize: 40, lineHeight: 1 }}>🎉</span>
-          <div className="flex-1">
+          <div className="flex-1" style={{ minWidth: 260 }}>
             <h3 style={{ margin: '0 0 5px', fontFamily: 'var(--font-display)', fontSize: 26, color: 'var(--text-tint)' }}>{t("I'm rooting for you!")} {t('Free until you land the job')}</h3>
             <p style={{ margin: 0, fontFamily: 'var(--font-body)', fontSize: 14.5, lineHeight: 1.6, color: 'var(--text-tint)', opacity: 0.85 }}>
               {t('Every candidate tool is free — no limits, no paywall. When you get the offer, come back and donate to fund the next person’s search.')}
             </p>
           </div>
+          {onLanded && (
+            <button
+              onClick={onLanded}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-sm transition-all hover:opacity-90 whitespace-nowrap"
+              style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            >
+              <span style={{ fontSize: 15 }}>🎉</span> {t('I landed the job')}
+            </button>
+          )}
         </div>
       </section>
     </div>

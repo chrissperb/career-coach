@@ -113,7 +113,7 @@ function RowBody({ a, isActive, isSample }) {
 
 // Logo + job title (primary) with the candidate · company underneath — a richer
 // replacement for the native <select> so the switcher reads at a glance.
-export default function AnalysisPicker({ analyses, activeId, onSelect, hiddenIds = [], onHide, onShow, sampleIds }) {
+export default function AnalysisPicker({ analyses, activeId, onSelect, hiddenIds = [], onHide, onShow, sampleIds, onLanded }) {
   const { t } = useLang()
   const [open, setOpen] = useState(false)
   const [showHidden, setShowHidden] = useState(false)
@@ -177,6 +177,17 @@ export default function AnalysisPicker({ analyses, activeId, onSelect, hiddenIds
                 </SwipeRow>
               )
             })}
+
+            {/* Pay it forward — one celebratory row under the ranked list. */}
+            {onLanded && (
+              <button
+                onClick={() => { setOpen(false); onLanded(active.id) }}
+                className="w-full hover:opacity-90 transition-opacity"
+                style={{ marginTop: 4, padding: '11px 10px', border: 'none', borderTop: '1px dashed var(--border-card)', background: 'transparent', cursor: 'pointer', fontFamily: 'var(--font-display)', fontSize: 16.5, color: 'var(--accent-hover)' }}
+              >
+                🎉 {t('landed one of these? tell the coach')}
+              </button>
+            )}
 
             {/* Set-aside drawer: tap to reveal the ones you'll get to later. */}
             {hidden.length > 0 && (
