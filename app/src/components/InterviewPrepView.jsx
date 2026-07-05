@@ -588,16 +588,19 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
             )}
           </button>
 
-          {/* Live Interview Mode — the marquee action, so it stays the one filled
-              accent (warm) button. The 🗂 badge opens the pinned-interview rolodex. */}
+          {/* Live Interview Mode — styled like its sibling launchers; the accent
+              fill now marks the ACTIVE state only (it used to be always-filled,
+              which read as permanently selected). 🗂 opens the pinned rolodex. */}
           <button
             onClick={() => { track('interview_started'); setPanel('interview') }}
             disabled={!canCall}
             data-tour="interview-mode"
-            className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm hover:opacity-90"
-            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 hover:opacity-90"
+            style={panel === 'interview'
+              ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
+              : { ...INSET, color: 'var(--text-primary)' }}
           >
-            <Video className="w-4 h-4 shrink-0" />
+            <Video className="w-4 h-4 shrink-0" style={panel === 'interview' ? undefined : { color: 'var(--accent)' }} />
             {t('Live Interview Mode')}
             {interviewCount > 0 && (
               <span
@@ -605,7 +608,9 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
                 title={t('Browse your pinned interviews')}
                 onClick={e => { e.stopPropagation(); setShowRolodex(true) }}
                 className="ml-auto text-[10px] rounded-full px-1.5 py-0.5 shrink-0 cursor-pointer transition-colors"
-                style={{ background: 'color-mix(in srgb, var(--accent-contrast) 25%, transparent)' }}
+                style={panel === 'interview'
+                  ? { background: 'color-mix(in srgb, var(--accent-contrast) 25%, transparent)' }
+                  : { background: 'color-mix(in srgb, var(--accent) 22%, transparent)', color: 'var(--accent)' }}
               >{interviewCount} 🗂</span>
             )}
           </button>
