@@ -12,6 +12,18 @@ const RADIUS = 138          // px from lamp center to each puck
 const PUCK = 46             // puck diameter
 const CLOSE_DELAY = 260     // ms grace period before the wheel furls
 
+// The Post's puck glyph — a tiny LinkedIn-style post (rounded rect + avatar
+// circle + text lines). Same 18px footprint + stroke voice as the lucide set.
+function PostGlyph({ className, style }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className} style={style} aria-hidden="true">
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      <circle cx="7.6" cy="9" r="1.7" />
+      <path d="M11.4 8.2h6.2 M11.4 10h4.2 M6 13.6h12 M6 16.4h9" />
+    </svg>
+  )
+}
+
 export default function GenieMenu({
   t,
   darkMode, onToggleTheme,
@@ -19,6 +31,7 @@ export default function GenieMenu({
   companion, onToggleCompanion,
   onTour,
   user, onSync,
+  onThePost,
 }) {
   const [open, setOpen] = useState(false)
   const [hovered, setHovered] = useState(null)
@@ -27,6 +40,9 @@ export default function GenieMenu({
 
   // The pucks, ordered from the bottom of the arc up to the top.
   const items = [
+    // The Post — the founder's launch note; the newest puck holds the bottom
+    // of the arc.
+    onThePost && { key: 'thepost', label: t('The Post'), icon: PostGlyph, tint: '#8ec3ea', onClick: onThePost },
     {
       key: 'sync',
       label: user ? t('Synced') : t('Sign in to sync'),
