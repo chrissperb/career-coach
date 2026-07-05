@@ -21,6 +21,7 @@ import { overallScore } from './lib/score.js'
 import { track, setAnalyticsUser } from './lib/analytics.js'
 import PayItForward from './components/PayItForward.jsx'
 import CorkBoard from './components/CorkBoard.jsx'
+import ThePost from './components/ThePost.jsx'
 import seedCapTech from './data/seed_captech.json'
 import seedMsTpm from './data/seed_ms_tpm.json'
 
@@ -109,6 +110,7 @@ export default function App() {
   const [pifOpen, setPifOpen] = useState(false)
   const [pifPreselect, setPifPreselect] = useState(null)
   const [landingZoneOpen, setLandingZoneOpen] = useState(false)
+  const [thePostOpen, setThePostOpen] = useState(false)
   const [interviewIntent, setInterviewIntent] = useState(null) // e.g. 'upskilling' from the Analysis CTA
   // Bumped when "Interview Prep" is clicked while already active — remounts the
   // view so it always returns to the section's landing page.
@@ -307,11 +309,13 @@ export default function App() {
           t={t} darkMode={darkMode} onToggleTheme={() => setDarkMode(d => !d)}
           lang={lang} onToggleLang={() => setLang(lang === 'pt' ? 'en' : 'pt')}
           companion={companion} onToggleCompanion={setCompanionMode} onTour={() => {}}
+          onThePost={() => setThePostOpen(true)}
           authEnabled={authEnabled} user={user}
           onSync={() => setShowSettings(true)}
           onSettings={() => setShowSettings(true)} isPro={isPro}
         />
         {showSettings && <SignInModal onClose={() => setShowSettings(false)} />}
+        {thePostOpen && <ThePost onClose={() => setThePostOpen(false)} />}
       </>
     )
   }
@@ -414,6 +418,7 @@ export default function App() {
         companion={companion}
         onToggleCompanion={setCompanionMode}
         onTour={() => setShowTour(true)}
+        onThePost={() => setThePostOpen(true)}
         authEnabled={authEnabled}
         user={user}
         onSync={() => (user ? setShowSettings(true) : openSignIn())}
@@ -484,6 +489,7 @@ export default function App() {
       {showUpgrade && <Upgrade onClose={() => setShowUpgrade(false)} />}
       {pifModal}
       {landingZone}
+      {thePostOpen && <ThePost onClose={() => setThePostOpen(false)} />}
       {authEnabled && route === 'candidate' && <RolePrompt active={!showTour && !showSettings && !showUpgrade} />}
     </div>
   )

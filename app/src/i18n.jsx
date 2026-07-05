@@ -155,6 +155,36 @@ const PT = {
   'Read the Chronicle': 'Ler o Chronicle',
   'A CareerCoach member': 'Um membro do CareerCoach',
 
+  // The Post — the founder's launch note (LinkedIn card)
+  'The Post': 'O Post',
+  'from me, to you — the post that started it ✎': 'de mim, pra você — o post que começou tudo ✎',
+  'Now': 'Agora',
+  '…see more': '…ver mais',
+  "Today I was supposed to pick up my 10-year crystal at Microsoft. I'd been looking forward to it for a long time. Instead, my role was cut in an AI-driven restructuring.":
+    'Hoje eu deveria estar recebendo meu cristal de 10 anos na Microsoft. Fazia tempo que eu esperava por isso. Em vez disso, meu cargo foi cortado em uma reestruturação movida por IA.',
+  'So I did what you do: rewrote the resume, signed up for LinkedIn Premium, networked hard, applied for dozens of jobs, breathed through the "after careful consideration" canned emails and AI-screening calls, prepped for interviews, sat by the phone waiting for callbacks.':
+    'Então fiz o que se faz: reescrevi o currículo, assinei o LinkedIn Premium, fiz networking pesado, me candidatei a dezenas de vagas, respirei fundo a cada e-mail pronto de "após cuidadosa consideração" e às triagens por IA, me preparei para entrevistas, fiquei ao lado do telefone esperando o retorno.',
+  'And somewhere in that grind, I started building the platform I wished I had from Day 1. One I could prep with on my own time, that cut through the overwhelm instead of adding to it. I leaned on it every day of my job search. It worked: after 100 days on the journey, I got the callback with the first job offer.':
+    'E em algum ponto dessa maratona, comecei a construir a plataforma que eu queria ter tido desde o Dia 1. Uma com a qual eu pudesse me preparar no meu próprio ritmo, que cortasse a sobrecarga em vez de aumentá-la. Eu me apoiei nela todos os dias da minha busca. Funcionou: depois de 100 dias de jornada, recebi a ligação com a primeira oferta.',
+  "But I kept thinking about everyone still out there on the journey. So today, on what would have been my 10-year work anniversary, I'm handing that coach to all of you.":
+    'Mas eu não parava de pensar em todo mundo que ainda está na jornada. Então hoje, no que teria sido meu aniversário de 10 anos de empresa, estou entregando esse coach para todos vocês.',
+  'Meet CareerCoach, the AI for Good:': 'Conheça o CareerCoach, a IA pro Bem:',
+  '→ Choose your journey\n→ Score your resume\n→ Publish your website\n→ Get interview ready':
+    '→ Escolha sua jornada\n→ Avalie seu currículo\n→ Publique seu site\n→ Prepare-se para a entrevista',
+  'All free. Pay it forward for the next person in line when you land your job.':
+    'Tudo grátis. Passe adiante para a próxima pessoa da fila quando você conseguir a sua vaga.',
+  "It's live in Beta 👇": 'Está no ar em Beta 👇',
+  'A special Obrigado to my good friend João Birk, who not only bootstrapped me into the world of Claude Code, but also awakened the SW engineer in me and refueled my calling to do good for others. And to my family – Anjelica, Alessia, and Flavia – who carried me through the tough rejection days. Everyone deserves a corner like that.':
+    'Um Obrigado especial ao meu grande amigo João Birk, que não só me iniciou no mundo do Claude Code, como também despertou o engenheiro de software em mim e reabasteceu meu chamado de fazer o bem pelos outros. E à minha família – Anjelica, Alessia e Flavia – que me carregou nos dias duros de rejeição. Todo mundo merece um canto assim.',
+  'And to you, whether it\'s Day 1 or Week 15: we know how much those hollow "good lucks" hurt. So instead I say: I\'m rooting for you! 🧡':
+    'E para você, seja no Dia 1 ou na Semana 15: sabemos o quanto aqueles "boa sorte" vazios doem. Então, em vez disso, eu digo: estou torcendo por você! 🧡',
+  'João Birk and 247 others': 'João Birk e 247 outros',
+  '38 comments · 12 reposts': '38 comentários · 12 compartilhamentos',
+  'Like': 'Gostei',
+  'Comment': 'Comentar',
+  'Repost': 'Compartilhar',
+  'Send': 'Enviar',
+
   // The Landing Zone (cork board + lip)
   'The Landing Zone': 'The Landing Zone',
   'they landed the job — pin yours next ✎': 'eles conseguiram a vaga — fixe a sua em seguida ✎',
