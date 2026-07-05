@@ -273,6 +273,34 @@ Deno.serve(async (req) => {
       } finally { clearTimeout(timer) }
     }
 
+    // The Landing Zone public wall: file an "I landed the job" report. Writes
+    // only happen here (service role) — validated, HoF recomputed server-side,
+    // rate-limited to 3/day per identity. Reads are direct via anon RLS.
+    if (kind === 'landed_report') {
+      const r = (body.report ?? {}) as Record<string, unknown>
+      const clean = (v: unknown, max: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
+      const name = clean(r.name, 80) || 'A CareerCoach member'
+      const jobTitle = clean(r.jobTitle, 90)
+      const company = clean(r.company, 80)
+      const quote = clean(r.quote, 220)
+      let linkedin = clean(r.linkedin, 300)
+      if (linkedin && !/^https?:\/\//i.test(linkedin)) linkedin = ''
+      if (!jobTitle || !company) return json({ detail: 'A role and a company are required' }, 400)
+      const HOF_BRANDS = ['Apple', 'Microsoft', 'Google', 'Amazon', 'Tesla', 'Meta', 'NBA', 'NFL', 'MLB', 'JPMorgan', 'Visa', 'Mastercard', 'Capital One', 'Nike', 'Adidas', 'Netflix', 'Nintendo', 'Disney', 'Ferrari']
+      const hof = HOF_BRANDS.some(b => company.toLowerCase().includes(b.toLowerCase()))
+      const since = new Date(Date.now() - 86_400_000).toISOString()
+      const { count } = await admin.from('landing_wall').select('id', { count: 'exact', head: true }).eq('identity', identity).gte('created_at', since)
+      if ((count ?? 0) >= 3) return json({ detail: 'Daily report limit reached — try again tomorrow.', kind: 'reports' }, 429)
+      const initials = name.split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'CC'
+      const AVATARS = ['#d97706', '#7c3aed', '#0ea5e9', '#16a34a', '#dc2626', '#2563eb']
+      const data = { name, initials, avatarBg: AVATARS[name.length % AVATARS.length], jobTitle, company, landedAt: new Date().toISOString(), quote: quote || undefined, linkedin: linkedin || undefined, hof }
+      const id = 'wl_' + crypto.randomUUID()
+      const { error } = await admin.from('landing_wall').insert({ id, user_id: identity.startsWith('u:') ? identity.slice(2) : null, identity, data })
+      if (error) { ddLog({ status: 'error', message: 'landed_report_insert', error: error.message }); return json({ detail: 'Could not save the report — please try again.' }, 500) }
+      ddLog({ status: 'info', message: 'trial_done', kind, ms: Date.now() - t0, hof })
+      return json({ ok: true, id, data })
+    }
+
     if (kind === 'analyze') {
       const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: analysisPrompt(body.job_description, body.resume_text, body.candidate_name, body.lang) }] })
       const data = await res.json()

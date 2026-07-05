@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { X, Linkedin } from 'lucide-react'
 import { useLang, getLang } from '../i18n.jsx'
-import { loadLanded, syncLanded, CHRONICLE_ISSUES, HALL_OF_FAME_SEED } from '../lib/landed.js'
+import { loadLanded, syncLanded, loadWall, CHRONICLE_ISSUES, HALL_OF_FAME_SEED } from '../lib/landed.js'
 
 // The Landing Zone — a cafeteria/campus cork board where every landed job is
 // pinned as a textured, 3D post-it announcement. Tabs: This board (latest
@@ -75,24 +75,43 @@ export default function CorkBoard({ onClose }) {
   const { t } = useLang()
   const [tab, setTab] = useState('board') // board | fame | archives
   const [reports, setReports] = useState(() => loadLanded())
+  const [wall, setWall] = useState([])
 
   useEffect(() => { syncLanded().then(setReports).catch(() => {}) }, [])
+  // The public wall — everyone's landings, newest first (anon-readable).
+  useEffect(() => { loadWall().then(setWall).catch(() => {}) }, [])
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  // This board = the user's real reports (freshest first) + the current issue.
-  const boardStories = useMemo(() => [
-    ...reports.map(r => ({ ...r, landed: fmtLanded(r.landedAt) })),
-    ...(CHRONICLE_ISSUES[0]?.stories || []),
-  ], [reports])
+  // This board = the public wall (canonical) + your local reports that haven't
+  // landed on the wall yet (offline / just-filed) + the seed stories.
+  const boardStories = useMemo(() => {
+    const key = r => [r.name, r.jobTitle, r.company].join('|').toLowerCase()
+    const seen = new Set()
+    const out = []
+    for (const r of [...wall, ...reports]) {
+      const k = key(r)
+      if (seen.has(k)) continue
+      seen.add(k)
+      out.push({ ...r, landed: fmtLanded(r.landedAt) })
+    }
+    return [...out, ...(CHRONICLE_ISSUES[0]?.stories || [])]
+  }, [wall, reports])
 
-  const fame = useMemo(() => [
-    ...reports.filter(r => r.hof).map(r => ({ name: r.name, company: r.company, date: fmtLanded(r.landedAt), avatarBg: r.avatarBg, initials: r.initials })),
-    ...HALL_OF_FAME_SEED,
-  ], [reports])
+  const fame = useMemo(() => {
+    const key = r => [r.name, r.company].join('|').toLowerCase()
+    const seen = new Set()
+    const out = []
+    for (const r of [...wall, ...reports]) {
+      if (!r.hof || seen.has(key(r))) continue
+      seen.add(key(r))
+      out.push({ name: r.name, company: r.company, date: fmtLanded(r.landedAt), avatarBg: r.avatarBg, initials: r.initials })
+    }
+    return [...out, ...HALL_OF_FAME_SEED]
+  }, [wall, reports])
 
   const tabs = [
     { id: 'board', label: t('This board') },

@@ -40,6 +40,38 @@ export async function syncLanded() {
   } catch { return loadLanded() }
 }
 
+// ── The public wall ─────────────────────────────────────────────────────────
+// Submissions go through the trial Edge Function (validated, HoF recomputed
+// server-side, rate-limited); reads come straight from the anon-readable
+// landing_wall table. Both are best-effort — the flow never blocks on them.
+export async function submitToWall(report) {
+  const { TRIAL_URL } = await import('../config.js')
+  const { trialHeaders } = await import('./api.js')
+  if (!TRIAL_URL) return null
+  try {
+    const res = await fetch(TRIAL_URL, {
+      method: 'POST', headers: await trialHeaders(),
+      body: JSON.stringify({ kind: 'landed_report', report }),
+    })
+    if (!res.ok) return null
+    const d = await res.json()
+    return d?.data ? { id: d.id, ...d.data } : null
+  } catch { return null }
+}
+
+export async function loadWall(limit = 60) {
+  if (!supabase) return []
+  try {
+    const { data, error } = await supabase
+      .from('landing_wall')
+      .select('id, data')
+      .order('created_at', { ascending: false })
+      .limit(limit)
+    if (error) return []
+    return (data || []).map(r => ({ id: r.id, ...r.data })).filter(r => r.jobTitle && r.company)
+  } catch { return [] }
+}
+
 // Big-brand list that triggers the Hall of Fame moment on report.
 export const HOF_BRANDS = ['Apple', 'Microsoft', 'Google', 'Amazon', 'Tesla', 'Meta', 'NBA', 'NFL', 'MLB', 'JPMorgan', 'Visa', 'Mastercard', 'Capital One', 'Nike', 'Adidas', 'Netflix', 'Nintendo', 'Disney', 'Ferrari']
 export const isHallOfFame = company =>

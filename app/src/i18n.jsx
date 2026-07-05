@@ -154,6 +154,11 @@ const PT = {
   '{company} — you just made the Hall of Fame': '{company} — você acabou de entrar para o Hall da Fama',
   'Read the Chronicle': 'Ler o Chronicle',
   'A CareerCoach member': 'Um membro do CareerCoach',
+  'Your headline gets pinned to The Landing Zone — the public wall everyone sees.':
+    'Sua manchete vai fixada no The Landing Zone — o mural público que todos veem.',
+  'Your name, as it’ll appear on the board': 'Seu nome, como vai aparecer no mural',
+  'Leave a line for the next person (optional)': 'Deixe uma mensagem para a próxima pessoa (opcional)',
+  'Daily report limit reached — try again tomorrow.': 'Limite diário de registros atingido — tente novamente amanhã.',
 
   // The Post — the founder's launch note (LinkedIn card)
   'The Post': 'O Post',

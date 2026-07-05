@@ -3,7 +3,7 @@ import { X, Check, ArrowRight, Briefcase, Linkedin, ExternalLink } from 'lucide-
 import CompanyLogo from './CompanyLogo.jsx'
 import { useLang, getLang } from '../i18n.jsx'
 import { useAuth } from '../auth.jsx'
-import { saveLanded, isHallOfFame, initialsOf } from '../lib/landed.js'
+import { saveLanded, submitToWall, isHallOfFame, initialsOf } from '../lib/landed.js'
 import { PAYPAL_CLIENT_ID, PAYMENTS_ENABLED } from '../config.js'
 
 // PayPal loader — same wiring pattern as Upgrade.jsx (kept local so the
@@ -41,6 +41,7 @@ export default function PayItForward({ analyses = [], sampleIds, preselectId, on
   const [verified, setVerified] = useState(false)
   const [amount, setAmount] = useState(20)
   const [custom, setCustom] = useState('')
+  const [quote, setQuote] = useState('')
   const [donated, setDonated] = useState(false)
   const [ppError, setPpError] = useState('')
   const reportedRef = useRef(false)
@@ -50,7 +51,9 @@ export default function PayItForward({ analyses = [], sampleIds, preselectId, on
   const company = customCo.trim() || job?.metadata?.company || ''
   const role = (customCo.trim() ? customRole.trim() : job?.metadata?.jobTitle) || customRole.trim() || t('my next role')
   const hof = isHallOfFame(company)
-  const name = user?.user_metadata?.full_name || user?.user_metadata?.name || t('A CareerCoach member')
+  const authName = user?.user_metadata?.full_name || user?.user_metadata?.name || ''
+  const [displayName, setDisplayName] = useState(authName)
+  const name = displayName.trim() || t('A CareerCoach member')
   const canContinue = customCo.trim() ? true : !!job
 
   useEffect(() => {
@@ -59,12 +62,13 @@ export default function PayItForward({ analyses = [], sampleIds, preselectId, on
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  // Going to press files the report (once) — pay-it-forward wall material.
+  // Going to press files the report (once): the personal copy syncs to your
+  // account, and the headline goes up on the public Landing Zone wall.
   function goToPress(didDonate) {
     if (didDonate) setDonated(true)
     if (!reportedRef.current) {
       reportedRef.current = true
-      saveLanded({
+      const report = {
         id: `landed_${Date.now()}`,
         name,
         initials: initialsOf(name),
@@ -72,10 +76,13 @@ export default function PayItForward({ analyses = [], sampleIds, preselectId, on
         jobTitle: role,
         company,
         landedAt: new Date().toISOString(),
+        quote: quote.trim() || undefined,
         linkedin: liUrl.trim(),
         hof,
         donated: didDonate || undefined,
-      })
+      }
+      saveLanded(report)
+      submitToWall(report)
     }
     setStep(3)
   }
@@ -180,8 +187,13 @@ export default function PayItForward({ analyses = [], sampleIds, preselectId, on
             <div>
               <Label>{t('Make it official')}</Label>
               <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.6, color: 'var(--text-secondary)', margin: '0 0 14px' }}>
-                {t('Paste the link to your LinkedIn announcement — the "I\'m happy to share…" post or your updated profile. If you told LinkedIn, that\'s good enough for us.')}
+                {t('Paste the link to your LinkedIn announcement — the "I\'m happy to share…" post or your updated profile. If you told LinkedIn, that\'s good enough for us.')}{' '}
+                {t('Your headline gets pinned to The Landing Zone — the public wall everyone sees.')}
               </p>
+              <div className="flex items-center" style={{ gap: 8, padding: '10px 12px', marginBottom: 8, borderRadius: 'var(--radius-md)', background: 'var(--surface-input)', border: '1px solid var(--border-input)' }}>
+                <span style={{ fontFamily: 'var(--font-display)', fontSize: 16, color: 'var(--text-muted)', lineHeight: 1 }}>✎</span>
+                <input value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder={t('Your name, as it’ll appear on the board')} className="flex-1 bg-transparent outline-none border-none" style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'var(--text-primary)' }} />
+              </div>
               <div className="flex" style={{ gap: 8 }}>
                 <div className="flex-1 flex items-center" style={{ gap: 8, padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--surface-input)', border: '1px solid ' + (verified ? '#16a34a' : 'var(--border-input)') }}>
                   <Linkedin style={{ width: 16, height: 16, color: '#38bdf8', flexShrink: 0 }} />
@@ -223,6 +235,10 @@ export default function PayItForward({ analyses = [], sampleIds, preselectId, on
                   <span style={{ fontFamily: 'var(--font-display)', fontSize: 20, color: 'var(--text-muted)' }}>$</span>
                   <input value={custom} onChange={e => setCustom(e.target.value.replace(/[^0-9]/g, ''))} placeholder={t('you pick')} className="w-full bg-transparent outline-none border-none" style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: 'var(--text-primary)' }} />
                 </div>
+              </div>
+              <div className="flex items-center" style={{ gap: 8, padding: '9px 12px', marginBottom: 14, borderRadius: 'var(--radius-md)', background: 'var(--surface-input)', border: '1px solid var(--border-input)' }}>
+                <span style={{ fontFamily: 'var(--font-display)', fontSize: 16, color: 'var(--text-muted)', lineHeight: 1 }}>❝</span>
+                <input value={quote} onChange={e => setQuote(e.target.value.slice(0, 220))} placeholder={t('Leave a line for the next person (optional)')} className="flex-1 bg-transparent outline-none border-none" style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'var(--text-primary)' }} />
               </div>
               {PAYMENTS_ENABLED && PAYPAL_CLIENT_ID
                 ? <div ref={ppRef} />
