@@ -20,6 +20,7 @@ import { pullAnalyses, pushAnalysis } from './lib/analysesSync.js'
 import { overallScore } from './lib/score.js'
 import { track, setAnalyticsUser } from './lib/analytics.js'
 import PayItForward from './components/PayItForward.jsx'
+import CorkBoard from './components/CorkBoard.jsx'
 import seedCapTech from './data/seed_captech.json'
 import seedMsTpm from './data/seed_ms_tpm.json'
 
@@ -273,14 +274,16 @@ export default function App() {
       onOpenLandingZone={() => setLandingZoneOpen(true)}
     />
   )
+  const landingZone = landingZoneOpen && <CorkBoard onClose={() => setLandingZoneOpen(false)} />
 
   // ── Journey landing (entry) ───────────────────────────────────────────────
   if (route === 'landing') {
     return (
       <>
-        <Landing onChoose={chooseJourney} onSignIn={openSignIn} onLanded={() => openLanded()} />
+        <Landing onChoose={chooseJourney} onSignIn={openSignIn} onLanded={() => openLanded()} onOpenLandingZone={() => setLandingZoneOpen(true)} />
         {showSettings && <SignInModal onClose={() => setShowSettings(false)} />}
         {pifModal}
+        {landingZone}
       </>
     )
   }
@@ -480,6 +483,7 @@ export default function App() {
       {showSettings && <SignInModal onClose={() => setShowSettings(false)} />}
       {showUpgrade && <Upgrade onClose={() => setShowUpgrade(false)} />}
       {pifModal}
+      {landingZone}
       {authEnabled && route === 'candidate' && <RolePrompt active={!showTour && !showSettings && !showUpgrade} />}
     </div>
   )
