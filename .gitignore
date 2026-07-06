@@ -40,3 +40,8 @@ pu2-email-reply.html
 # Source archive for the 2.0 handoff (kept out of git)
 CareerCoach 2.0.zip
 *.zip
+
+# Python caches (any package)
+__pycache__/
+mcp-server/.venv/
+mcp-server/dist/

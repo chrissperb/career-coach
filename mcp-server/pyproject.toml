@@ -1,0 +1,42 @@
+[project]
+name = "career-coach-mcp"
+version = "0.1.0"
+description = "Career Coach MCP server — JD-vs-resume match analysis, skills assessment, interview question prep, and mock interviews for any MCP-compatible agent (Claude Desktop, Claude Code, etc.)."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Fernando Abreu" }]
+license = { text = "MIT" }
+keywords = ["mcp", "career", "resume", "job-search", "interview", "claude"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "mcp[cli]>=1.2.0",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+pdf = ["pypdf>=4.0"]
+
+[project.urls]
+Homepage = "https://github.com/fefoabreu/career-coach"
+Repository = "https://github.com/fefoabreu/career-coach"
+Issues = "https://github.com/fefoabreu/career-coach/issues"
+
+[project.scripts]
+career-coach-mcp = "career_coach_mcp.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["career_coach_mcp"]
