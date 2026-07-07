@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Sparkles, Globe, FileText, Upload, Check, X, BookOpen, Compass, Loader2, AlertCircle } from 'lucide-react'
 import { analyze, QuotaError } from '../lib/api.js'
 import { extractPDFText } from '../lib/pdf.js'
-import { fetchURLText } from '../lib/fetchUrl.js'
+import { fetchURLText, fetchURLTextRendered } from '../lib/fetchUrl.js'
 import { loadResumes, saveResume, syncResumes, SOURCE_LABEL, fmtResumeDate } from '../lib/resumes.js'
 import { useLang } from '../i18n.jsx'
 
@@ -49,6 +49,12 @@ function Capture({ kind, captured, onCapture, onClear, savedItems, onPickSaved, 
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  // Fetch-failure escape hatches — hidden until a fetch actually goes awry so
+  // the URL path stays the hero. `rescuing` powers the "sending in a real
+  // browser…" delight beat; `pasteOpen` reveals the always-works paste box.
+  const [rescuing, setRescuing] = useState(false)
+  const [pasteOpen, setPasteOpen] = useState(false)
+  const [pasted, setPasted] = useState('')
   const fileRef = useRef(null)
 
   async function handlePDF(e) {
@@ -72,17 +78,35 @@ function Capture({ kind, captured, onCapture, onClear, savedItems, onPickSaved, 
   }
   async function handleFetch() {
     const u = url.trim(); if (!u) return
-    setBusy(true); setErr('')
+    setBusy(true); setErr(''); setRescuing(false)
     try {
-      const text = await fetchURLText(u)
-      // Many job pages are JavaScript-rendered or login-walled, so the fetch
-      // returns only page chrome. Don't "capture" that — send them to a PDF.
-      if (text.trim().length < MIN_USABLE_CHARS) {
-        throw new Error(t('That link returned very little text (only {n} characters) — the page is likely JavaScript-rendered or behind a login. Open it and save it as a PDF, then upload that instead.', { n: text.trim().length }))
+      let text = ''
+      try {
+        text = await fetchURLText(u)
+        if (text.trim().length < MIN_USABLE_CHARS) throw new Error('thin')
+      } catch {
+        // The plain fetch hit a bot wall (or came back as page chrome) — send
+        // in a real headless browser and let the user watch the rescue.
+        setRescuing(true)
+        text = await fetchURLTextRendered(u)
+        if (text.trim().length < MIN_USABLE_CHARS) throw new Error('thin')
       }
       onCapture({ kind: 'url', label: u, text, url: u })
-      setMode(null); setUrl('')
-    } catch (e2) { setErr(e2.message) } finally { setBusy(false) }
+      setMode(null); setUrl(''); setPasteOpen(false); setPasted('')
+    } catch {
+      // Both rails lost. Reveal the paste box — the fallback that always works.
+      setErr(kind === 'resume'
+        ? t('That page wouldn’t open for us — some sites block all robots. Paste your résumé text below instead; that always works.')
+        : t('That page wouldn’t open for us — some job boards block all robots. Paste the job text below instead; that always works.'))
+      setPasteOpen(true)
+    } finally { setBusy(false); setRescuing(false) }
+  }
+
+  function usePasted() {
+    const text = pasted.trim()
+    if (text.length < MIN_USABLE_CHARS) return
+    onCapture({ kind: 'paste', label: kind === 'resume' ? t('Pasted résumé') : t('Pasted job description'), text, url: url.trim() || undefined })
+    setMode(null); setUrl(''); setPasteOpen(false); setPasted(''); setErr('')
   }
 
   if (captured) {
@@ -128,7 +152,39 @@ function Capture({ kind, captured, onCapture, onClear, savedItems, onPickSaved, 
         </div>
       )}
       <input ref={fileRef} type="file" accept=".pdf,application/pdf" onChange={handlePDF} className="hidden" />
+
+      {/* The delight beat — only while the rescue rail is actually running. */}
+      {busy && rescuing && (
+        <p className="mt-2 text-xs flex items-center gap-1.5" style={{ color: 'var(--accent-hover)', fontFamily: 'var(--font-display)', fontSize: 14 }}>
+          🧞 {t('This site blocks robots — sending in a real browser…')}
+        </p>
+      )}
+
       {err && <p className="mt-2 text-xs flex items-center gap-1.5" style={{ color: 'var(--data-red)' }}><AlertCircle className="w-3.5 h-3.5 shrink-0" /> {err}</p>}
+
+      {/* The always-works escape hatch — revealed only after a fetch failure. */}
+      {pasteOpen && !captured && (
+        <div className="mt-2">
+          <textarea
+            value={pasted}
+            onChange={e => setPasted(e.target.value)}
+            rows={6}
+            placeholder={kind === 'resume' ? t('Select everything on your résumé page, copy, and paste it here') : t('Select everything on the job page, copy, and paste it here')}
+            className="w-full text-sm px-3 py-2 outline-none"
+            style={{ background: 'var(--surface-input)', border: '1px solid var(--border-input)', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', resize: 'vertical' }}
+          />
+          <div className="flex items-center justify-between mt-1.5" style={{ gap: 10 }}>
+            <span className="text-[11px]" style={{ color: pasted.trim().length >= MIN_USABLE_CHARS ? 'var(--data-green)' : 'var(--text-muted)' }}>
+              {t('{n} characters — {min} minimum', { n: pasted.trim().length, min: MIN_USABLE_CHARS })}
+            </span>
+            <button onClick={usePasted} disabled={pasted.trim().length < MIN_USABLE_CHARS}
+              className="px-3 py-1.5 rounded-md text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-50"
+              style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+              {t('Use this text')}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

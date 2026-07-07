@@ -243,6 +243,31 @@ Deno.serve(async (req) => {
         /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host) ||
         /^172\.(1[6-9]|2\d|3[01])\./.test(host) || host.includes(':')  // private ranges + raw IPv6
       ) return json({ detail: 'Blocked host' }, 400)
+
+      // Rescue rail (render: true): bot-walled boards (ZipRecruiter, Indeed…)
+      // 403 plain fetches, so the client retries here and we load the page in
+      // a real headless browser via Jina's reader API. Gated on JINA_API_KEY —
+      // unset means 501 and the client falls back to the paste box.
+      if (body.render) {
+        const JINA_KEY = Deno.env.get('JINA_API_KEY')
+        if (!JINA_KEY) return json({ detail: 'Rendering rail not configured' }, 501)
+        const rctrl = new AbortController()
+        const rtimer = setTimeout(() => rctrl.abort(), 45000)
+        try {
+          const res = await fetch(`https://r.jina.ai/${target.href}`, {
+            signal: rctrl.signal,
+            headers: { Authorization: `Bearer ${JINA_KEY}`, 'X-Timeout': '30' },
+          })
+          if (!res.ok) return json({ detail: `Rendering failed (${res.status})` }, 502)
+          const text = (await res.text()).slice(0, 400_000)
+          if (text.trim().length < 80) return json({ detail: 'Very little text found on that page' }, 502)
+          ddLog({ status: 'info', message: 'trial_done', kind: 'fetch_url_render', ms: Date.now() - t0, bytes: text.length })
+          return json({ kind: 'text', text })
+        } catch (e) {
+          return json({ detail: (e as Error).name === 'AbortError' ? 'The page took too long to render' : 'Could not render that URL' }, 502)
+        } finally { clearTimeout(rtimer) }
+      }
+
       const ctrl = new AbortController()
       const timer = setTimeout(() => ctrl.abort(), 20000)
       try {

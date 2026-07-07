@@ -160,6 +160,19 @@ const PT = {
   'Leave a line for the next person (optional)': 'Deixe uma mensagem para a próxima pessoa (opcional)',
   'Daily report limit reached — try again tomorrow.': 'Limite diário de registros atingido — tente novamente amanhã.',
 
+  // New Analysis — fetch rescue + paste fallback
+  'This site blocks robots — sending in a real browser…': 'Este site bloqueia robôs — enviando um navegador de verdade…',
+  'That page wouldn’t open for us — some job boards block all robots. Paste the job text below instead; that always works.':
+    'Essa página não abriu para a gente — alguns sites de vagas bloqueiam todos os robôs. Cole o texto da vaga abaixo; isso sempre funciona.',
+  'That page wouldn’t open for us — some sites block all robots. Paste your résumé text below instead; that always works.':
+    'Essa página não abriu para a gente — alguns sites bloqueiam todos os robôs. Cole o texto do seu currículo abaixo; isso sempre funciona.',
+  'Select everything on the job page, copy, and paste it here': 'Selecione tudo na página da vaga, copie e cole aqui',
+  'Select everything on your résumé page, copy, and paste it here': 'Selecione tudo na página do seu currículo, copie e cole aqui',
+  '{n} characters — {min} minimum': '{n} caracteres — mínimo de {min}',
+  'Use this text': 'Usar este texto',
+  'Pasted job description': 'Descrição da vaga colada',
+  'Pasted résumé': 'Currículo colado',
+
   // The Post — the founder's launch note (LinkedIn card)
   'The Post': 'O Post',
   'from me, to you — the post that started it ✎': 'de mim, pra você — o post que começou tudo ✎',

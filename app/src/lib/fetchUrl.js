@@ -129,7 +129,7 @@ export async function fetchURLText(url) {
     } catch { /* fall through to the reader proxies */ }
   }
 
-  // 2) r.jina.ai — returns clean text (and extracts PDFs)
+  // 2) r.jina.ai (anonymous) — returns clean text (and extracts PDFs)
   try {
     const w = withTimeout(null, 25000)
     const res = await fetch(`https://r.jina.ai/${url}`, { signal: w.signal })
@@ -155,4 +155,27 @@ export async function fetchURLText(url) {
   } finally {
     w.done()
   }
+}
+
+// The rescue rail: bot-walled job boards (ZipRecruiter, Indeed, LinkedIn…)
+// 403 our plain server fetch, so this asks the Edge Function to load the page
+// in a real headless browser instead. Called only after fetchURLText fails —
+// the plain fetch stays the fast, free, preferred path.
+export async function fetchURLTextRendered(url) {
+  if (!TRIAL_URL) throw new Error('Could not fetch that URL — paste the text instead.')
+  const res = await fetch(TRIAL_URL, {
+    method: 'POST', headers: await trialHeaders(),
+    body: JSON.stringify({ kind: 'fetch_url', url, render: true }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || 'Could not fetch that URL — paste the text instead.')
+  }
+  const d = await res.json()
+  if (d.kind === 'text' && d.text?.trim().length >= 80) return d.text.trim()
+  if (d.html) {
+    const text = textFromHtml(d.html)
+    if (text.length >= 80) return text
+  }
+  throw new Error('Very little text found on that page.')
 }
