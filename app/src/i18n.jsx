@@ -718,6 +718,12 @@ const PT = {
   'Nothing left to close here.': 'Nada a fechar por aqui.',
   'You’re ready — spend your prep telling your strongest stories.':
     'Você está pronto — use o preparo para contar suas melhores histórias.',
+  'Where you stand': 'Onde você está',
+  'Already there.': 'Você já chegou.',
+  'Your score puts you in expert territory — the work now is telling the story, not closing gaps.':
+    'Sua pontuação te coloca em território de especialista — o trabalho agora é contar a história, não fechar lacunas.',
+  'At {score}% match, you’re already where this role needs you to be — spend your prep telling your strongest stories.':
+    'Com {score}% de compatibilidade, você já está onde esta vaga precisa — use o preparo para contar suas melhores histórias.',
   'Bigger = more ground to cover.': 'Maior = mais terreno a cobrir.',
   'Tap any area for a plan you can do on your own time.': 'Toque em qualquer área para um plano que você faz no seu tempo.',
   'Focus tiers': 'Níveis de foco',

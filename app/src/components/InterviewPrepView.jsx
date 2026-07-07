@@ -619,16 +619,16 @@ export default function InterviewPrepView({ analysis, isSample, onOpenSettings, 
 
           {/* Upskilling / Growth Opportunity — semantic color keyed to the match
               score (mirrors the Analysis CTA): green = growth, amber = needs work,
-              greyed out for expert matches (85%+) who don't need it. */}
+              emerald Expert badge for 90%+ matches (opens a "you're ready" page). */}
           {band === 'expert' ? (
             <button
-              disabled
+              onClick={() => setPanel('upskilling')}
               data-tour="upskilling"
               title={t('You’re an expert match for this role — no upskilling needed.')}
-              className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold border opacity-50 cursor-not-allowed flex items-center gap-2"
-              style={{ ...INSET, color: 'var(--text-secondary)' }}
+              className="w-full text-left px-3 py-2.5 mb-2 rounded-lg text-xs font-semibold border transition-all hover:opacity-90 flex items-center gap-2"
+              style={{ ...INSET, color: 'var(--text-primary)' }}
             >
-              <GraduationCap className="w-4 h-4 shrink-0" />
+              <GraduationCap className="w-4 h-4 shrink-0" style={{ color: '#059669' }} />
               {t('Upskilling')}
               <span className="ml-auto text-[9px] uppercase tracking-wider text-emerald-500">{t('Expert')}</span>
             </button>

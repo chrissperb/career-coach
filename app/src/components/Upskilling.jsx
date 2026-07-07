@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { TrendingUp, Sprout, ArrowLeft, RefreshCw, Sparkles, Loader2 } from 'lucide-react'
+import { TrendingUp, Sprout, Award, ArrowLeft, RefreshCw, Sparkles, Loader2 } from 'lucide-react'
 import { chat, upskillTopicSystemPrompt } from '../lib/api.js'
 import { overallScore as liveScore } from '../lib/score.js'
 import { IS_LOCAL, TRIAL_URL } from '../config.js'
@@ -272,20 +272,24 @@ function TopicPlan({ analysis, topic, band, canCall, onBack }) {
 export default function Upskilling({ analysis, onClose, onOpenSettings }) {
   const { t } = useLang()
   const { hasKey } = useSettings()
-  // Band off the LIVE score (same number the gauge shows) — the stored
-  // metadata score can drift after per-card adjustments.
-  const band = scoreBand(liveScore(analysis) ?? analysis.metadata?.overallScore)
+  // Band and masthead % off the LIVE score (same number the Job Match gauge
+  // shows) — the stored metadata score can drift after per-card adjustments.
+  const live = liveScore(analysis) ?? Math.round(Number(analysis.metadata?.overallScore) || 0)
+  const band = scoreBand(live)
   const growth = band === 'growth'
+  const expert = band === 'expert'
   const canCall = IS_LOCAL || hasKey || !!TRIAL_URL
   const gaps = useMemo(() => gapsOf(analysis), [analysis])
   const [selected, setSelected] = useState(null)
 
   useEffect(() => { setSelected(null) }, [analysis.id])
 
-  const Icon = growth ? TrendingUp : Sprout
-  const accent = growth ? '#16a34a' : 'var(--accent)'
-  const headline = growth ? t('A stretch worth making.') : t('Your way in.')
-  const coachLine = growth
+  const Icon = expert ? Award : growth ? TrendingUp : Sprout
+  const accent = expert ? '#059669' : growth ? '#16a34a' : 'var(--accent)'
+  const headline = expert ? t('Already there.') : growth ? t('A stretch worth making.') : t('Your way in.')
+  const coachLine = expert
+    ? t('Your score puts you in expert territory — the work now is telling the story, not closing gaps.')
+    : growth
     ? t('You’re close. A few areas stand between you and this role — pick one and start closing the distance.')
     : t('Every strong hire grew into the job. Here’s where to put your energy — one area at a time, on your own clock.')
 
@@ -298,8 +302,8 @@ export default function Upskilling({ analysis, onClose, onOpenSettings }) {
             <Icon className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{growth ? t('Growth Opportunity') : t('Upskilling')}</p>
-            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>{analysis.metadata?.jobTitle} · {analysis.metadata?.overallScore}% {t('match')}</p>
+            <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{expert ? t('Expert') : growth ? t('Growth Opportunity') : t('Upskilling')}</p>
+            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>{analysis.metadata?.jobTitle} · {live}% {t('match')}</p>
           </div>
         </div>
 
@@ -308,11 +312,16 @@ export default function Upskilling({ analysis, onClose, onOpenSettings }) {
         ) : (
           <>
             {/* Directive — a quiet eyebrow + handwritten headline + one coach line. */}
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] mb-1.5" style={{ color: 'var(--text-muted)' }}>{t('Where to spend your time')}</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] mb-1.5" style={{ color: 'var(--text-muted)' }}>{expert ? t('Where you stand') : t('Where to spend your time')}</p>
             <h1 style={{ fontFamily: 'Caveat, cursive', fontWeight: 700, fontSize: 'clamp(34px, 6vw, 46px)', lineHeight: 1, color: accent, margin: '0 0 8px' }}>{headline}</h1>
             <p className="text-sm leading-relaxed mb-7" style={{ color: 'var(--text-secondary)', maxWidth: 520 }}>{coachLine}</p>
 
-            {gaps.length === 0 ? (
+            {expert ? (
+              <div className="rounded-xl px-6 py-12 text-center" style={{ background: 'var(--surface-card)', border: '1px solid var(--border-card)' }}>
+                <p style={{ fontFamily: 'Caveat, cursive', fontSize: 26, color: accent }}>{t('You’re an expert match for this role — no upskilling needed.')}</p>
+                <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>{t('At {score}% match, you’re already where this role needs you to be — spend your prep telling your strongest stories.', { score: live })}</p>
+              </div>
+            ) : gaps.length === 0 ? (
               <div className="rounded-xl px-6 py-12 text-center" style={{ background: 'var(--surface-card)', border: '1px solid var(--border-card)' }}>
                 <p style={{ fontFamily: 'Caveat, cursive', fontSize: 26, color: accent }}>{t('Nothing left to close here.')}</p>
                 <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>{t('You’re ready — spend your prep telling your strongest stories.')}</p>
