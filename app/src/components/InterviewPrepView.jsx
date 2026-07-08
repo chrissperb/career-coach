@@ -140,15 +140,17 @@ function QuestionsCarousel({ questions, loading, error, onRegenerate, onRefine, 
             }}
           >
             <div style={{ height: '8px', backgroundColor: theme.strip, opacity: 0.85 }} />
+            {/* Generous padded hit area (~44px) so a near-miss still pins —
+                top-0 right-0 + padding keeps the icon visually at top-3 right-3. */}
             {onTogglePin && (
               <button
                 onClick={() => onTogglePin(q.question)}
                 title={pinned ? 'Unpin from cue cards' : 'Pin to cue cards'}
                 aria-label={pinned ? 'Unpin question' : 'Pin question'}
-                className="absolute top-3 right-3 transition-transform hover:scale-110"
+                className="absolute top-0 right-0 p-3 transition-transform hover:scale-110"
                 style={{ color: theme.inkMed }}
               >
-                <Pin className="w-4 h-4" style={{ fill: pinned ? 'currentColor' : 'none', opacity: pinned ? 1 : 0.4, transform: pinned ? 'rotate(0deg)' : 'rotate(20deg)' }} />
+                <Pin className="w-5 h-5" style={{ fill: pinned ? 'currentColor' : 'none', opacity: pinned ? 1 : 0.4, transform: pinned ? 'rotate(0deg)' : 'rotate(20deg)' }} />
               </button>
             )}
             <div className="px-6 pt-5 pb-5">
@@ -305,7 +307,7 @@ function FullscreenCueCards({ questions, pins, onTogglePin, onClose, loading, on
                     onClick={() => onTogglePin(q.question)}
                     title={pinned ? 'Unpin' : 'Pin to cue cards'}
                     aria-label={pinned ? 'Unpin question' : 'Pin question'}
-                    className="absolute top-2.5 right-2.5 transition-transform hover:scale-110"
+                    className="absolute top-0 right-0 p-2.5 transition-transform hover:scale-110"
                     style={{ color: theme.inkMed }}
                   >
                     <Pin className="w-4 h-4" style={{ fill: pinned ? 'currentColor' : 'none', opacity: pinned ? 1 : 0.4, transform: pinned ? 'rotate(0deg)' : 'rotate(20deg)' }} />

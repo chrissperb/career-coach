@@ -131,11 +131,14 @@ export default function HotSeat({ questions, pins, onTogglePin, onClose, loading
                           <span className="text-[11px] font-bold uppercase" style={{ color: accent, letterSpacing: '0.14em' }}>
                             {t(q.type || 'About you')}
                           </span>
+                          {/* The whole card flips on click, so the pin needs a
+                              generous (~44px) hit area: negative margin + padding
+                              expands the target without moving the icon. */}
                           <button
                             onClick={e => { e.stopPropagation(); onTogglePin(q.question) }}
                             title={pinned ? t('Unpin') : t('Pin to drill')} aria-label={pinned ? t('Unpin') : t('Pin')}
-                            className="transition-transform hover:scale-110" style={{ color: accent }}>
-                            <Pin className="w-4 h-4" style={{ fill: pinned ? 'currentColor' : 'none', opacity: pinned ? 1 : 0.45, transform: pinned ? 'none' : 'rotate(20deg)' }} />
+                            className="shrink-0 -m-3 p-3 transition-transform hover:scale-110" style={{ color: accent }}>
+                            <Pin className="w-5 h-5" style={{ fill: pinned ? 'currentColor' : 'none', opacity: pinned ? 1 : 0.45, transform: pinned ? 'none' : 'rotate(20deg)' }} />
                           </button>
                         </div>
                         <div className="flex-1 flex items-center">
