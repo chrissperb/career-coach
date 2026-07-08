@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Moon, Sun, HelpCircle, Cloud, CloudOff, Compass } from 'lucide-react'
+import { Moon, Sun, HelpCircle, Cloud, CloudOff, Compass, FileText } from 'lucide-react'
 
 // The Coach's Lamp — a floating brass lamp that "uncorks" into a radial
 // weapon-wheel of the app's controls. Replaces the old top-right cluster so the
@@ -32,6 +32,7 @@ export default function GenieMenu({
   onTour,
   user, onSync,
   onThePost,
+  onClassifieds,
 }) {
   const [open, setOpen] = useState(false)
   const [hovered, setHovered] = useState(null)
@@ -43,6 +44,9 @@ export default function GenieMenu({
     // The Post — the founder's launch note; the newest puck holds the bottom
     // of the arc.
     onThePost && { key: 'thepost', label: t('The Post'), icon: PostGlyph, tint: '#8ec3ea', onClick: onThePost },
+    // Classifieds — candidate-route only (the prop is simply not passed
+    // elsewhere): the newspaper of jobs matched to your résumé.
+    onClassifieds && { key: 'classifieds', label: t('Classifieds'), icon: FileText, tint: '#d8c9a3', onClick: onClassifieds },
     {
       key: 'sync',
       label: user ? t('Synced') : t('Sign in to sync'),

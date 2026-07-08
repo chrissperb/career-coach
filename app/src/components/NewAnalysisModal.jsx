@@ -44,7 +44,7 @@ function OptBtn({ icon: Icon, children, onClick, busy }) {
 }
 
 // Capture sub-block shared by JD + résumé (handles PDF upload, URL fetch, busy/error).
-function Capture({ kind, captured, onCapture, onClear, savedItems, onPickSaved, t }) {
+export function Capture({ kind, captured, onCapture, onClear, savedItems, onPickSaved, t }) {
   const [mode, setMode] = useState(null) // null | 'url'
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
@@ -191,7 +191,7 @@ function Capture({ kind, captured, onCapture, onClear, savedItems, onPickSaved, 
 
 // Storytelling loading screen — landing-themed; the final "ready" beat waits for
 // the real analyze() promise (held in `result`).
-function RunningStory({ result, error, onComplete, t }) {
+export function RunningStory({ result, error, onComplete, t }) {
   const beats = [
     { Icon: Globe,    line: 'Reading the job description…', sub: 'Pulling out responsibilities, must-haves, and nice-to-haves.' },
     { Icon: BookOpen, line: 'Matching your experience…',    sub: 'Lining your résumé up against every requirement.' },

@@ -4,7 +4,11 @@ import AnalysisView from './components/AnalysisView.jsx'
 import InterviewPrepView from './components/InterviewPrepView.jsx'
 import BuilderView from './components/BuilderView.jsx'
 import NewAnalysisModal from './components/NewAnalysisModal.jsx'
-import RecruiterWorkspace from './components/RecruiterWorkspace.jsx'
+import RecruiterLogin from './components/RecruiterLogin.jsx'
+import RecruiterApp from './components/RecruiterApp.jsx'
+import EngineRoom from './components/EngineRoom.jsx'
+import Classifieds from './components/Classifieds.jsx'
+import { FIRMS } from './data/v3seed.js'
 import Landing from './components/Landing.jsx'
 import AnalysisPicker from './components/AnalysisPicker.jsx'
 import Tour, { TOUR_FLAG } from './components/Tour.jsx'
@@ -106,6 +110,14 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false)
   const [showUpgrade, setShowUpgrade] = useState(false)
   const [recruiterCandidate, setRecruiterCandidate] = useState(null)
+  // Recruiter Mode (Enterprise) — the authed firm survives a refresh by id.
+  const [recruiterFirm, setRecruiterFirm] = useState(() => {
+    try { return FIRMS.find(f => f.id === localStorage.getItem('cc_recruiter_firm')) || null } catch { return null }
+  })
+  // v3 overlays: The Engine Room (public, from the landing's bottom-left lip)
+  // and Classifieds (candidate-only, from a Coach's Lamp puck).
+  const [engineRoomOpen, setEngineRoomOpen] = useState(false)
+  const [classifiedsOpen, setClassifiedsOpen] = useState(false)
   // Pay it forward — "I landed the job" modal + The Landing Zone board.
   const [pifOpen, setPifOpen] = useState(false)
   const [pifPreselect, setPifPreselect] = useState(null)
@@ -282,29 +294,41 @@ export default function App() {
   if (route === 'landing') {
     return (
       <>
-        <Landing onChoose={chooseJourney} onSignIn={openSignIn} onLanded={() => openLanded()} onOpenLandingZone={() => setLandingZoneOpen(true)} />
+        <Landing onChoose={chooseJourney} onSignIn={openSignIn} onLanded={() => openLanded()} onOpenLandingZone={() => setLandingZoneOpen(true)} onOpenEngineRoom={() => { setEngineRoomOpen(true); track('engine_room_opened') }} />
         {showSettings && <SignInModal onClose={() => setShowSettings(false)} />}
         {pifModal}
         {landingZone}
+        {engineRoomOpen && <EngineRoom onClose={() => setEngineRoomOpen(false)} />}
       </>
     )
   }
 
-  // ── Recruiter workspace (persona 3 — Pro, sticky). Phase 7 gives it its own
-  //    dark header + role picker + ranked pipeline; for now the existing
-  //    RecruiterMode renders inside a minimal recruiter shell. ────────────────
+  // ── Recruiter Mode (Enterprise, persona 3 — sticky). v3: firm-first login
+  //    gate → the firm-branded workspace (Pipeline / Talent Pool / Bullseye).
+  //    The earlier RecruiterWorkspace remains in the repo, no longer routed. ──
   if (route === 'recruiter') {
     const exitToLanding = () => { setRoute('landing'); try { localStorage.removeItem(ROUTE_KEY) } catch {} }
+    const setFirm = f => {
+      setRecruiterFirm(f)
+      try { f ? localStorage.setItem('cc_recruiter_firm', f.id) : localStorage.removeItem('cc_recruiter_firm') } catch {}
+    }
     return (
       <>
-        <RecruiterWorkspace
-          analyses={analyses}
-          onExit={exitToLanding}
-          onWorkAs={(id, candidate) => {
-            setActiveAnalysisId(id); setRecruiterCandidate(candidate)
-            setRoute('candidate'); setActiveTab('analysis')
-          }}
-        />
+        {!recruiterFirm ? (
+          <div className="min-h-screen" style={{ background: 'var(--bg-page)', backgroundImage: 'radial-gradient(circle, var(--bg-page-dot) 1px, transparent 1px)', backgroundSize: 'var(--dot-grid-size) var(--dot-grid-size)' }}>
+            <RecruiterLogin onAuthed={f => { setFirm(f); track('recruiter_firm_authed', { firm: f.id }) }} onClose={exitToLanding} />
+          </div>
+        ) : (
+          <RecruiterApp
+            firm={recruiterFirm}
+            onExit={exitToLanding}
+            onSignOut={() => setFirm(null)}
+            onWorkAs={candidate => {
+              setRecruiterCandidate(candidate)
+              setRoute('candidate'); setActiveTab('analysis')
+            }}
+          />
+        )}
         <GenieMenu
           t={t} darkMode={darkMode} onToggleTheme={() => setDarkMode(d => !d)}
           lang={lang} onToggleLang={() => setLang(lang === 'pt' ? 'en' : 'pt')}
@@ -419,6 +443,7 @@ export default function App() {
         onToggleCompanion={setCompanionMode}
         onTour={() => setShowTour(true)}
         onThePost={() => setThePostOpen(true)}
+        onClassifieds={() => { setClassifiedsOpen(true); track('classifieds_opened') }}
         authEnabled={authEnabled}
         user={user}
         onSync={() => (user ? setShowSettings(true) : openSignIn())}
@@ -467,6 +492,12 @@ export default function App() {
       {/* New Analysis — pop-up modal (capture JD + résumé → storytelling loader). */}
       {newAnalysisOpen && (
         <NewAnalysisModal onClose={() => setNewAnalysisOpen(false)} onComplete={addAnalysis} />
+      )}
+
+      {/* Classifieds — the newspaper of jobs matched to your résumé (candidate
+          only); circled ads run through the same analysis pipeline. */}
+      {classifiedsOpen && (
+        <Classifieds onClose={() => setClassifiedsOpen(false)} onAnalyzed={addAnalysis} fallbackResume={activeAnalysis?.sourceResume} />
       )}
 
       {showTour && (
