@@ -464,7 +464,6 @@ export default function App() {
         <MobileTopBar
           t={t}
           onBrand={goToLanding}
-          onMenu={() => setMobileMenuOpen(true)}
           analyses={analyses}
           activeAnalysisId={activeAnalysisId}
           onSelect={setActiveAnalysisId}
@@ -597,6 +596,7 @@ export default function App() {
           tabs={tabs}
           activeTab={activeTab}
           onSelect={goToTab}
+          onMenu={() => setMobileMenuOpen(true)}
           onNewAnalysis={() => setNewAnalysisOpen(true)}
           t={t}
         />

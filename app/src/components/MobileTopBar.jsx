@@ -1,18 +1,18 @@
-import { MoreHorizontal } from 'lucide-react'
 import AnalysisPicker from './AnalysisPicker.jsx'
 
 // The compact top bar for the mobile shell. One tidy row: the brand mark
-// (back to journeys), the signature job picker in the middle, and a "more"
-// button that opens the controls sheet. Replaces the desktop header — which
-// on a phone wrapped to two lines and rendered the job picker twice — while
-// leaving that desktop header entirely untouched.
+// (back to journeys) and the signature job picker, which now gets the full
+// width — the controls menu moved down to the bottom bar (the Coach's Lamp),
+// mirroring desktop where the top bar carries only brand + picker. Replaces the
+// desktop header (which on a phone wrapped to two lines and showed the picker
+// twice) while leaving that desktop header entirely untouched.
 export default function MobileTopBar({
-  t, onBrand, onMenu,
+  t, onBrand,
   analyses, activeAnalysisId, onSelect, hiddenIds, onHide, onShow, sampleIds, onLanded,
 }) {
   return (
     <header
-      className="px-3 py-2.5 flex items-center gap-2 sticky top-0 z-40"
+      className="px-3 py-2.5 flex items-center gap-2.5 sticky top-0 z-40"
       style={{ background: 'var(--bg-header)', borderBottom: '2px solid var(--border-header)' }}
     >
       <button
@@ -43,15 +43,6 @@ export default function MobileTopBar({
           />
         </div>
       )}
-
-      <button
-        onClick={onMenu}
-        aria-label={t('Open menu')}
-        className="shrink-0 w-10 h-10 flex items-center justify-center rounded-full active:opacity-60"
-        style={{ color: 'var(--text-header-muted)' }}
-      >
-        <MoreHorizontal className="w-6 h-6" />
-      </button>
     </header>
   )
 }

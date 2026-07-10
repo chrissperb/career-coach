@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Compass, Briefcase, Users, Check, ArrowRight, Sparkles, Cloud } from 'lucide-react'
+import { Compass, Briefcase, Users, Check, ArrowRight, Sparkles, Cloud, CloudOff } from 'lucide-react'
 import LandingZoneLip from './LandingZoneLip.jsx'
 import EngineLip from './EngineLip.jsx'
 import { useLang } from '../i18n.jsx'
 import { useAuth } from '../auth.jsx'
+import useIsMobile from '../hooks/useIsMobile.js'
 
 // "Choose your journey" — the entry point. Routes personas 1–2 into the
 // Candidate app and persona 3 into the Recruiter workspace. Once chosen, the
@@ -104,11 +105,12 @@ function JourneyCard({ j, i, onChoose }) {
 export default function Landing({ onChoose, onSignIn, onLanded, onOpenLandingZone, onOpenEngineRoom }) {
   const { t, lang, setLang } = useLang()
   const { user } = useAuth()
+  const isMobile = useIsMobile()
   return (
     <div className="min-h-screen">
       <header
-        className="sticky top-0 z-40 flex items-center justify-between"
-        style={{ background: 'var(--bg-header)', borderBottom: '2px solid var(--border-header)', padding: '14px 36px' }}
+        className="sticky top-0 z-40 flex items-center justify-between gap-2"
+        style={{ background: 'var(--bg-header)', borderBottom: '2px solid var(--border-header)', padding: isMobile ? '12px 16px' : '14px 36px' }}
       >
         <div className="flex items-center" style={{ gap: 11 }}>
           <div className="cc-believe flex items-center justify-center"
@@ -127,7 +129,9 @@ export default function Landing({ onChoose, onSignIn, onLanded, onOpenLandingZon
                 className="flex items-center gap-1 px-2 py-1 text-xs font-bold transition-colors"
                 style={lang === code ? { background: '#fbbf24', color: '#2c1f14' } : { color: 'var(--text-header-muted)' }}
               >
-                <span aria-hidden="true" style={{ fontSize: 13 }}>{flag}</span> {label}
+                {/* On phones, flags alone toggle locale — drops the EN/PT text so
+                    the header has room to breathe. */}
+                <span aria-hidden="true" style={{ fontSize: isMobile ? 15 : 13 }}>{flag}</span>{!isMobile && <> {label}</>}
               </button>
             ))}
           </div>
@@ -142,6 +146,18 @@ export default function Landing({ onChoose, onSignIn, onLanded, onOpenLandingZon
               style={{ color: '#6ee7b7' }}
             >
               <Cloud className="w-4 h-4" /> {t('Synced')}
+            </button>
+          ) : isMobile ? (
+            /* Phones: the cloud "sign in to sync" glyph instead of text, to keep
+               the header from crowding. */
+            <button
+              onClick={onSignIn}
+              title={t('Sign in')}
+              aria-label={t('Sign in')}
+              className="shrink-0 w-9 h-9 flex items-center justify-center rounded-full active:opacity-60"
+              style={{ color: 'var(--text-header-muted)' }}
+            >
+              <CloudOff className="w-5 h-5" />
             </button>
           ) : (
             <button onClick={onSignIn} className="text-sm font-medium hover:opacity-80 transition-opacity" style={{ color: 'var(--text-header-muted)' }}>
