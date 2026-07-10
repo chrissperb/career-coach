@@ -169,9 +169,11 @@ export default function GenieMenu({
 }
 
 // A small brass oil-lamp. Gold fill so it reads against the warm header.
-function Lamp() {
+// Exported so the mobile bottom bar can reuse the exact same glyph (at a
+// smaller size) for its menu button, keeping brand fidelity with desktop.
+export function Lamp({ width = 38, height = 26 } = {}) {
   return (
-    <svg viewBox="0 0 64 44" width="38" height="26" aria-hidden="true" className="genie-lamp-svg" style={{ transform: 'scaleX(-1)' }}>
+    <svg viewBox="0 0 64 44" width={width} height={height} aria-hidden="true" className="genie-lamp-svg" style={{ transform: 'scaleX(-1)' }}>
       <defs>
         <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#ffe08a" />

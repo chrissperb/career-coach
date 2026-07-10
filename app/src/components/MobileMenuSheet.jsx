@@ -65,7 +65,7 @@ export default function MobileMenuSheet({
           onClick={onToggleTheme}
         />
         <Row
-          flag={lang === 'pt' ? '🇧🇷' : '🇺🇸'}
+          flag={lang === 'pt' ? '🇺🇸' : '🇧🇷'}
           label={lang === 'pt' ? t('English') : t('Português')}
           onClick={onToggleLang}
         />

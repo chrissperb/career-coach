@@ -227,6 +227,7 @@ const PT = {
   'Open menu': 'Abrir menu',
   'Menu': 'Menu',
   'New': 'Nova',
+  'Interview': 'Entrevista',
   'Synced': 'Sincronizado',
   'Sign in to sync': 'Entrar para sincronizar',
   'Companion': 'Copiloto',
