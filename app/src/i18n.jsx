@@ -223,8 +223,10 @@ const PT = {
   'Switch to Portuguese': 'Mudar para português',
   'Switch to English': 'Mudar para inglês',
 
-  // Genie menu (the Coach's Lamp)
+  // Genie menu (the Coach's Lamp) + mobile shell
   'Open menu': 'Abrir menu',
+  'Menu': 'Menu',
+  'New': 'Nova',
   'Synced': 'Sincronizado',
   'Sign in to sync': 'Entrar para sincronizar',
   'Companion': 'Copiloto',

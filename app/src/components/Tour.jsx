@@ -1,4 +1,4 @@
-import { useState, useLayoutEffect, useEffect, useCallback } from 'react'
+import { useState, useLayoutEffect, useEffect, useCallback, useRef } from 'react'
 import { X, ArrowRight, ArrowLeft } from 'lucide-react'
 import { useLang } from '../i18n.jsx'
 import { track } from '../lib/analytics.js'
@@ -12,6 +12,8 @@ export default function Tour({ steps, onClose, onNavigate }) {
   const [i, setI] = useState(0)
   const [rect, setRect] = useState(null)
   const { t } = useLang()
+  const cardRef = useRef(null)
+  const [cardH, setCardH] = useState(0)
 
   const step = steps[i]
 
@@ -35,6 +37,12 @@ export default function Tour({ steps, onClose, onNavigate }) {
     const t = setTimeout(measure, step?.tab ? 220 : 60)
     return () => clearTimeout(t)
   }, [i, measure, step])
+
+  // Keep the card's own height so mobile placement can clamp it inside the safe
+  // area (between the fixed top bar and bottom tab bar).
+  useLayoutEffect(() => {
+    if (cardRef.current) setCardH(cardRef.current.offsetHeight)
+  }, [i, rect])
 
   useEffect(() => {
     window.addEventListener('resize', measure)
@@ -76,16 +84,36 @@ export default function Tour({ steps, onClose, onNavigate }) {
   }
 
   // Tooltip placement: below the target unless it's in the lower half.
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1200
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800
-  const below = !rect || rect.top + rect.height / 2 < vh / 2
-  const tipStyle = rect
-    ? {
-        position: 'fixed',
-        top: below ? rect.top + rect.height + pad + 12 : undefined,
-        bottom: below ? undefined : vh - rect.top + pad + 12,
-        left: Math.max(16, Math.min(rect.left, (typeof window !== 'undefined' ? window.innerWidth : 1200) - 360)),
-      }
-    : { position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }
+  // On phones the shell adds a fixed top bar and bottom tab bar — keep the card
+  // clear of both. Desktop keeps its original, untouched positioning.
+  const MOBILE = typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches
+  const TOP_INSET = MOBILE ? 60 : 0
+  const BOTTOM_INSET = MOBILE ? 84 : 0
+
+  let below = !rect || rect.top + rect.height / 2 < vh / 2
+  if (MOBILE && rect) {
+    const roomBelow = vh - BOTTOM_INSET - (rect.top + rect.height) - 16
+    below = roomBelow > cardH + 12
+  }
+
+  let tipStyle
+  if (!rect) {
+    tipStyle = { position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }
+  } else if (MOBILE) {
+    const cardW = Math.min(340, vw - 24)
+    let top = below ? rect.top + rect.height + pad + 12 : rect.top - pad - 12 - cardH
+    top = Math.max(TOP_INSET + 8, Math.min(top, vh - BOTTOM_INSET - 8 - cardH))
+    tipStyle = { position: 'fixed', top, left: Math.max(12, Math.min(rect.left, vw - cardW - 12)) }
+  } else {
+    tipStyle = {
+      position: 'fixed',
+      top: below ? rect.top + rect.height + pad + 12 : undefined,
+      bottom: below ? undefined : vh - rect.top + pad + 12,
+      left: Math.max(16, Math.min(rect.left, vw - 360)),
+    }
+  }
 
   return (
     <div className="fixed inset-0 z-[60]" style={{ pointerEvents: 'auto' }}>
@@ -109,6 +137,7 @@ export default function Tour({ steps, onClose, onNavigate }) {
 
       {/* Tooltip card */}
       <div
+        ref={cardRef}
         style={{
           ...tipStyle,
           width: 340,

@@ -15,6 +15,11 @@ import Tour, { TOUR_FLAG } from './components/Tour.jsx'
 import Companion, { COMPANION_FLAG } from './components/Companion.jsx'
 import SignInModal from './components/SignIn.jsx'
 import GenieMenu from './components/GenieMenu.jsx'
+import MobileTopBar from './components/MobileTopBar.jsx'
+import MobileTabBar from './components/MobileTabBar.jsx'
+import MobileMenuSheet from './components/MobileMenuSheet.jsx'
+import MobileSwipeArea from './components/MobileSwipeArea.jsx'
+import useIsMobile from './hooks/useIsMobile.js'
 import Upgrade from './components/Upgrade.jsx'
 import RolePrompt from './components/RolePrompt.jsx'
 import { useLang } from './i18n.jsx'
@@ -109,6 +114,11 @@ export default function App() {
   const [companionInvite, setCompanionInvite] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showUpgrade, setShowUpgrade] = useState(false)
+  // Native mobile shell — swaps only the chrome (top bar + bottom nav + a
+  // controls sheet) on phones; the desktop shell renders untouched at ≥640px.
+  const isMobile = useIsMobile()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [slideDir, setSlideDir] = useState(0)   // tab-change direction: -1 back · 0 none · 1 forward
   const [recruiterCandidate, setRecruiterCandidate] = useState(null)
   // Recruiter Mode (Enterprise) — the authed firm survives a refresh by id.
   const [recruiterFirm, setRecruiterFirm] = useState(() => {
@@ -351,9 +361,25 @@ export default function App() {
     { id: 'builder', label: 'Builder' },
   ]
 
+  // Mobile tab navigation (bottom bar + swipe). Tracks direction so the incoming
+  // view slides in from the correct side. Desktop uses its own inline nav
+  // handler and is unaffected by this.
+  const tabIndex = tabs.findIndex(x => x.id === activeTab)
+  function goToTab(id) {
+    const to = tabs.findIndex(x => x.id === id)
+    if (to === tabIndex) {
+      if (id === 'interview') setInterviewEpoch(e => e + 1)   // re-tap returns to the section home
+      return
+    }
+    setSlideDir(to > tabIndex ? 1 : -1)
+    setActiveTab(id)
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Top bar */}
+      {/* Desktop top bar — rendered exactly as before; on phones the native
+          MobileTopBar takes its place (this block simply doesn't mount). */}
+      {!isMobile && (
       <header
         className="px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 sticky top-0 z-40"
         style={{ background: 'var(--bg-header)', borderBottom: '2px solid var(--border-header)' }}
@@ -431,8 +457,28 @@ export default function App() {
           )}
         </div>
       </header>
+      )}
 
-      {/* The Coach's Lamp — floating control wheel (unchanged) */}
+      {/* Native mobile top bar — brand · job picker · controls sheet. */}
+      {isMobile && (
+        <MobileTopBar
+          t={t}
+          onBrand={goToLanding}
+          onMenu={() => setMobileMenuOpen(true)}
+          analyses={analyses}
+          activeAnalysisId={activeAnalysisId}
+          onSelect={setActiveAnalysisId}
+          hiddenIds={hiddenIds}
+          onHide={hideAnalysis}
+          onShow={showAnalysis}
+          sampleIds={SAMPLE_IDS}
+          onLanded={openLanded}
+        />
+      )}
+
+      {/* The Coach's Lamp — desktop floating control wheel. On phones its
+          actions live in the MobileMenuSheet instead. */}
+      {!isMobile && (
       <GenieMenu
         t={t}
         darkMode={darkMode}
@@ -450,6 +496,7 @@ export default function App() {
         onSettings={() => setShowSettings(true)}
         isPro={isPro}
       />
+      )}
 
       {recruiterCandidate && (
         <div className="px-6 py-2 flex items-center justify-between text-sm" style={{ background: '#1e3a8a', color: '#dbeafe' }}>
@@ -461,32 +508,53 @@ export default function App() {
         </div>
       )}
 
-      <main className="flex-1">
-        {activeTab === 'analysis' && activeAnalysis && (
-          <AnalysisView
-            analysis={activeAnalysis}
-            onUpdate={updateAnalysis}
-            isSample={isSample}
-            onStartNew={() => setNewAnalysisOpen(true)}
-            onUpskill={() => { setInterviewIntent('upskilling'); setActiveTab('interview') }}
-            onPrep={() => setActiveTab('interview')}
-          />
-        )}
-        {activeTab === 'interview' && activeAnalysis && (
-          <InterviewPrepView
-            key={interviewEpoch}
-            analysis={activeAnalysis}
-            isSample={isSample}
-            onOpenSettings={() => setShowSettings(true)}
-            onUpdate={updateAnalysis}
-            openIntent={interviewIntent}
-            onIntentConsumed={() => setInterviewIntent(null)}
-            onStartNew={() => setNewAnalysisOpen(true)}
-          />
-        )}
-        {activeTab === 'builder' && activeAnalysis && (
-          <BuilderView analysis={activeAnalysis} isSample={isSample} onOpenSettings={() => setShowSettings(true)} />
-        )}
+      <main className={`flex-1${isMobile ? ' cc-mobile-main' : ''}`}>
+        {(() => {
+          const content = (
+            <>
+              {activeTab === 'analysis' && activeAnalysis && (
+                <AnalysisView
+                  analysis={activeAnalysis}
+                  onUpdate={updateAnalysis}
+                  isSample={isSample}
+                  onStartNew={() => setNewAnalysisOpen(true)}
+                  onUpskill={() => { setInterviewIntent('upskilling'); setActiveTab('interview') }}
+                  onPrep={() => setActiveTab('interview')}
+                />
+              )}
+              {activeTab === 'interview' && activeAnalysis && (
+                <InterviewPrepView
+                  key={interviewEpoch}
+                  analysis={activeAnalysis}
+                  isSample={isSample}
+                  onOpenSettings={() => setShowSettings(true)}
+                  onUpdate={updateAnalysis}
+                  openIntent={interviewIntent}
+                  onIntentConsumed={() => setInterviewIntent(null)}
+                  onStartNew={() => setNewAnalysisOpen(true)}
+                />
+              )}
+              {activeTab === 'builder' && activeAnalysis && (
+                <BuilderView analysis={activeAnalysis} isSample={isSample} onOpenSettings={() => setShowSettings(true)} />
+              )}
+            </>
+          )
+          // Desktop renders the content exactly as before. On phones it's wrapped
+          // in a swipe area, with the incoming tab sliding in from the swipe's side.
+          if (!isMobile) return content
+          return (
+            <MobileSwipeArea
+              onNext={() => goToTab(tabs[Math.min(tabIndex + 1, tabs.length - 1)].id)}
+              onPrev={() => goToTab(tabs[Math.max(tabIndex - 1, 0)].id)}
+              canNext={tabIndex < tabs.length - 1}
+              canPrev={tabIndex > 0}
+            >
+              <div key={activeTab} className={slideDir > 0 ? 'cc-enter-next' : slideDir < 0 ? 'cc-enter-prev' : ''}>
+                {content}
+              </div>
+            </MobileSwipeArea>
+          )
+        })()}
       </main>
 
       {/* New Analysis — pop-up modal (capture JD + résumé → storytelling loader). */}
@@ -522,6 +590,35 @@ export default function App() {
       {landingZone}
       {thePostOpen && <ThePost onClose={() => setThePostOpen(false)} />}
       {authEnabled && route === 'candidate' && <RolePrompt active={!showTour && !showSettings && !showUpgrade} />}
+
+      {/* Native mobile navigation — fixed bottom tab bar + the controls sheet. */}
+      {isMobile && (
+        <MobileTabBar
+          tabs={tabs}
+          activeTab={activeTab}
+          onSelect={goToTab}
+          onNewAnalysis={() => setNewAnalysisOpen(true)}
+          t={t}
+        />
+      )}
+      {isMobile && (
+        <MobileMenuSheet
+          open={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          t={t}
+          darkMode={darkMode}
+          onToggleTheme={() => setDarkMode(d => !d)}
+          lang={lang}
+          onToggleLang={() => setLang(lang === 'pt' ? 'en' : 'pt')}
+          companion={companion}
+          onToggleCompanion={setCompanionMode}
+          onTour={() => setShowTour(true)}
+          user={user}
+          onSync={() => (user ? setShowSettings(true) : openSignIn())}
+          onThePost={() => setThePostOpen(true)}
+          onClassifieds={() => { setClassifiedsOpen(true); track('classifieds_opened') }}
+        />
+      )}
     </div>
   )
 }

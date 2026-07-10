@@ -275,14 +275,14 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
       <div className="flex items-center gap-3 flex-wrap" data-tour="filters">
         {/* Category filter */}
         <div
-          className="flex items-center gap-0.5 p-1 rounded-lg"
+          className="flex items-center gap-0.5 p-1 rounded-lg max-w-full overflow-x-auto no-scrollbar"
           style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}
         >
           {FILTER_TABS.map(tab => (
             <button
               key={tab.id}
               onClick={() => setCategoryFilter(tab.id)}
-              className="px-3 py-1.5 rounded-md text-sm font-medium transition-all"
+              className="px-3 py-1.5 rounded-md text-sm font-medium transition-all shrink-0 whitespace-nowrap"
               style={categoryFilter === tab.id
                 ? { background: '#92400e', color: 'var(--bg-card)' }
                 : { color: 'var(--text-secondary)' }
@@ -295,14 +295,14 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
 
         {/* Score filter */}
         <div
-          className="flex items-center gap-0.5 p-1 rounded-lg"
+          className="flex items-center gap-0.5 p-1 rounded-lg max-w-full overflow-x-auto no-scrollbar"
           style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}
         >
           {SCORE_FILTERS.map(f => (
             <button
               key={f.id}
               onClick={() => setScoreFilter(f.id)}
-              className="px-3 py-1.5 rounded-md text-sm font-medium transition-all"
+              className="px-3 py-1.5 rounded-md text-sm font-medium transition-all shrink-0 whitespace-nowrap"
               style={scoreFilter === f.id
                 ? { background: 'var(--border-card)', color: 'var(--text-primary)' }
                 : { color: 'var(--text-muted)' }
