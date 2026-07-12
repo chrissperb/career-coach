@@ -11,7 +11,8 @@
 // Passwords are demo placeholders; production wires real per-firm auth + seats.
 export const FIRMS = [
   { id: 'applyi', name: 'Applyi Consultoria', short: 'Applyi', logo: 'Ap', logoBg: '#4f46e5', accent: '#4f46e5', seats: 4, plan: 'Enterprise', password: '@Applyi-Tati', region: 'Brasil' },
-  { id: 'steps', name: 'Steps Talent', short: 'Steps', logo: 'St', logoBg: '#0ea5e9', accent: '#0ea5e9', seats: 6, plan: 'Enterprise', password: '@Steps-Sunny', region: 'United States' },
+  { id: 'steps', name: 'STEPS', short: 'STEPS', logo: 'ST', logoBg: '#0ea5e9', accent: '#0ea5e9', seats: 6, plan: 'Enterprise', password: '@Steps-Sunny', region: 'US West Region' },
+  { id: 'fleetforce', name: 'Fleet Force Solutions', short: 'Fleet Force', logo: 'FF', logoBg: '#1e3a8a', accent: '#1e3a8a', seats: 6, plan: 'Enterprise', password: '@FleetForce-Tony', region: 'US East Region' },
   { id: 'onceupon', name: 'Once upon ♻️', short: 'Once upon ♻️', logo: '♻️', logoBg: '#16a34a', accent: '#16a34a', seats: 2, plan: 'Enterprise', password: '@Onceupon', region: 'Invite only', generic: true },
 ]
 

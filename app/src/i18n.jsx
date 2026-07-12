@@ -903,6 +903,8 @@ const PT = {
     'O acesso Enterprise é provisionado por empresa. Candidatos não precisam disso — eles entram pelo próprio espaço.',
   'Brasil': 'Brasil',
   'United States': 'Estados Unidos',
+  'US West Region': 'Região Oeste dos EUA',
+  'US East Region': 'Região Leste dos EUA',
   'Invite only': 'Somente por convite',
   'seats': 'assentos',
   'Sign out of the workspace': 'Sair do espaço',

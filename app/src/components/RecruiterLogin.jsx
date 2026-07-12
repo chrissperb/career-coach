@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { X, Briefcase } from 'lucide-react'
 import { FIRMS } from '../data/v3seed.js'
 import { useLang } from '../i18n.jsx'
+import fleetForceLogo from '../assets/fleetforce-logo.png'
 
 // Enterprise login — shown when someone opens Recruiter Mode. Same look & feel
 // as the candidate "sync across devices" card, but firm-first: pick your company
@@ -17,9 +18,14 @@ function BrandMark({ id, size = 52 }) {
     </span>
   )
   if (id === 'steps') return (
-    <span className="inline-flex items-center" style={{ gap: 6, height: size, padding: '0 14px', borderRadius: 12, background: '#0b1220', fontFamily: 'var(--font-body)', fontSize: size * 0.34, fontWeight: 700 }}>
-      <svg width={size * 0.4} height={size * 0.4} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20 L10 20 L10 14 L15 14 L15 8 L20 8 L20 4" stroke="#0ea5e9" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      <span style={{ color: '#fff' }}>Steps<span style={{ color: '#0ea5e9' }}> Talent</span></span>
+    <span className="inline-flex items-center" style={{ gap: 7, height: size, padding: '0 16px', borderRadius: 12, background: '#0b1220', fontFamily: 'var(--font-body)', fontSize: size * 0.4, fontWeight: 800, letterSpacing: '0.14em' }}>
+      <svg width={size * 0.42} height={size * 0.42} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20 L10 20 L10 14 L15 14 L15 8 L20 8 L20 4" stroke="#0ea5e9" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <span style={{ color: '#fff' }}>STEPS</span>
+    </span>
+  )
+  if (id === 'fleetforce') return (
+    <span className="inline-flex items-center justify-center" style={{ height: size, padding: '0 12px', borderRadius: 12, background: '#fff' }}>
+      <img src={fleetForceLogo} alt="Fleet Force Solutions" style={{ height: size * 0.78, width: 'auto', objectFit: 'contain' }} />
     </span>
   )
   return (
