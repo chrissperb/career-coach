@@ -215,32 +215,45 @@ export function resumePrompt({ resumeText, jd, length = 1, tailor = true, candid
   // Otherwise the résumé is built purely from their own material.
   const usingJob = !!(tailor && jd)
   const tailoring = usingJob
-    ? `TAILOR HARD to the target job: mirror its exact key terminology and skill phrasing, lead with the most relevant experience, and surface achievements that map to its responsibilities. Reorder and re-weight to put the strongest matches first.`
-    : `Write a strong, general-purpose résumé from the candidate's own material — do not tailor to any specific job or company.`
-  return `You are an expert resume writer and ATS-optimization specialist. Using the candidate's source material below, write a polished, ATS-friendly resume. ${tailoring} Be truthful — use only facts present in the source; never invent employers, titles, dates, degrees, or certifications.
+    ? `TAILOR HARD to the target job: mirror its exact key terminology and skill phrasing, lead with the most relevant experience, and surface achievements that map to its responsibilities. Reorder and re-weight to put the strongest matches first. Set "summaryHeading" to an objectives line naming the 2-3 target roles/themes (e.g. "OBJECTIVES: PROGRAM MANAGER, DELIVERY EXCELLENCE, PRACTICE LEADERSHIP").`
+    : `Write a strong, general-purpose résumé from the candidate's own material — do not tailor to any specific job or company. Leave "summaryHeading" as "SUMMARY".`
+  return `You are an elite executive résumé writer. Using the candidate's source material below, produce the content for a polished, two-column designed résumé that follows a fixed section template. ${tailoring} Be truthful — use ONLY facts present in the source; never invent employers, titles, dates, degrees, certifications, testimonials, clients, partners, languages, or hobbies.
 
 CANDIDATE NAME: ${candidateName || '(infer from source)'}
 ${usingJob ? `\nTARGET JOB DESCRIPTION:\n${jd}\n` : ''}
-CANDIDATE SOURCE MATERIAL (one or more resumes):
+CANDIDATE SOURCE MATERIAL (one or more résumés, a LinkedIn export, recommendations, etc.):
 ${resumeText}
 ${links.length ? `\nLINKS TO INCLUDE IN CONTACT: ${links.join(', ')}` : ''}
 
 Target length: ${length === 2
-    ? 'about two pages — fuller detail, 4-6 impact bullets for recent roles.'
-    : 'one page — concise, 3-4 bullets for recent roles, fewer for older ones.'}
+    ? 'about two pages — fuller, richer narratives; 3-4 Key Professional Skills and 3-4 Key Activities paragraphs; 4-5 achievements.'
+    : 'one page — tighter; 2-3 Key Professional Skills, 2-3 Key Activities, 3-4 achievements, shorter career-journey narratives.'}
+
+This is the SECTION TEMPLATE — fill every field you have evidence for, and leave a field empty ("" or []) when the source has no support for it. NEVER fabricate to fill a section. CONDITIONAL sections (certChips, anchorAccounts, partnerNetwork, languages, voices, hobbies) appear ONLY when the source contains that information.
 
 Return ONLY valid JSON matching EXACTLY this structure (no markdown):
 {
-  "name": "", "title": "<${usingJob ? 'headline aligned to the target role' : 'professional headline drawn from their own experience'}>", "location": "", "email": "", "phone": "",
+  "name": "",
+  "title": "<short professional headline${usingJob ? ' aligned to the target role' : ''}>",
+  "location": "", "email": "", "phone": "",
   "links": [{"label": "LinkedIn", "url": ""}],
-  "summary": "<3-4 sentence professional summary${usingJob ? ' tuned to the role' : ' from their own background'}>",
-  "skills": ["<concise skill or ATS keyword>"],
-  "achievements": ["<quantified achievement>"],
-  "experience": [{"company": "", "role": "", "dates": "", "location": "", "bullets": ["<action + result, metrics where supported>"]}],
-  "education": [{"school": "", "degree": "", "year": ""}],
-  "certifications": ["<credential>"]
+  "certChips": ["<short credential acronym shown as a chip in the header, e.g. PMP, CSPO, MBA — only ones the source states>"],
+  "summaryHeading": "<SUMMARY, or an OBJECTIVES: … line when tailoring>",
+  "summary": "<3-5 sentence professional summary${usingJob ? ' tuned to the role' : ''}>",
+  "keyProfessionalSkills": [{"label": "<bold lead-in phrase>", "text": "<1-2 sentence paragraph of depth in that area>"}],
+  "keyActivities": [{"label": "<bold lead-in phrase>", "text": "<1-2 sentence paragraph on the kind of work / programs>"}],
+  "achievements": ["<one-line quantified achievement, star bullet; metrics where the source supports them>"],
+  "skillGroups": [{"category": "<e.g. Practices | Cloud & AI | Leadership | Business — infer sensible groups>", "items": ["<short skill / keyword>"]}],
+  "anchorAccounts": ["<notable client/brand/account named in the source>"],
+  "partnerNetwork": ["<partner / vendor / SI named in the source>"],
+  "experience": [{"company": "", "years": "<tenure, e.g. 10 years>", "dates": "<e.g. July 2016 – Present>", "role": "<title, or arrow-progression of titles>", "dept": "<team/department, optional>", "location": "", "narrative": "<one cohesive paragraph — NOT bullets — of scope, impact, and metrics>"}],
+  "education": [{"degree": "", "school": "", "honors": "<e.g. Magna cum laude, optional>", "year": ""}],
+  "certifications": [{"name": "<credential>", "issuer": "<issuing body>"}],
+  "languages": [{"name": "", "level": "<Native | Proficient | Conversational | Basic>"}],
+  "voices": [{"quote": "<verbatim testimonial/recommendation from the source>", "name": "", "title": "<their role · company>"}],
+  "hobbies": ["<short interest line from the source>"]
 }
-Order experience newest first. Strong action verbs, quantified impact where the source supports it. Return ONLY the JSON.${ptJsonDirective()}`
+Order experience newest first. Career-journey entries are flowing NARRATIVE paragraphs, not bullet lists. Strong verbs, quantified impact where the source supports it. Return ONLY the JSON.${ptJsonDirective()}`
 }
 
 export function websitePrompt({ resumeText, jd, candidateName, links = [], reference = '' }) {

@@ -15,27 +15,41 @@ export function render(r = {}) {
   const L = LABELS[getLang()] || LABELS.en
   const contact = [r.location, r.email, r.phone, ...(r.links || []).map(l => l.url || l.label)].filter(Boolean)
 
-  const skills = (r.skills || []).length
-    ? `<div class="section-header">${L.skills}</div><p class="skills">${(r.skills || []).map(esc).join(' · ')}</p>` : ''
+  // Tolerate both the new (template) shape and the legacy one.
+  const flatSkills = (r.skillGroups || []).length
+    ? (r.skillGroups || []).flatMap(g => g.items || [])
+    : (r.skills || [])
+  const certName = c => typeof c === 'string' ? c : c?.name
+  const skills = flatSkills.length
+    ? `<div class="section-header">${L.skills}</div><p class="skills">${flatSkills.map(esc).join(' · ')}</p>` : ''
+
+  // Key Professional Skills / Key Activities render as bold-lead lines when present.
+  const leadSection = (title, arr) => (arr || []).length
+    ? `<div class="section-header">${esc(title)}</div>${(arr || []).map(k =>
+        `<p class="summary" style="margin-bottom:.06in">${k.label ? `<strong>${esc(k.label)}:</strong> ` : ''}${esc(k.text || '')}</p>`).join('')}` : ''
+  const keyProf = leadSection('Key Professional Skills', r.keyProfessionalSkills)
+  const keyAct = leadSection('Key Activities & Programs', r.keyActivities)
 
   const experience = (r.experience || []).map(j => `
     <div class="job">
       <div class="job-header">
-        <span class="job-company">${esc(j.company)}</span>
+        <span class="job-company">${esc(j.company)}${j.years ? ' · ' + esc(j.years) : ''}</span>
         <span class="job-dates">${esc(j.dates)}</span>
       </div>
-      <div class="job-meta">${esc(j.role)}${j.location ? ' — ' + esc(j.location) : ''}</div>
-      <ul class="job-bullets">${(j.bullets || []).map(b => `<li>${esc(b)}</li>`).join('')}</ul>
+      <div class="job-meta">${esc(j.role)}${j.dept ? ' — ' + esc(j.dept) : ''}${j.location ? ' — ' + esc(j.location) : ''}</div>
+      ${j.narrative
+        ? `<p class="summary">${esc(j.narrative)}</p>`
+        : `<ul class="job-bullets">${(j.bullets || []).map(b => `<li>${esc(b)}</li>`).join('')}</ul>`}
     </div>`).join('')
 
   const education = (r.education || []).map(e =>
-    `<div class="edu">${esc(e.degree)}${e.school ? ' — ' + esc(e.school) : ''}${e.year ? ' (' + esc(e.year) + ')' : ''}</div>`).join('')
+    `<div class="edu">${esc(e.degree)}${e.school ? ' — ' + esc(e.school) : ''}${e.honors ? ', ' + esc(e.honors) : ''}${e.year ? ' (' + esc(e.year) + ')' : ''}</div>`).join('')
 
   const achievements = (r.achievements || []).length
     ? `<div class="section-header">Selected Achievements</div><ul class="job-bullets">${(r.achievements || []).map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''
 
   const certs = (r.certifications || []).length
-    ? `<div class="section-header">${L.certifications}</div><p>${(r.certifications || []).map(esc).join(' · ')}</p>` : ''
+    ? `<div class="section-header">${L.certifications}</div><p>${(r.certifications || []).map(c => esc(certName(c))).filter(Boolean).join(' · ')}</p>` : ''
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" />
 <title>${esc(r.name || 'Résumé')}</title>
@@ -64,7 +78,9 @@ hr{border:none;border-top:1.5px solid #111;margin:.1in 0 .08in;}
 <div class="header-title">${esc(r.title || '')}</div>
 <div class="header-contact">${contact.map(c => `<span>${esc(c)}</span>`).join('')}</div>
 <hr />
-${r.summary ? `<div class="section-header">${L.summary}</div><p class="summary">${esc(r.summary)}</p>` : ''}
+${r.summary ? `<div class="section-header">${esc(r.summaryHeading || L.summary)}</div><p class="summary">${esc(r.summary)}</p>` : ''}
+${keyProf}
+${keyAct}
 ${skills}
 ${experience ? `<div class="section-header">${L.experience}</div>${experience}` : ''}
 ${achievements}

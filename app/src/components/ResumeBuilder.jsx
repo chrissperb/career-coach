@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo, useEffect } from 'react'
-import { X, Loader2, Download, Sparkles, FileText, AlertCircle, Image as ImageIcon, Check } from 'lucide-react'
-import { buildResume, QuotaError } from '../lib/api.js'
+import { X, Loader2, Download, Sparkles, FileText, AlertCircle, Image as ImageIcon, Check, RefreshCw } from 'lucide-react'
+import { buildResume, analyze, QuotaError } from '../lib/api.js'
 import { track } from '../lib/analytics.js'
 import { saveResume, resumeToText } from '../lib/resumes.js'
 import StartingBlock, { useLiftedState } from './StartingBlock.jsx'
@@ -12,6 +12,7 @@ import { useLang } from '../i18n.jsx'
 import { TRIAL_URL } from '../config.js'
 import { render as renderDesigned, PALETTE_OPTIONS } from '../lib/resumeTemplates/designed.js'
 import { render as renderAts } from '../lib/resumeTemplates/atsClean.js'
+import { downloadResumeHtml } from '../lib/resumeDownload.js'
 
 // JD string from an analysis (uses stored source if present, else assembles from items).
 function analysisToJD(a) {
@@ -29,29 +30,39 @@ function analysisToResume(a) {
   return `Candidate: ${a.metadata?.candidateName || ''}\n\nEvidence from prior analysis:\n${lines.join('\n')}`
 }
 
-// A relevant-but-placeholder résumé to show in the draft/sketch preview.
+// A relevant-but-placeholder résumé to show in the draft/sketch preview. Mirrors
+// the full designed template so the sketch reads like the real thing.
 // Placeholder copy runs through t() so the preview follows the app language.
 function sampleResume(a, previewName, t) {
   const m = a.metadata || {}
-  const titles = [...(a.responsibilities || []), ...(a.requiredQualifications || [])].map(i => i.title).slice(0, 8)
-  const ex = (a.responsibilities || []).flatMap(i => i.resumeExamples || []).slice(0, 4)
+  const titles = [...(a.responsibilities || []), ...(a.requiredQualifications || [])].map(i => i.title).filter(Boolean).slice(0, 8)
+  const ex = (a.responsibilities || []).flatMap(i => i.resumeExamples || []).slice(0, 5)
   return {
     name: previewName || m.candidateName || t('Your Name'),
     title: m.jobTitle || t('Your Target Role'),
     location: t('City, Country'), email: t('you@email.com'), phone: '+1 555 000 0000',
     links: [{ label: 'LinkedIn', url: t('linkedin.com/in/you') }],
+    certChips: [t('Your'), t('Credentials'), t('Here')],
+    summaryHeading: m.jobTitle ? `${t('OBJECTIVES')}: ${m.jobTitle}` : t('SUMMARY'),
     summary: t('Your tailored professional summary will appear here — a few sharp sentences positioning you for this exact role.'),
-    skills: titles.length ? titles : [t('Skill one'), t('Skill two'), t('Skill three'), t('Skill four'), t('Skill five')],
+    keyProfessionalSkills: (titles.length ? titles.slice(0, 3) : [t('Skill area one'), t('Skill area two'), t('Skill area three')])
+      .map(x => ({ label: x, text: t('A short paragraph of depth in this area will appear here.') })),
+    keyActivities: [
+      { label: t('Key activity area'), text: t('The kind of work and programs you drive will be described here.') },
+      { label: t('Another activity area'), text: t('A second area of hands-on work will appear here.') },
+    ],
     achievements: ex.length ? ex : [t('A quantified achievement will appear here.'), t('Another standout result will appear here.')],
+    skillGroups: [{ category: t('Skills'), items: titles.length ? titles : [t('Skill one'), t('Skill two'), t('Skill three'), t('Skill four'), t('Skill five')] }],
     experience: [{
-      company: t('Most Recent Company'), role: m.jobTitle || t('Your Role'), dates: t('20XX – Present'), location: t('City'),
-      bullets: ex.length ? ex.slice(0, 3) : [t('Impact bullet with a metric will appear here.'), t('Another impact bullet will appear here.')],
+      company: t('Most Recent Company'), years: t('X years'), role: m.jobTitle || t('Your Role'), dates: t('20XX – Present'), location: t('City'),
+      narrative: ex.length ? ex.slice(0, 2).join(' ') : t('A cohesive narrative of your scope, impact, and metrics in this role will appear here.'),
     }, {
-      company: t('Previous Company'), role: t('Earlier Role'), dates: '20XX – 20XX', location: t('City'),
-      bullets: [t('Earlier accomplishment will appear here.'), t('Another earlier accomplishment will appear here.')],
+      company: t('Previous Company'), years: t('X years'), role: t('Earlier Role'), dates: '20XX – 20XX', location: t('City'),
+      narrative: t('An earlier chapter of your career, summarized here.'),
     }],
     education: [{ school: t('Your University'), degree: t('Your Degree'), year: '20XX' }],
-    certifications: [t('Your certifications appear here')],
+    certifications: [{ name: t('Your certification'), issuer: t('Issuing body') }],
+    languages: [{ name: t('Language'), level: t('Native') }],
   }
 }
 
@@ -69,7 +80,7 @@ function sketchify(html, stamp = 'sample · sketch') {
   return html.replace('</head>', `${style}</head>`).replace('</body>', `<div class="draft-stamp">${stamp}</div></body>`)
 }
 
-export default function ResumeBuilder({ analysis, isSample, shared, onClose, onOpenSettings }) {
+export default function ResumeBuilder({ analysis, isSample, shared, onClose, onOpenSettings, onRerunAnalysis }) {
   const { t } = useLang()
   const { hasKey } = useSettings()
   const canBuild = hasKey || !!TRIAL_URL
@@ -183,6 +194,9 @@ export default function ResumeBuilder({ analysis, isSample, shared, onClose, onO
           id: `rsm_built_${analysis.id}`,
           name: t('Tailored — {title}', { title: m.jobTitle || t('résumé') }) + (m.company ? ` · ${m.company}` : ''),
           text: resumeToText(result),
+          // Structured data + chosen layout/palette so the résumé can be re-rendered
+          // and downloaded straight from the library (no photo — keeps storage light).
+          data: result, layout, palette,
           source: 'builder',
           date: Date.now(),
         })
@@ -200,29 +214,41 @@ export default function ResumeBuilder({ analysis, isSample, shared, onClose, onO
 
   function download() {
     if (!html) return
-    const w = window.open('', '_blank')
-    if (!w) { setError(t('Allow pop-ups to download the PDF.')); return }
-    w.document.write(html); w.document.close()
-    // Auto-fit: measure the rendered height and zoom down so the résumé lands
-    // within the chosen page count (1 or 2). Shrink-only, with a readable floor.
-    const fit = () => {
-      try {
-        // Usable px per US-Letter page at 96dpi. ATS has .42in margins; the
-        // designed layout is @page margin:0 (near full 11in page).
-        const pagePx = layout === 'ats' ? 980 : 1048
-        const contentH = w.document.body.scrollHeight
-        if (contentH > 0) {
-          const scale = Math.max(0.52, Math.min(1, (length * pagePx) / contentH))
-          if (scale < 0.999) w.document.body.style.zoom = String(scale)
-        }
-      } catch {}
-      try { w.focus(); w.print() } catch {}
-    }
-    // Measure AFTER the web font (DM Sans) loads — measuring with the fallback
-    // font gave the wrong height and let résumés overflow to 3 pages.
-    const ready = w.document.fonts && w.document.fonts.ready
-    if (ready && ready.then) ready.then(() => setTimeout(fit, 200)).catch(() => setTimeout(fit, 600))
-    else setTimeout(fit, 600)
+    const err = downloadResumeHtml(html, { length, layout })
+    if (err === 'popup-blocked') setError(t('Allow pop-ups to download the PDF.'))
+  }
+
+  // Re-run the job match with the résumé we just tailored — updating THIS job's
+  // existing analysis in place (never a new Job Picker entry). Closes the loop:
+  // tailor → re-score → see the lift on the same card.
+  const [rerunning, setRerunning] = useState(false)
+  async function rerunAnalysis() {
+    if (!resume || !onRerunAnalysis) return
+    setRerunning(true); setError('')
+    try {
+      const resumeText = resumeToText(resume)
+      const fresh = await analyze({ jd, resume: resumeText, candidateName: analysis.metadata?.candidateName })
+      // Keep the SAME id + the original source JD so it replaces this job's card.
+      const merged = {
+        ...fresh,
+        id: analysis.id,
+        metadata: { ...fresh.metadata, ...analysis.metadata, ...fresh.metadata, candidateName: analysis.metadata?.candidateName || fresh.metadata?.candidateName },
+        sourceJD: analysis.sourceJD || fresh.sourceJD,
+        sourceResume: resumeText,
+        // Stash the tailored résumé so the results page can offer its download.
+        tailoredResume: { data: resume, layout, palette, date: Date.now() },
+      }
+      // Preserve the exact job identity fields from the original analysis.
+      merged.metadata.jobTitle = analysis.metadata?.jobTitle || merged.metadata.jobTitle
+      merged.metadata.company = analysis.metadata?.company || merged.metadata.company
+      merged.metadata.jobNumber = analysis.metadata?.jobNumber || merged.metadata.jobNumber
+      merged.metadata.jobUrl = analysis.metadata?.jobUrl || merged.metadata.jobUrl
+      track('resume_rerun_analysis', {})
+      onRerunAnalysis(merged)
+    } catch (err) {
+      setError(err instanceof QuotaError ? `${err.message} ${t('Add your own API key in Settings for unlimited.')}` : err.message)
+      if (err instanceof QuotaError) onOpenSettings?.()
+    } finally { setRerunning(false) }
   }
 
   const Opt = ({ active, onClick, children }) => (
@@ -355,9 +381,21 @@ export default function ResumeBuilder({ analysis, isSample, shared, onClose, onO
               )}
             </span>
             {resume && (
-              <button onClick={download} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold" style={{ background: '#15803d', color: '#fff' }}>
-                <Download className="w-3.5 h-3.5" /> {t('Download PDF')}
-              </button>
+              <div className="flex items-center gap-2">
+                {/* Close the loop: re-score THIS job with the résumé we just built,
+                    updating the same card instead of spawning a new one. */}
+                {onRerunAnalysis && !isSample && (
+                  <button onClick={rerunAnalysis} disabled={rerunning} title={t('Re-score this job with your tailored résumé')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all disabled:opacity-50"
+                    style={{ background: 'transparent', color: 'var(--accent)', border: '1px solid var(--accent)' }}>
+                    {rerunning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                    {rerunning ? t('Re-scoring…') : t('Re-run analysis')}
+                  </button>
+                )}
+                <button onClick={download} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold" style={{ background: '#15803d', color: '#fff' }}>
+                  <Download className="w-3.5 h-3.5" /> {t('Download PDF')}
+                </button>
+              </div>
             )}
           </div>
           <iframe title="resume-preview" srcDoc={resume ? html : sampleHtml} className="w-full flex-1 rounded bg-white"

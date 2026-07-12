@@ -12,7 +12,7 @@
 // and protect it with a shared secret in the x-trigger-secret header.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
-const MODEL = 'claude-sonnet-4-6'
+const MODEL = 'claude-sonnet-5'
 const ANTHROPIC_KEY = Deno.env.get('ONBOARDING_ANTHROPIC_KEY') ?? Deno.env.get('TRIAL_ANTHROPIC_KEY')!
 const RESEND_KEY = Deno.env.get('RESEND_API_KEY')
 const FROM = Deno.env.get('ONBOARDING_FROM') ?? 'Career Coach <hello@fefoabreu.me>'

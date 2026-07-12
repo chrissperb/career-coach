@@ -15,7 +15,20 @@ export const fmtResumeDate = ms => { try { return new Date(ms).toLocaleDateStrin
 export function loadResumes() {
   try { return JSON.parse(localStorage.getItem(LS) || '[]') } catch { return [] }
 }
-function saveLocal(list) { try { localStorage.setItem(LS, JSON.stringify(list)) } catch {} }
+// Every mutation fires a window event so every open résumé list (Builder rail,
+// SavedResumePicker, New Analysis) refreshes live — a delete in one reflects in
+// all the others without a reload.
+export const RESUMES_EVENT = 'cc:resumes-changed'
+function saveLocal(list) {
+  try { localStorage.setItem(LS, JSON.stringify(list)) } catch {}
+  try { window.dispatchEvent(new CustomEvent(RESUMES_EVENT, { detail: list })) } catch {}
+}
+// Subscribe to résumé-library changes; returns an unsubscribe fn.
+export function onResumesChanged(fn) {
+  const h = e => fn(e.detail || loadResumes())
+  window.addEventListener(RESUMES_EVENT, h)
+  return () => window.removeEventListener(RESUMES_EVENT, h)
+}
 
 async function uid() {
   if (!supabase) return null
@@ -73,28 +86,49 @@ export async function syncResumes() {
 }
 
 // Plain-text serialization of a structured résumé (from the Résumé Builder) so it
-// can be re-fed to the analyzer as source material.
+// can be re-fed to the analyzer as source material. Covers the full designed
+// template so a re-run analysis (or re-build) keeps every section's content —
+// tolerant of both the new shape and the legacy one.
 export function resumeToText(r) {
   if (!r) return ''
   const out = []
+  const certName = c => typeof c === 'string' ? c : [c?.name, c?.issuer].filter(Boolean).join(' — ')
   if (r.name) out.push(r.name)
   if (r.title) out.push(r.title)
   const contact = [r.location, r.email, r.phone, ...(r.links || []).map(l => l.url || l.label)].filter(Boolean)
   if (contact.length) out.push(contact.join(' · '))
-  if (r.summary) out.push('', 'SUMMARY', r.summary)
-  if (r.skills?.length) out.push('', 'SKILLS', r.skills.join(', '))
-  if (r.achievements?.length) out.push('', 'ACHIEVEMENTS', ...r.achievements.map(a => `- ${a}`))
+  if (r.certChips?.length) out.push(`Credentials: ${r.certChips.join(' · ')}`)
+  if (r.summary) out.push('', (r.summaryHeading || 'SUMMARY').toUpperCase(), r.summary)
+  if (r.keyProfessionalSkills?.length) {
+    out.push('', 'KEY PROFESSIONAL SKILLS')
+    for (const k of r.keyProfessionalSkills) out.push(`- ${k.label ? k.label + ': ' : ''}${k.text || ''}`.trim())
+  }
+  if (r.keyActivities?.length) {
+    out.push('', 'KEY ACTIVITIES & PROGRAMS')
+    for (const k of r.keyActivities) out.push(`- ${k.label ? k.label + ': ' : ''}${k.text || ''}`.trim())
+  }
+  if (r.achievements?.length) out.push('', 'KEY ACHIEVEMENTS', ...r.achievements.map(a => `- ${a}`))
+  if (r.skillGroups?.length) {
+    out.push('', 'SKILLS')
+    for (const g of r.skillGroups) out.push(`${g.category ? g.category + ': ' : ''}${(g.items || []).join(', ')}`.trim())
+  } else if (r.skills?.length) out.push('', 'SKILLS', r.skills.join(', '))
+  if (r.anchorAccounts?.length) out.push('', 'ANCHOR ACCOUNTS', r.anchorAccounts.join(' · '))
+  if (r.partnerNetwork?.length) out.push('', 'PARTNER NETWORK', r.partnerNetwork.join(' · '))
   if (r.experience?.length) {
-    out.push('', 'EXPERIENCE')
+    out.push('', 'CAREER JOURNEY')
     for (const e of r.experience) {
-      out.push(`${e.role || ''} — ${e.company || ''} (${e.dates || ''})${e.location ? ', ' + e.location : ''}`.trim())
+      out.push(`${e.role || ''} — ${e.company || ''}${e.years ? ' · ' + e.years : ''} (${e.dates || ''})${e.location ? ', ' + e.location : ''}`.trim())
+      if (e.narrative) out.push(`  ${e.narrative}`)
       for (const b of (e.bullets || [])) out.push(`  - ${b}`)
     }
   }
   if (r.education?.length) {
-    out.push('', 'EDUCATION')
-    for (const ed of r.education) out.push(`${ed.degree || ''}, ${ed.school || ''} (${ed.year || ''})`.trim())
+    out.push('', 'ACADEMIC BACKGROUND')
+    for (const ed of r.education) out.push(`${ed.degree || ''}, ${ed.school || ''}${ed.honors ? ' · ' + ed.honors : ''} (${ed.year || ''})`.trim())
   }
-  if (r.certifications?.length) out.push('', 'CERTIFICATIONS', ...r.certifications.map(c => `- ${c}`))
+  if (r.certifications?.length) out.push('', 'CERTIFICATIONS', ...r.certifications.map(c => `- ${certName(c)}`))
+  if (r.languages?.length) out.push('', 'LANGUAGES', ...r.languages.map(l => `- ${l.name || ''}: ${l.level || ''}`.trim()))
+  if (r.voices?.length) out.push('', 'VOICES', ...r.voices.map(v => `- "${v.quote || ''}" — ${v.name || ''}${v.title ? ', ' + v.title : ''}`))
+  if (r.hobbies?.length) out.push('', 'HOBBIES & INTERESTS', ...r.hobbies.map(h => `- ${h}`))
   return out.join('\n').trim()
 }

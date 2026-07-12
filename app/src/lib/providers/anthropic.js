@@ -20,8 +20,8 @@ export default {
   label: 'Anthropic (Claude)',
   keyHint: 'sk-ant-…',
   keysUrl: 'https://console.anthropic.com/settings/keys',
-  models: ['claude-sonnet-4-6', 'claude-opus-4-8', 'claude-haiku-4-5-20251001'],
-  defaultModel: 'claude-sonnet-4-6',
+  models: ['claude-opus-4-8', 'claude-sonnet-5', 'claude-haiku-4-5-20251001'],
+  defaultModel: 'claude-opus-4-8',
 
   async complete({ system, prompt, maxTokens = 4096, key, model }) {
     const res = await fetch(URL, {

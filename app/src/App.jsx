@@ -244,6 +244,16 @@ export default function App() {
     if (user && !SAMPLE_IDS.has(updatedAnalysis.id)) pushAnalysis(updatedAnalysis)
   }
 
+  // Re-run from the Résumé Builder: the tailored résumé re-scored against the
+  // same job. Replaces this job's analysis in place (same id) and jumps to the
+  // Job Match tab so the lift shows on the very card they came from.
+  function rerunAnalysisInPlace(merged) {
+    updateAnalysis(merged)
+    setActiveAnalysisId(merged.id)
+    setActiveTab('analysis')
+    track('analysis_rerun', { score: overallScore(merged) })
+  }
+
   function addAnalysis(newAnalysis) {
     // The first real analysis retires the built-in samples from the list.
     const updated = [newAnalysis, ...analyses.filter(a => !SAMPLE_IDS.has(a.id))]
@@ -534,7 +544,7 @@ export default function App() {
                 />
               )}
               {activeTab === 'builder' && activeAnalysis && (
-                <BuilderView analysis={activeAnalysis} isSample={isSample} onOpenSettings={() => setShowSettings(true)} />
+                <BuilderView analysis={activeAnalysis} isSample={isSample} onOpenSettings={() => setShowSettings(true)} onRerunAnalysis={rerunAnalysisInPlace} />
               )}
             </>
           )

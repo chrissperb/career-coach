@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { FolderOpen, Trash2 } from 'lucide-react'
-import { loadResumes, removeResume, syncResumes, SOURCE_LABEL, fmtResumeDate } from '../lib/resumes.js'
+import { loadResumes, removeResume, syncResumes, onResumesChanged, SOURCE_LABEL, fmtResumeDate } from '../lib/resumes.js'
 import { useLang } from '../i18n.jsx'
 
 // Load-only résumé library picker for the Pro builders. Mirrors the menu in
@@ -12,6 +12,8 @@ export default function SavedResumePicker({ onPick }) {
   const [open, setOpen] = useState(false)
 
   useEffect(() => { syncResumes().then(setItems).catch(() => {}) }, [])
+  // Stay in sync with every other résumé list (Builder rail, New Analysis).
+  useEffect(() => onResumesChanged(list => setItems(list)), [])
 
   async function del(id) { setItems(await removeResume(id)) }
 

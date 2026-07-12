@@ -6,7 +6,22 @@ import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 // Free trial uses Haiku — fast + cheap so it never times out. BYO-key users get
 // their own (deeper) model via the browser, untouched by this.
-const MODEL = 'claude-haiku-4-5-20251001'
+// Model tiers (donation-funded, single shared key). The one-time, high-value
+// deliverables — job-match analysis, tailored résumé, personal site, and the
+// prep package — run on Opus, where polish shows and users judge the product.
+// The high-frequency conversational surfaces (mock/live interview, upskilling)
+// run on Sonnet 5 (near-Opus quality) to keep the shared key sustainable.
+const OPUS = 'claude-opus-4-8'
+const SONNET = 'claude-sonnet-5'
+const MODEL_BY_KIND: Record<string, string> = {
+  analyze: OPUS,     // job-match analysis — once per job
+  resume: OPUS,      // tailored résumé — once per job
+  website: OPUS,     // personal site — once per job
+  complete: OPUS,    // prep package + bespoke site + anticipated questions
+  questions: SONNET, // interviewer-questions-to-ask
+  chat: SONNET,      // mock + live interview, upskilling plan
+}
+const modelFor = (kind: string): string => MODEL_BY_KIND[kind] ?? SONNET
 const ANALYSES_PER_DAY = Number(Deno.env.get('TRIAL_ANALYSES_PER_DAY') ?? '5')
 const TOKENS_PER_DAY = Number(Deno.env.get('TRIAL_TOKENS_PER_DAY') ?? '30000')
 const ANTHROPIC_KEY = Deno.env.get('TRIAL_ANTHROPIC_KEY')!
@@ -70,11 +85,11 @@ async function addUsage(identity: string, d: { analyses?: number; tokens?: numbe
   })
 }
 
-async function callClaude(body: Record<string, unknown>) {
+async function callClaude(body: Record<string, unknown>, model: string) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: MODEL, ...body }),
+    body: JSON.stringify({ model, ...body }),
   })
   if (!res.ok) {
     const e = await res.json().catch(() => ({}))
@@ -167,28 +182,28 @@ ${lang === 'pt' ? 'Write the "question" and "why" fields in Brazilian Portuguese
 
 function resumePrompt(b: any) {
   const links = b.links || []
+  const usingJob = (b.tailor ?? true) && b.jd
   const length = b.length === 2
-    ? 'about two pages — fuller detail, 4-6 impact bullets for recent roles.'
-    : 'one page — concise, 3-4 bullets for recent roles, fewer for older ones.'
-  // Keep the tailoring branch in sync with app/src/lib/api.js resumePrompt().
-  const tailoring = (b.tailor ?? true) && b.jd
-    ? 'TAILOR HARD to the target job: mirror its exact key terminology and skill phrasing, lead with the most relevant experience, and surface achievements that map to its responsibilities. Reorder and re-weight to put the strongest matches first.'
-    : 'Write a strong, general-purpose resume — do not over-fit to any single posting; keep it broadly applicable.'
-  return `You are an expert resume writer and ATS-optimization specialist. Using the candidate's source material, write a polished, ATS-friendly resume. ${tailoring} Use only facts present in the source; never invent employers, titles, dates, degrees, or certifications.
+    ? 'about two pages — fuller, richer narratives; 3-4 Key Professional Skills and 3-4 Key Activities paragraphs; 4-5 achievements.'
+    : 'one page — tighter; 2-3 Key Professional Skills, 2-3 Key Activities, 3-4 achievements, shorter career-journey narratives.'
+  // Keep this schema + tailoring branch in sync with app/src/lib/api.js resumePrompt().
+  const tailoring = usingJob
+    ? 'TAILOR HARD to the target job: mirror its exact key terminology and skill phrasing, lead with the most relevant experience, and surface achievements that map to its responsibilities. Reorder and re-weight to put the strongest matches first. Set "summaryHeading" to an objectives line naming the 2-3 target roles/themes (e.g. "OBJECTIVES: PROGRAM MANAGER, DELIVERY EXCELLENCE, PRACTICE LEADERSHIP").'
+    : 'Write a strong, general-purpose resume from the candidate\'s own material — do not over-fit to any single posting. Leave "summaryHeading" as "SUMMARY".'
+  return `You are an elite executive résumé writer. Using the candidate's source material, produce the content for a polished, two-column designed résumé that follows a fixed section template. ${tailoring} Be truthful — use ONLY facts present in the source; never invent employers, titles, dates, degrees, certifications, testimonials, clients, partners, languages, or hobbies.
 
 CANDIDATE NAME: ${b.candidate_name || '(infer from source)'}
-
-TARGET JOB DESCRIPTION:
-${b.jd || '(none provided)'}
-
-CANDIDATE SOURCE MATERIAL:
+${usingJob ? `\nTARGET JOB DESCRIPTION:\n${b.jd}\n` : ''}
+CANDIDATE SOURCE MATERIAL (one or more résumés, a LinkedIn export, recommendations, etc.):
 ${b.resume_text}
 ${links.length ? `\nLINKS TO INCLUDE: ${links.join(', ')}` : ''}
 
 Target length: ${length}
 
+This is the SECTION TEMPLATE — fill every field you have evidence for, and leave a field empty ("" or []) when the source has no support for it. NEVER fabricate to fill a section. CONDITIONAL sections (certChips, anchorAccounts, partnerNetwork, languages, voices, hobbies) appear ONLY when the source contains that information. Career-journey entries are flowing NARRATIVE paragraphs, not bullet lists.
+
 Return ONLY valid JSON:
-{"name":"","title":"","location":"","email":"","phone":"","links":[{"label":"LinkedIn","url":""}],"summary":"","skills":[""],"achievements":[""],"experience":[{"company":"","role":"","dates":"","location":"","bullets":[""]}],"education":[{"school":"","degree":"","year":""}],"certifications":[""]}
+{"name":"","title":"","location":"","email":"","phone":"","links":[{"label":"LinkedIn","url":""}],"certChips":[""],"summaryHeading":"SUMMARY","summary":"","keyProfessionalSkills":[{"label":"","text":""}],"keyActivities":[{"label":"","text":""}],"achievements":[""],"skillGroups":[{"category":"","items":[""]}],"anchorAccounts":[""],"partnerNetwork":[""],"experience":[{"company":"","years":"","dates":"","role":"","dept":"","location":"","narrative":""}],"education":[{"degree":"","school":"","honors":"","year":""}],"certifications":[{"name":"","issuer":""}],"languages":[{"name":"","level":""}],"voices":[{"quote":"","name":"","title":""}],"hobbies":[""]}
 Order experience newest first. Return ONLY the JSON.${ptJson(b.lang)}`
 }
 
@@ -225,6 +240,7 @@ Deno.serve(async (req) => {
     if (req.method !== 'POST') return json({ detail: 'Not found' }, 404)
     const body = await req.json()
     const kind = body.kind
+    const model = modelFor(kind)
     const t0 = Date.now()
     ddLog({ status: 'info', message: 'trial_request', kind, identity })
     const done = (data: any) => ddLog({ status: 'info', message: 'trial_done', kind, ms: Date.now() - t0, tokens: tokensOf(data) })
@@ -327,7 +343,7 @@ Deno.serve(async (req) => {
     }
 
     if (kind === 'analyze') {
-      const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: analysisPrompt(body.job_description, body.resume_text, body.candidate_name, body.lang) }] })
+      const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: analysisPrompt(body.job_description, body.resume_text, body.candidate_name, body.lang) }] }, model)
       const data = await res.json()
       await addUsage(identity, { analyses: 1 })
       done(data)
@@ -336,7 +352,7 @@ Deno.serve(async (req) => {
 
     if (kind === 'questions') {
       // 3000, not 1500 — PT-BR question sets truncated at the old cap.
-      const res = await callClaude({ max_tokens: 3000, messages: [{ role: 'user', content: questionsPrompt(body.analysis, body.lang) }] })
+      const res = await callClaude({ max_tokens: 3000, messages: [{ role: 'user', content: questionsPrompt(body.analysis, body.lang) }] }, model)
       const data = await res.json()
       await addUsage(identity, { tokens: tokensOf(data) })
       done(data)
@@ -344,7 +360,7 @@ Deno.serve(async (req) => {
     }
 
     if (kind === 'resume') {
-      const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: resumePrompt(body) }] })
+      const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: resumePrompt(body) }] }, model)
       const data = await res.json()
       await addUsage(identity, { tokens: tokensOf(data) })
       done(data)
@@ -352,7 +368,7 @@ Deno.serve(async (req) => {
     }
 
     if (kind === 'website') {
-      const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: websitePrompt(body) }] })
+      const res = await callClaude({ max_tokens: 8192, messages: [{ role: 'user', content: websitePrompt(body) }] }, model)
       const data = await res.json()
       await addUsage(identity, { tokens: tokensOf(data) })
       done(data)
@@ -365,7 +381,7 @@ Deno.serve(async (req) => {
     // (same shape as the resume/website kinds).
     if (kind === 'complete') {
       const max = Math.min(Math.max(Number(body.max_tokens) || 4096, 256), 8192)
-      const res = await callClaude({ max_tokens: max, system: body.system_prompt, messages: body.messages })
+      const res = await callClaude({ max_tokens: max, system: body.system_prompt, messages: body.messages }, model)
       const data = await res.json()
       await addUsage(identity, { tokens: tokensOf(data) })
       done(data)
@@ -376,7 +392,7 @@ Deno.serve(async (req) => {
       // Allow callers (e.g. the prep package / upskilling plan) to request a
       // longer completion; cap it so the shared key stays bounded.
       const chatMax = Math.min(Math.max(Number(body.max_tokens) || 1024, 1024), 8192)
-      const upstream = await callClaude({ max_tokens: chatMax, system: body.system_prompt, messages: body.messages, stream: true })
+      const upstream = await callClaude({ max_tokens: chatMax, system: body.system_prompt, messages: body.messages, stream: true }, model)
       let tokens = 0, buffer = ''
       const encoder = new TextEncoder(), decoder = new TextDecoder()
       const reader = upstream.body!.getReader()

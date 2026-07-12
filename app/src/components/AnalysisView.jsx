@@ -1,10 +1,11 @@
 import { useState, useMemo } from 'react'
-import { Building2, Calendar, MapPin, Search, ExternalLink, GraduationCap, TrendingUp, ChevronRight, ArrowRight, FileText, X, BadgeCheck } from 'lucide-react'
+import { Building2, Calendar, MapPin, Search, ExternalLink, GraduationCap, TrendingUp, ChevronRight, ArrowRight, FileText, X, BadgeCheck, Download } from 'lucide-react'
 import AssessmentCard from './AssessmentCard.jsx'
 import ScoreGauge from './ScoreGauge.jsx'
 import { getScoreConfig } from './ScoreBadge.jsx'
 import { SampleBanner, SampleStamp } from './SampleWatermark.jsx'
 import { scoreBand } from './Upskilling.jsx'
+import { downloadResume } from '../lib/resumeDownload.js'
 import { useLang } from '../i18n.jsx'
 
 // Recruiter-friendly verdict derived from the overall score.
@@ -208,6 +209,23 @@ export default function AnalysisView({ analysis, onUpdate, isSample, onStartNew,
                     title={t('Reopen the job description you provided')}
                   >
                     <FileText className="w-3 h-3" /> {t('View job description')}
+                  </button>
+                )}
+                {/* Once a résumé has been tailored for THIS role (via the builder's
+                    re-run), offer it right here under the posting — the loop's
+                    natural end point. */}
+                {analysis?.tailoredResume?.data && (
+                  <button
+                    onClick={() => downloadResume(analysis.tailoredResume.data, {
+                      layout: analysis.tailoredResume.layout || 'designed',
+                      palette: analysis.tailoredResume.palette || 'blue',
+                      length: 2,
+                    })}
+                    className="text-xs inline-flex items-center gap-1 font-semibold hover:underline transition-colors"
+                    style={{ color: '#15803d' }}
+                    title={t('Download the résumé you tailored for this role')}
+                  >
+                    <Download className="w-3 h-3" /> {t('Download tailored résumé')}
                   </button>
                 )}
               </div>
