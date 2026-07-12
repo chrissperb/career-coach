@@ -24,8 +24,8 @@ function BrandMark({ id, size = 52 }) {
     </span>
   )
   if (id === 'fleetforce') return (
-    <span className="inline-flex items-center justify-center" style={{ height: size, padding: '0 12px', borderRadius: 12, background: '#fff' }}>
-      <img src={fleetForceLogo} alt="Fleet Force Solutions" style={{ height: size * 0.78, width: 'auto', objectFit: 'contain' }} />
+    <span className="inline-flex items-center justify-center" style={{ height: size, maxWidth: '100%', padding: '0 10px', borderRadius: 12, background: '#fff' }}>
+      <img src={fleetForceLogo} alt="Fleet Force Solutions" style={{ maxHeight: size * 0.74, maxWidth: '100%', width: 'auto', height: 'auto', objectFit: 'contain' }} />
     </span>
   )
   return (
@@ -79,14 +79,14 @@ export default function RecruiterLogin({ onAuthed, onClose }) {
             <h2 className="text-center" style={{ margin: '0 0 6px', fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.05 }}>{t('Recruiter sign in')}</h2>
             <p className="text-center" style={{ margin: '0 0 22px', fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.55, color: 'var(--text-secondary)' }}>{t('Choose your firm to enter your Enterprise workspace.')}</p>
 
-            <div className="grid grid-cols-2" style={{ gap: 12, marginBottom: 14 }}>
+            <div className="grid grid-cols-3" style={{ gap: 10, marginBottom: 14 }}>
               {cards.map(f => (
                 <button key={f.id} onClick={() => { setPicked(f.id); setErr(false); setPass('') }}
                   className="flex flex-col items-center"
-                  style={{ gap: 10, padding: '22px 14px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-card)', background: 'var(--surface-input)', transition: 'border-color var(--dur-base) ease, transform var(--dur-fast) ease' }}
+                  style={{ gap: 10, padding: '20px 8px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-card)', background: 'var(--surface-input)', transition: 'border-color var(--dur-base) ease, transform var(--dur-fast) ease' }}
                   onMouseEnter={e => { e.currentTarget.style.borderColor = f.accent; e.currentTarget.style.transform = 'translateY(-2px)' }}
                   onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-card)'; e.currentTarget.style.transform = 'none' }}>
-                  <BrandMark id={f.id} size={52} />
+                  <BrandMark id={f.id} size={46} />
                   <span className="text-center" style={{ fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>{f.name}</span>
                   <span style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: 'var(--text-muted)' }}>{t(f.region)}</span>
                 </button>
