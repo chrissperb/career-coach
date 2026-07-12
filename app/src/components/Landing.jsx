@@ -167,7 +167,7 @@ export default function Landing({ onChoose, onSignIn, onLanded, onOpenLandingZon
         </div>
       </header>
 
-      <section className="text-center mx-auto" style={{ padding: '64px 24px 30px', maxWidth: 760 }}>
+      <section className="text-center mx-auto" style={{ padding: isMobile ? '64px 24px 30px' : '18px 24px 18px', maxWidth: 760 }}>
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold" style={{ marginBottom: 18, background: 'var(--surface-tint)', color: 'var(--text-tint)', border: '1px solid var(--border-tint)' }}>
           <Sparkles className="w-3 h-3" /> {t('Pay it forward · AI for Good')}
         </span>
@@ -178,7 +178,7 @@ export default function Landing({ onChoose, onSignIn, onLanded, onOpenLandingZon
         </p>
       </section>
 
-      <section className="flex justify-center items-stretch flex-wrap" style={{ gap: 22, padding: '20px 36px' }}>
+      <section className="flex justify-center items-stretch flex-wrap" style={{ gap: 22, padding: isMobile ? '20px 36px' : '6px 36px 20px' }}>
         {JOURNEYS.map((j, i) => <JourneyCard key={j.persona} j={j} i={i} onChoose={onChoose} />)}
       </section>
 
